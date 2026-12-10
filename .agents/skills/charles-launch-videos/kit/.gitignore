@@ -1,0 +1,7 @@
+node_modules
+out/
+public/*.wav
+public/*.mp3
+public/*.m4a
+public/*.aac
+beats.json

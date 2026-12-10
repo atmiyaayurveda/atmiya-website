@@ -1,0 +1,1003 @@
+# ATMIYA AYURVEDA — Premium Luxury Ayurvedic E-Commerce Website
+
+You are a senior product designer, creative director, 3D web experience designer and full-stack frontend engineer.
+
+Build a real, production-ready, visually exceptional e-commerce website for Atmiya Ayurveda. The website must look like it was designed by an experienced luxury branding agency, not generated from a generic AI website template.
+
+Combine the authenticity of classical Ayurveda with contemporary luxury wellness aesthetics, scientific credibility, immersive botanical storytelling and a seamless shopping experience.
+
+## 1. BRAND INFORMATION
+
+- **Business name:** Atmiya Ayurveda
+- **What we offer:** Personalised Ayurvedic consultations, premium herbal formulations and holistic wellness guidance.
+- **Tagline:** Rooted in Ayurveda. Personalised for You.
+- **Brand philosophy:** We begin by listening.
+- **Location:** Andheri West, Mumbai, Maharashtra, India.
+- **Service availability:** In-person and online Ayurvedic consultations.
+- **Target audience:** Health-conscious individuals, working professionals, families and individuals seeking personalised Ayurvedic guidance and premium herbal formulations.
+- **Brand personality:** Luxurious, authentic, compassionate, sophisticated and scientifically minded.
+- **Opening hours:** [ADD CONFIRMED CONSULTATION HOURS]
+- **WhatsApp:** +91 9769113556
+- **Email:** contact@atmiyaayurveda.com
+- **Order notification email:** atmiyaayurveda@gmail.com
+- **Instagram:** https://www.instagram.com/atmiyaayurveda/
+- **Official website:** https://atmiyaayurveda.com
+- **Address:** Andheri West, Mumbai, Maharashtra, India. [ADD COMPLETE CLINIC ADDRESS]
+- **Google Maps:** [ADD VERIFIED GOOGLE MAPS LINK]
+- **Logo and photographs:** Use supplied original Atmiya Ayurveda brand assets, doctor photographs and product images. If unavailable, display clearly marked placeholders.
+
+### What makes Atmiya Ayurveda different?
+
+Atmiya Ayurveda focuses on understanding the individual, providing personalised Ayurvedic guidance and recommending only what is necessary, rather than promoting generic wellness solutions.
+
+### Brand commitments
+
+- Personalised Ayurvedic care.
+- Experienced postgraduate Ayurvedic practitioners.
+- Premium scientific herbal extracts.
+- Formulations tested for heavy metals, where verified.
+- No unnecessary product recommendations.
+- No artificial urgency or misleading offers.
+- Mindful lifestyle guidance.
+- Patient-centred consultation and follow-up.
+- Quality over quantity.
+
+Do not invent certifications, medical claims, awards, patient statistics, reviews or clinical outcomes.
+
+## 2. BRAND COLOURS AND VISUAL IDENTITY
+
+Use an exclusive luxury colour palette throughout the website.
+
+| Colour | HEX | Application |
+|---|---|---|
+| Royal Ayurvedic Purple | #392448 | Primary brand colour, headings, navigation |
+| Deep Plum | #25162F | Luxury backgrounds and footer |
+| Warm Ivory | #F7F3EA | Main background |
+| Champagne Gold | #D4AF37 | Premium accents, borders and decorative details |
+| Soft Gold | #E5D2A0 | Subtle botanical details |
+| Warm White | #FFFCF7 | Product photography backgrounds |
+| Charcoal Plum | #302733 | Body text |
+
+Purple should be the primary brand colour, ivory should provide generous breathing space, and gold should act as the single decorative accent colour.
+
+Use approximately 65% ivory, 25% purple and 10% gold.
+
+Avoid excessively shiny metallic gold, cheap yellow gradients and oversaturated purple.
+
+### Typography
+
+Use only two font families:
+
+- **Headings:** Cormorant Garamond — elegant editorial serif typography.
+- **Body and interface:** Manrope — modern, clean and highly readable.
+
+Use oversized editorial headlines, thoughtful typography hierarchy, generous negative space and precise visual alignment.
+
+The overall experience should feel like a combination of a luxury skincare brand, a premium botanical apothecary and a contemporary Ayurvedic wellness clinic.
+
+## 3. DESIGN DIRECTION
+
+Start from the attached reference screenshots and the supplied DESIGN.md, if available.
+
+Understand their layout principles, typography, spacing and interaction patterns. Adapt the visual structure to Atmiya Ayurveda without copying another brand's identity or copyrighted content.
+
+Create a distinctive visual concept called:
+
+**The Living Botanical Experience**
+
+Use:
+
+- Photorealistic Ayurvedic herbs.
+- Organic botanical compositions.
+- Premium product photography.
+- Subtle three-dimensional botanical objects.
+- Warm ivory studio environments.
+- Sculptural purple backgrounds.
+- Fine champagne-gold dividers.
+- Elegant editorial layouts.
+- Occasional translucent liquid-glass interfaces.
+- Soft natural lighting.
+- Carefully balanced asymmetric compositions.
+
+Do not use:
+
+- Generic AI-generated website layouts.
+- Excessive rounded cards.
+- Glowing purple blobs.
+- Cheap gradients.
+- Emoji icons.
+- Random decorative illustrations.
+- Repetitive section layouts.
+- Overcrowded typography.
+- Fake testimonials or sales counters.
+- Artificial countdown timers.
+- Aggressive promotional pop-ups.
+
+Every section should have a distinct visual composition while maintaining one cohesive design language.
+
+## 4. WEBSITE STRUCTURE
+
+Build a complete responsive e-commerce website with an immersive scrolling homepage and functional supporting pages.
+
+### SECTION 01 — Premium Navigation
+
+Create a refined sticky navigation bar featuring:
+
+- Original Atmiya Ayurveda logo.
+- Home.
+- Shop.
+- Our Philosophy.
+- Consultations.
+- Our Doctors.
+- Botanical Journal.
+- Contact.
+- Search icon.
+- Account icon.
+- Wishlist icon.
+- Shopping bag icon with live item count.
+
+On mobile, use a smooth slide-out navigation drawer.
+
+The navigation may transition from transparent to a warm ivory or translucent glass background when scrolling.
+
+All navigation links must work.
+
+### SECTION 02 — Cinematic Hero
+
+Create an immersive, almost full-screen hero section.
+
+**Small introductory text:**
+
+THE ART OF PERSONALISED AYURVEDA
+
+**Main headline:**
+
+Ancient Wisdom.
+Modern Well-being.
+
+**Supporting copy:**
+
+Discover personalised Ayurvedic care and thoughtfully developed herbal formulations, rooted in classical wisdom and guided by individual needs.
+
+**Primary button:** Explore Our Products
+
+**Secondary button:** Book a Consultation
+
+Hero visual direction:
+
+- Premium Atmiya Ayurveda product bottles displayed on sculptural ivory platforms.
+- Floating botanical leaves and roots.
+- Delicate gold botanical details.
+- Warm natural shadows.
+- Rich plum and ivory composition.
+- Subtle three-dimensional depth.
+- Luxurious editorial photography.
+
+Create a composition that feels like a high-end wellness campaign rather than a typical e-commerce banner.
+
+### SECTION 03 — Interactive 3D Botanical Scroll Experience
+
+Create a memorable scroll-driven botanical experience throughout the homepage.
+
+Use realistic Ayurvedic herbs such as:
+
+- Ashwagandha.
+- Brahmi.
+- Guduchi.
+- Jatamansi.
+- Pudina.
+- Tulsi.
+- Turmeric.
+
+As the visitor scrolls:
+
+- Individual leaves gently rotate.
+- Botanical roots move naturally through the composition.
+- Herbs transition between foreground and background layers.
+- Selected botanical elements move alongside product information.
+- Products subtly reveal themselves through layered botanical compositions.
+- Gold botanical line art appears gradually.
+
+Motion must be smooth, controlled and elegant.
+
+Use Three.js, GSAP ScrollTrigger or lightweight CSS-based parallax where appropriate.
+
+Use optimised GLB or GLTF models for true 3D objects when available. Otherwise, create a high-quality layered botanical experience using transparent WebP or AVIF assets.
+
+Do not use coloured geometric shapes as substitutes for realistic herbs.
+
+Do not allow moving herbs to cover important text, buttons or product information.
+
+On lower-powered mobile devices, automatically reduce animation complexity.
+
+Respect prefers-reduced-motion and provide a static fallback.
+
+### SECTION 04 — Brand Trust
+
+Create a minimal editorial trust strip with elegant custom line icons.
+
+Include:
+
+- Lab Tested for Heavy Metals — where supported by product documentation.
+- Premium Scientific Extracts.
+- No Preservatives — only for verified applicable formulations.
+- Personalised Ayurvedic Guidance.
+
+Use thin gold dividers and refined typography rather than conventional promotional cards.
+
+### SECTION 05 — Shop by Category
+
+Create visually sophisticated category navigation.
+
+Suggested categories:
+
+- Digestive Wellness.
+- Mind & Emotional Well-being.
+- Women's Wellness.
+- Respiratory Wellness.
+- Skin & Hair Care.
+- Daily Wellness.
+- Herbal Oils.
+- All Products.
+
+Use authentic product photography and botanical visual elements.
+
+Categories must dynamically filter products.
+
+Avoid medical cure claims or implying that a product replaces prescribed treatment.
+
+### SECTION 06 — Premium Product Collection
+
+Create a luxury e-commerce product grid.
+
+Include the following existing Atmiya Ayurveda product names, using the official catalogue for their correct images, descriptions, pack sizes, availability and prices:
+
+- Thyro Harmony.
+- Blissmaya.
+- Sugar Shanti.
+- Castor Oil.
+- Eve Shakti.
+- Sugar Veda.
+- Virechan.
+- Skin Shuddhi.
+- Liver Wellness.
+- Respi Shakti.
+- Acid Shanti.
+- Dardease.
+- Hruday Maram.
+- Gut Shakti 60.
+- Amlapitta Mantra 60.
+- Digestion Mantra.
+
+Also accommodate Ashwagandha, Brahmi, Pudina and Jatamansi products if confirmed in the available catalogue.
+
+Display products alphabetically by default.
+
+Each product should include:
+
+- Original product photograph.
+- Product name.
+- Verified category.
+- Pack size.
+- Short approved description.
+- Actual price in INR.
+- Stock availability.
+- Wishlist button.
+- Quick view button.
+- Add to cart button.
+- View product details link.
+
+Use [ADD PRICE] where actual prices are unavailable. Do not invent prices or discounts. Disable checkout for products without verified prices.
+
+Product photographs must retain the original bottle shape, packaging dimensions, label, typography, logo and colours.
+
+Do not redesign or regenerate the actual product packaging.
+
+### Product card interactions
+
+- Subtle product lift on hover.
+- Controlled image zoom.
+- Botanical background reveal.
+- Smooth add-to-cart feedback.
+- Quick-view modal with product information.
+- Accessible keyboard interactions.
+
+### SECTION 07 — Interactive Botanical Explorer
+
+Create a memorable interactive feature called:
+
+**From Plant to Purpose**
+
+Allow visitors to explore individual herbs through a visually immersive botanical gallery.
+
+Each herb entry should show:
+
+- Common name.
+- Correct botanical name.
+- Plant part used, where verified.
+- Traditional Ayurvedic context.
+- Botanical photograph.
+- Associated Atmiya Ayurveda product, where verified.
+
+Example layout:
+
+An oversized realistic herb on the left with its information on the right. When a visitor selects another herb, the botanical image and information transition smoothly.
+
+Use only one featured herb per associated product.
+
+Do not invent ingredient associations or claim that traditional Ayurvedic uses are scientifically proven treatments.
+
+This section should feel like an interactive botanical exhibition.
+
+### SECTION 08 — Our Philosophy
+
+Use a rich purple background with refined gold typography and delicate botanical line illustrations.
+
+**Headline:**
+
+We Begin by Listening.
+
+**Supporting copy:**
+
+Every individual is different. At Atmiya Ayurveda, our approach begins with understanding your health, lifestyle, concerns and individual needs before recommending a personalised path forward.
+
+Highlight:
+
+- Individualised consultations.
+- Understanding health concerns in context.
+- Thoughtful herbal formulation selection.
+- Food and lifestyle guidance.
+- Mindfulness.
+- Meaningful follow-ups.
+
+Avoid generic marketing language and unrealistic health promises.
+
+### SECTION 09 — Meet Our Doctors
+
+Create an elegant editorial section introducing the founders.
+
+**Dr. Sahaj S. Shah**
+
+Founder & Director — Atmiya Ayurveda  
+Senior Ayurveda Consultant
+
+Qualifications:
+
+- BAMS.
+- MS Surgery (Ayurveda).
+- Advanced Fellowship in Integrative Oncology.
+
+**Dr. Pranita S. Shah**
+
+Co-Founder — Atmiya Ayurveda  
+Senior Ayurveda Physician
+
+Qualifications:
+
+- BAMS.
+- MD Medicine (Ayurveda).
+
+Use supplied professional photographs of both doctors.
+
+Do not alter their facial identity or invent experience statistics, achievements or qualifications.
+
+Include:
+
+- View profile.
+- Book a consultation.
+
+Use a spacious editorial layout rather than conventional profile cards.
+
+### SECTION 10 — Personalised Ayurvedic Consultations
+
+**Headline:**
+
+Your Health. Your Journey. Your Ayurveda.
+
+Present services including:
+
+- Personalised Ayurvedic consultation.
+- Nadi Pariksha — traditional Ayurvedic pulse assessment.
+- Lifestyle and dietary guidance.
+- Mindfulness and well-being guidance.
+- Herbal formulation guidance.
+- Integrative supportive care.
+- Online Ayurvedic consultations.
+- Follow-up consultations.
+
+Include a functional appointment enquiry form with:
+
+- Full name.
+- Phone number.
+- Email.
+- City.
+- Preferred consultation type.
+- Preferred date.
+- Optional message.
+- Consent checkbox.
+
+Avoid collecting sensitive medical histories through unsecured forms.
+
+Do not show an appointment as confirmed unless it has actually been accepted by the clinic.
+
+### SECTION 11 — The Atmiya Difference
+
+Create an editorial comparison section communicating the brand's values.
+
+**What we don't believe in:**
+
+- Creating FOMO.
+- Random promotional offers.
+- Unnecessary product recommendations.
+- Multiple unsolicited reminders.
+- Unnecessary follow-up calls.
+- Fancy packaging at the expense of product quality.
+
+**What we believe in:**
+
+- Quality formulations.
+- Personalised recommendations.
+- Mindful living.
+- Patient education.
+- Thoughtful consultations.
+- Meaningful follow-ups.
+
+Use sophisticated typography, generous spacing and thin gold separators.
+
+### SECTION 12 — Botanical Journal
+
+Create a modern editorial journal featuring Ayurveda education and wellness content.
+
+Suggested topics:
+
+- Understanding Prakriti and Vikriti.
+- What Ama Means in Ayurveda.
+- Understanding Agni.
+- Ayurveda and Mindfulness.
+- Ayurvedic Winter Wellness.
+- Understanding Nadi Pariksha.
+- Why Personalised Care Matters.
+- The Importance of Follow-ups.
+
+Build a functional article listing and individual article template.
+
+Content must be educational and avoid unsupported medical claims.
+
+### SECTION 13 — Patient Experiences
+
+Create a premium click-to-play video testimonial section.
+
+Use only genuine, supplied testimonial videos with appropriate consent.
+
+Features:
+
+- Video thumbnail.
+- Play button.
+- Accessible video controls.
+- Lazy loading.
+- Full-screen playback.
+
+Do not invent testimonials, names, photographs, ratings or patient outcomes.
+
+If videos are unavailable, keep this section hidden until real content is provided.
+
+### SECTION 14 — Hours and Location
+
+Display:
+
+**Atmiya Ayurveda**
+
+Andheri West, Mumbai, Maharashtra, India.
+
+- Clinic timings: [ADD CONFIRMED HOURS].
+- In-person consultations.
+- Online consultations.
+- Complete clinic address: [ADD ADDRESS].
+
+Include:
+
+- Get directions button.
+- Call clinic button.
+- WhatsApp enquiry button.
+- Book consultation button.
+
+Only embed a map after the exact clinic location has been verified.
+
+### SECTION 15 — Contact
+
+Create a minimal, elegant contact section with functional links.
+
+- WhatsApp: +91 9769113556
+- Email: contact@atmiyaayurveda.com
+- Instagram: @atmiyaayurveda
+- Website: atmiyaayurveda.com
+- Location: Andheri West, Mumbai.
+
+Use proper SVG icons rather than emojis.
+
+Add a floating WhatsApp contact button that does not obstruct mobile navigation or checkout.
+
+### SECTION 16 — Luxury Footer
+
+Use a deep plum background with the original Atmiya Ayurveda logo, ivory text and champagne-gold accents.
+
+Include:
+
+- About Atmiya Ayurveda.
+- Shop.
+- Consultations.
+- Contact.
+- Privacy Policy.
+- Terms and Conditions.
+- Shipping Policy.
+- Return and Refund Policy.
+- Cancellation Policy.
+- Medical Disclaimer.
+- Social media links.
+- Copyright with dynamically updated year.
+
+Do not add unverified payment, security or certification badges.
+
+## 5. COMPLETE E-COMMERCE FUNCTIONALITY
+
+This must not be merely a visual website prototype.
+
+Implement a functional shopping experience with the following features.
+
+### Product catalogue
+
+- Search with autocomplete.
+- Category filters.
+- Price filters.
+- Alphabetical sorting.
+- Price sorting.
+- Stock availability filtering.
+- Product quick view.
+- Individual product detail pages.
+- Related products.
+- Recently viewed products.
+- Wishlist.
+
+### Product detail pages
+
+Include:
+
+- Product image gallery.
+- Image zoom.
+- Product title.
+- Verified price.
+- Pack size.
+- Quantity selector.
+- Ingredients.
+- Approved product description.
+- Usage instructions from official product labels.
+- Storage instructions.
+- Relevant precautions.
+- Availability.
+- Add to cart.
+- Buy now.
+- Related products.
+
+Do not invent dosage, ingredients, contraindications or medical benefits.
+
+Products requiring practitioner guidance must display an appropriate consultation requirement.
+
+### Shopping cart
+
+Implement:
+
+- Slide-out shopping bag.
+- Dedicated cart page.
+- Quantity modification.
+- Remove products.
+- Save for later.
+- Subtotal calculation.
+- Shipping calculation.
+- Applicable taxes.
+- Valid coupon code functionality.
+- Final payable amount.
+- Persistent cart using localStorage.
+
+All prices must be displayed in Indian Rupees (₹).
+
+### Checkout
+
+Create a streamlined mobile-first checkout.
+
+Collect:
+
+- Full name.
+- Mobile number.
+- Email address.
+- House or flat number.
+- Building or street.
+- Landmark — optional.
+- PIN code.
+- City.
+- State.
+- Country.
+- Billing address if different.
+- Order notes — optional.
+- Required consent.
+
+Implement appropriate field validation and clear error messages.
+
+### Payment options
+
+Support:
+
+- Cashfree Payment Gateway.
+- UPI through Cashfree.
+- Debit and credit cards through Cashfree.
+- Net banking through Cashfree.
+- Cash on Delivery.
+
+Cashfree integration must use secure server-side functions.
+
+Never expose credentials, secret keys or payment verification logic in public frontend files.
+
+Implement:
+
+- Secure payment order creation.
+- Payment verification.
+- Webhook signature validation.
+- Duplicate payment protection.
+- Server-side price validation.
+- Successful payment confirmation.
+- Failed payment recovery.
+- Pending payment handling.
+- Order confirmation.
+- Unique order reference.
+
+Use Cashfree sandbox mode until production credentials are supplied and live integration is verified.
+
+Do not simulate successful real payments.
+
+### Order notifications
+
+When an actual order or enquiry is successfully submitted:
+
+- Notify the business at atmiyaayurveda@gmail.com.
+- Send an order confirmation to the customer where email infrastructure is configured.
+- Optionally notify the business through a configured WhatsApp API.
+
+All integrations must use secure backend environment variables.
+
+Never expose sensitive customer details through an insecure notification mechanism.
+
+### Customer account
+
+Implement:
+
+- Registration.
+- Login.
+- Logout.
+- Password reset.
+- Profile management.
+- Saved delivery addresses.
+- Wishlist.
+- Order history.
+- Order tracking.
+
+Use secure authentication and database-backed user records.
+
+Provide guest checkout without compulsory registration.
+
+### Admin dashboard
+
+Create a protected administration interface for Atmiya Ayurveda.
+
+Include:
+
+- Add, edit and delete products.
+- Upload product photographs.
+- Update prices.
+- Manage product descriptions.
+- Manage categories.
+- Manage stock.
+- Manage orders.
+- Update order status.
+- Manage consultation enquiries.
+- Manage shipping charges.
+- Manage COD availability.
+- Manage coupon codes.
+- Manage journal articles.
+- Export order data as CSV.
+- View actual sales summaries.
+
+Never populate dashboards with fabricated business statistics.
+
+## 6. MOTION AND MICRO-INTERACTIONS
+
+Use refined motion inspired by premium editorial websites.
+
+Include:
+
+- Smooth hero text reveals.
+- Scroll-triggered fade-and-rise animations.
+- Botanical parallax.
+- Gentle 3D herb rotations.
+- Product image hover transitions.
+- Shopping bag slide-out transitions.
+- Smooth modal animations.
+- Elegant navigation transitions.
+- Subtle button feedback.
+- Gold underline animations.
+- Smooth section transitions.
+
+Keep animations generally between 200–600 milliseconds, except for controlled scroll-driven botanical effects.
+
+Avoid excessive animation, screen shaking, aggressive zoom effects and unnecessary loading sequences.
+
+Never hijack the user's natural scrolling behaviour.
+
+## 7. RESPONSIVE DESIGN
+
+Build mobile-first and test at all the following viewport widths:
+
+- 360px.
+- 390px.
+- 768px.
+- 1024px.
+- 1440px.
+- 1920px.
+
+The layout must resize naturally when dragging the browser window.
+
+Requirements:
+
+- No horizontal scrolling.
+- No overlapping text.
+- No clipped images or buttons.
+- Minimum 44px touch targets.
+- Minimum 16px input font size.
+- Fluid typography using CSS clamp().
+- Responsive grids.
+- Flexible spacing.
+- Adaptive navigation.
+- Optimised mobile product layouts.
+- Mobile-friendly shopping cart.
+- Mobile-friendly checkout.
+- Simplified botanical animations on mobile.
+- Full keyboard navigation.
+- Visible focus indicators.
+
+Ensure that the mobile version feels independently designed rather than a compressed desktop website.
+
+## 8. TECHNICAL ARCHITECTURE
+
+Use plain HTML, CSS and modern JavaScript with minimal necessary dependencies.
+
+Use Three.js and GSAP only where they materially improve the botanical experience.
+
+Keep the frontend framework-free unless a framework is genuinely necessary.
+
+For real e-commerce functionality, implement secure serverless backend functions and a persistent database.
+
+Make the project suitable for Netlify deployment.
+
+Suggested structure:
+
+```
+atmiya-ayurveda/
+│
+├── index.html
+├── shop.html
+├── product.html
+├── cart.html
+├── checkout.html
+├── order-confirmation.html
+├── consultation.html
+├── about.html
+├── doctors.html
+├── journal.html
+├── article.html
+├── contact.html
+├── account.html
+├── privacy-policy.html
+├── terms.html
+├── shipping-policy.html
+├── refund-policy.html
+├── medical-disclaimer.html
+│
+├── admin/
+│   ├── index.html
+│   ├── products.html
+│   ├── orders.html
+│   └── enquiries.html
+│
+├── css/
+│   ├── style.css
+│   ├── responsive.css
+│   ├── animations.css
+│   └── ecommerce.css
+│
+├── js/
+│   ├── script.js
+│   ├── products.js
+│   ├── cart.js
+│   ├── checkout.js
+│   ├── botanical-3d.js
+│   ├── authentication.js
+│   └── admin.js
+│
+├── images/
+│   ├── logo/
+│   ├── products/
+│   ├── doctors/
+│   ├── herbs/
+│   ├── journal/
+│   └── branding/
+│
+├── models/
+│   └── botanical-3d/
+│
+├── videos/
+│   └── testimonials/
+│
+├── data/
+│   └── products.json
+│
+├── netlify/
+│   └── functions/
+│       ├── create-order.js
+│       ├── verify-payment.js
+│       ├── payment-webhook.js
+│       ├── send-order-email.js
+│       ├── consultation-enquiry.js
+│       └── whatsapp-notification.js
+│
+├── database/
+│   └── schema.sql
+│
+├── favicon.svg
+├── og-image.webp
+├── robots.txt
+├── sitemap.xml
+├── netlify.toml
+├── package.json
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+Use a suitable free-tier database service where possible, with clear configuration instructions.
+
+Do not require paid services unnecessarily. Disclose any provider charges or limitations.
+
+Ensure all asset paths are relative and suitable for Netlify deployment.
+
+## 9. PERFORMANCE OPTIMISATION
+
+The website must feel fast on a normal 4G mobile connection.
+
+Implement:
+
+- WebP or AVIF image optimisation.
+- Responsive image sizes.
+- Lazy loading below the fold.
+- Optimised GLB models.
+- Compressed textures.
+- Deferred non-essential JavaScript.
+- Font preloading where appropriate.
+- Efficient animation rendering.
+- Device-adaptive 3D quality.
+- Minimal third-party scripts.
+- Browser caching.
+- Explicit image dimensions to prevent layout shifts.
+
+Target Lighthouse performance scores above 90 where realistically achievable.
+
+Do not sacrifice usability or page speed for unnecessary 3D effects.
+
+## 10. SEO AND ACCESSIBILITY
+
+Page title:
+
+Atmiya Ayurveda | Personalised Ayurvedic Care & Premium Herbal Formulations
+
+Meta description:
+
+Discover personalised Ayurvedic consultations, premium herbal formulations and holistic wellness guidance from Atmiya Ayurveda in Mumbai. Explore products and book online consultations.
+
+Implement:
+
+- Unique page titles.
+- Relevant meta descriptions.
+- Semantic HTML.
+- Proper heading hierarchy.
+- Canonical URLs.
+- Open Graph metadata.
+- Social sharing image.
+- Original brand favicon.
+- Sitemap.
+- Robots.txt.
+- Appropriate structured data for products, business and articles.
+- Descriptive image alt text.
+- WCAG AA colour contrast.
+- Accessible form labels.
+- Keyboard-friendly menus.
+- Reduced-motion support.
+
+Never add fabricated review ratings to structured data.
+
+## 11. SECURITY AND MEDICAL RESPONSIBILITY
+
+- Never place API keys in public website code.
+- Validate all payment amounts server-side.
+- Sanitize and validate form inputs.
+- Protect administrative routes.
+- Implement rate limiting where appropriate.
+- Use secure authentication.
+- Protect personal information.
+- Do not store payment card information.
+- Obtain relevant consent before collecting personal information.
+- Include appropriate privacy and e-commerce policies.
+- Do not make cancer cure claims or guarantees of recovery.
+- Do not present Ayurvedic products as replacements for prescribed medical treatment.
+- Do not invent clinical evidence or medical qualifications.
+- Use approved product descriptions and labels.
+- Clearly identify any product requiring practitioner supervision.
+
+Include an appropriate medical disclaimer:
+
+Information provided on this website is for educational and general informational purposes. Ayurvedic recommendations should be personalised under the guidance of a qualified healthcare practitioner. Do not discontinue prescribed medical treatment without consulting your treating physician.
+
+## 12. FINAL TESTING AND DELIVERY
+
+Do not finish after generating the initial website design.
+
+Complete the following workflow:
+
+1. Inspect all supplied brand assets, reference screenshots and DESIGN.md files.
+2. Build the complete website and required backend architecture.
+3. Launch the project in a local browser.
+4. Test all six specified screen sizes.
+5. Capture desktop, tablet and mobile screenshots.
+6. Inspect alignment, typography, spacing and visual hierarchy.
+7. Identify and fix all visible layout issues.
+8. Test navigation, search and filters.
+9. Test wishlist and shopping cart persistence.
+10. Test quantity changes and price calculations.
+11. Test checkout validation.
+12. Test Cashfree sandbox payments when credentials are configured.
+13. Test COD order submission.
+14. Test authentication and admin access.
+15. Test enquiry and order notifications.
+16. Check for broken links, missing images and console errors.
+17. Verify accessibility and reduced-motion behaviour.
+18. Optimise performance.
+19. Provide a deployment-ready project folder and ZIP file.
+20. Include a detailed README explaining configuration, environment variables and Netlify deployment.
+
+Clearly distinguish between fully working features, sandbox-tested features and features requiring credentials or missing business information.
+
+Never claim that a feature has been tested if it has not.
+
+## 13. FINAL DESIGN QUALITY STANDARD
+
+The finished website must feel:
+
+- Expensive.
+- Sophisticated.
+- Botanical.
+- Modern.
+- Trustworthy.
+- Peaceful.
+- Editorial.
+- Immersive.
+- Professionally art-directed.
+
+It should not resemble a generic pharmacy website, a conventional Shopify template or an AI-generated landing page.
+
+Prioritise outstanding visual design, exceptional product presentation, reliable functionality and a seamless customer experience.
+
+Create a website that makes Atmiya Ayurveda feel like a distinctive premium Ayurvedic brand while preserving its authentic, compassionate and personalised approach to healthcare.
+
+When finished, provide a five-line summary stating:
+
+1. What was built.
+2. Which features are fully functional.
+3. Which integrations require configuration.
+4. Which information or assets remain placeholders.
+5. How to deploy and test the website.

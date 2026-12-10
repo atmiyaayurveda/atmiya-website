@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Atelier Nord, ink drawing classes (an example built with this skill's kit): a sheet on a dark table, then
+     background text, the 3D bend (the kit's roll) and a brush stroke. img/sheet.webp is the plain sheet, made with
+     node ../../scripts/shots.mjs . --root ../.. --element '#sheet' --save img/sheet.png --query flat=1 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Nord · Ink drawing classes</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../kit/hero.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..800&display=block">
+<style>
+  :root { --paper: #efe6d2; --ink: #1b1917; --table: #120e0b; --red: #c2412d; }
+  body { margin: 0; background: var(--table); }
+  .hero { background: radial-gradient(120% 90% at 50% 35%, #1d1712, var(--table)); color: var(--paper); font-family: 'Fraunces', serif; }
+  #sheet { position: absolute; left: 50%; top: 104px; width: min(1240px, 92vw); height: min(520px, 46svh); transform: translateX(-50%); }
+  #sheet .paper { position: absolute; inset: 0; background: url(img/paper.jpg) center / cover; box-shadow: 0 30px 60px -20px #000c; }
+  /* the word and the stroke share the sheet's flat middle (20 to 80% of its width, where the roll never reaches) and
+     never overlap: the stroke comes last and must not cover what step 1 added */
+  #words { position: absolute; left: 50%; top: 104px; width: min(1240px, 92vw); height: min(520px, 46svh); transform: translateX(-50%);
+    mix-blend-mode: multiply; pointer-events: none; }
+  #words span { position: absolute; left: 22%; top: 50%; transform: translateY(-56%); font: 300 min(230px, 16vw)/0.8 'Fraunces';
+    font-variation-settings: 'opsz' 144; letter-spacing: -0.02em; color: #b9ab93; }
+  #front { pointer-events: none; }
+  #front .ink { mix-blend-mode: multiply; }
+  .nav { position: absolute; left: 4vw; right: 4vw; top: 34px; display: flex; gap: 32px; align-items: baseline; font-size: 17px; }
+  .nav .mark { margin-right: auto; font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+  h1 { position: absolute; left: 4vw; bottom: 9svh; margin: 0; font-size: clamp(44px, 7vw, 108px); font-weight: 650; line-height: 0.92; letter-spacing: -0.025em; }
+  .side { position: absolute; right: 4vw; bottom: 10svh; display: flex; gap: 28px; align-items: center; font-size: 18px; }
+  .btn { height: 52px; padding: 0 24px; display: inline-flex; align-items: center; background: var(--red); color: #fff6ea; font-weight: 600; }
+  @media (max-width: 700px) { .nav span:not(.mark) { display: none; } h1 { bottom: 120px; } .side { left: 4vw; right: auto; bottom: 36px; }
+    #words span { left: 50%; top: 13%; transform: translateX(-50%); font-size: 21vw; } }
+</style>
+
+<section class="hero" id="hero">
+  <div id="sheet"><div class="paper"></div></div>
+  <div id="words"><span>Ink</span></div>
+  <div class="fx" id="front"></div>
+  <div class="layer ui">
+    <nav class="nav"><span class="mark">Atelier Nord</span><span>Classes</span><span>Teachers</span><span>Visit</span></nav>
+    <h1>Draw like<br>you mean it.</h1>
+    <div class="side"><span>Spring term · Tuesdays</span><span class="btn">Book a class</span></div>
+  </div>
+</section>
+
+<script type="module">
+import { createHero, ready, ease, wipe } from '../../kit/hero.js';
+import { bendSheet } from '../../kit/bend.js';
+import { brushStroke } from '../../kit/stroke.js';
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+await document.fonts.ready;
+
+// 1. background text: the class's one word, pressed pale into the paper, written in from the left
+const text = { name: 'Background text', dur: 0.7, ease: ease.linear, apply: (p) => wipe($('words'), 0, ease.inOut(p), 14) };
+
+// 2. 3D bend: the sheet's ends roll away (the kit's roll, from a picture of the plain sheet)
+const bend = q.has('flat') ? { set() {}, engine: 'flat' } : await bendSheet($('sheet'), { picture: 'img/sheet.webp', ends: 'x', zone: 0.2,
+  angle: 82, perspective: 0.9, fade: 0.55, behind: '#120e0b' });
+document.documentElement.dataset.bend = bend.engine;
+const bendFx = { name: '3D bend', dur: 0.85, ease: ease.linear, apply: (p) => bend.set(p) };
+
+// 3. brush stroke: the brush flies in and lays one sweep beside the word, inside the sheet's flat middle
+const sw = await (await fetch('../../assets/swoosh.json')).json();
+// the stroke's box follows the sheet, wherever the layout puts it
+const sheetBox = () => { const r = $('sheet').getBoundingClientRect(), h = $('hero').getBoundingClientRect(); return [r.left - h.left, r.top - h.top, r.width, r.height]; };
+const box = () => {
+  const [x, y, w, h] = sheetBox(), wide = w > h;
+  const bw = w * (wide ? 0.28 : 0.56), bh = bw * sw.size[1] / sw.size[0];
+  return wide ? [x + w * 0.52, y + (h - bh) * 0.5, bw] : [x + w * 0.22, y + h * 0.55, bw];   // right of the word, or under it
+};
+const stroke = await brushStroke($('front'), { ink: '../../assets/swoosh.webp', path: sw.path, box, rotate: -4,
+  // the brush flies in from off the top right, paints, and lifts back out of the frame, clear of the nav
+  brush: { src: '../../assets/brush.webp', tip: [0, 900], height: () => sheetBox()[3] * 0.8, rest: [460, -620] } });
+const strokeFx = { name: 'Brush stroke', dur: 0.95, ease: ease.linear, apply: (p) => stroke.set(p) };
+
+const ladder = createHero([text, bendFx, strokeFx]);
+await ready();
+ladder.play();   // the visitor's view: the clean page, then each step once, in order
+</script>

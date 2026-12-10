@@ -1,0 +1,10 @@
+{
+  "name": "review-artifact-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Recording, clip and page-building tools for the charles-review-artifact skill.",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}

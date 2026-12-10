@@ -1,0 +1,144 @@
+import React, { useState } from 'react';
+import { ArrowUpRight, Eye, Heart, MessageCircle, ShoppingBag } from 'lucide-react';
+import { useStore } from '../context/StoreContext.tsx';
+import type { Product } from '../types.ts';
+import { formatProductPrice } from '../utils/display.ts';
+import { ProductVisualFrame } from './BotanicalArt.tsx';
+
+export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
+  const { wishlist, toggleWishlist, addToCart, setQuickViewProduct, navigate } = useStore();
+  const [addError, setAddError] = useState<string | null>(null);
+  const isWishlisted = wishlist.includes(product.id);
+  const hasVerifiedPrice = typeof product.price === 'number' && product.price > 0;
+  const canPurchase = hasVerifiedPrice && product.inStock;
+
+  return (
+    <article className="obsidian-glass obsidian-glass-interactive group flex flex-col rounded-[24px] border border-white/20 hover:border-[#D4AF37]/60 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden lavender-shadow">
+      {/* Top Media Well */}
+      <div className="relative aspect-[4/3] bg-gradient-to-b from-white/[0.04] to-transparent p-5 overflow-hidden border-b border-white/15">
+        <button
+          type="button"
+          onClick={() => navigate(`/product/${product.slug}`)}
+          className="w-full h-full block text-left"
+          aria-label={`View details for ${product.name}`}
+        >
+          <ProductVisualFrame
+            imageUrl={product.imageUrl}
+            name={product.name}
+            packSize={product.packSize}
+            className="w-full h-full"
+          />
+        </button>
+
+        {/* Top Corner Luxury Controls */}
+        <div className="absolute top-3.5 right-3.5 flex flex-col gap-1.5 z-10">
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product.id)}
+            aria-label={
+              isWishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`
+            }
+            className={`w-10 h-10 rounded-full inline-flex items-center justify-center transition-colors border ${
+              isWishlisted
+                ? 'bg-[#C82B52] border-[#FF9EB5]/70 text-[#FFFFFF]'
+                : 'bg-[#0C0915]/75 backdrop-blur-md border-white/25 text-[#FFFFFF] hover:border-[#D4AF37]'
+            }`}
+          >
+            <Heart
+              className={`w-4 h-4 ${isWishlisted ? 'fill-[#D4AF37] text-[#D4AF37]' : ''}`}
+              strokeWidth={1.5}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setQuickViewProduct(product)}
+            aria-label={`Quick view ${product.name}`}
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[#0C0915]/75 backdrop-blur-md border border-white/25 text-[#FFFFFF] hover:border-[#D4AF37] transition-colors"
+          >
+            <Eye className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        </div>
+      </div>
+
+      {/* Product Copy & Metadata */}
+      <div className="flex-1 flex flex-col justify-between p-6">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-nav text-[#D6D1E0]">
+            <span className="truncate">{product.category}</span>
+            <span aria-hidden="true">·</span>
+            <span className="shrink-0 font-medium text-[#E7D3A1]">
+              {product.inStock ? 'Available' : 'Out of Stock'}
+            </span>
+          </div>
+
+          <div className="mt-2.5 flex items-baseline justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => navigate(`/product/${product.slug}`)}
+              className="font-editorial text-2xl font-medium text-[#FFFFFF] hover:text-[#E7D3A1] text-left leading-tight transition-colors"
+            >
+              {product.name}
+            </button>
+            <span className="font-numeric text-[15px] font-semibold text-[#E7D3A1] whitespace-nowrap shrink-0">
+              {hasVerifiedPrice ? `₹${product.price!.toLocaleString('en-IN')}` : formatProductPrice(product.price)}
+            </span>
+          </div>
+
+          <p className="mt-1 text-xs font-nav text-[#D6D1E0]">{product.packSize}</p>
+          <p className="mt-3 font-body text-sm text-[#E2DFEB] leading-relaxed line-clamp-2">
+            {product.shortDescription.replace(/\s*Official label details(?: and pricing)? pending\.?/i, '').trim() || 'Classical Ayurvedic botanical formulation.'}
+          </p>
+
+          {product.requiresConsultation && (
+            <p className="mt-2.5 text-xs text-[#E7D3A1]/90 font-medium">
+              Practitioner guidance recommended
+            </p>
+          )}
+        </div>
+
+        <div className="mt-5 pt-4 border-t border-white/15 space-y-2">
+          <div className="flex items-center gap-2.5">
+            {canPurchase ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = addToCart(product.id, 1);
+                  setAddError(res.ok ? null : res.reason || 'Unable to add item.');
+                }}
+                className="flex-1 min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold plum-pill-btn inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[filter,transform] duration-200"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 text-[#FFE69A]" strokeWidth={1.5} />
+                Add to Bag
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/consultations')}
+                className="flex-1 min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold plum-pill-btn inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[filter,transform] duration-200"
+              >
+                <MessageCircle className="w-3.5 h-3.5 text-[#FFE69A]" strokeWidth={1.5} />
+                {product.inStock ? 'Enquire / Consult' : 'Out of Stock'}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navigate(`/product/${product.slug}`)}
+              aria-label={`View full details for ${product.name}`}
+              className="min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold ivory-pill-btn inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-[background-color,border-color,transform] duration-200"
+            >
+              Details
+              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+          </div>
+          {addError && (
+            <p role="alert" className="text-[11px] text-[#FFB3C6] leading-snug">
+              {addError}
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+};

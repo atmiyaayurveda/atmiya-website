@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- A hero with an effect ladder: copy this next to kit/ and fill it in. State 0 is the clean page; each effect in
+     createHero([...]) adds one step on top of the last, and hero.play() runs them once when the page opens. ?state=n
+     holds a state (for checking), keys 0-9 play or jump. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand · what it sells</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="kit/hero.css">
+<!-- fonts: Google Fonts (free to embed; each family's licence is on its page) -->
+<style>
+  body { margin: 0; background: #111; }
+  .hero { color: #111; font-family: system-ui, sans-serif; }
+  /* the interface: never moves with the picture */
+  .nav { position: absolute; left: 4vw; right: 4vw; top: 28px; display: flex; gap: 32px; align-items: baseline; }
+  .nav .mark { margin-right: auto; }
+  h1 { position: absolute; left: 4vw; bottom: 22svh; margin: 0; font-size: clamp(48px, 8vw, 128px); line-height: 0.92; }
+  @media (max-width: 640px) { h1 { bottom: auto; top: 96px; } }
+</style>
+
+<section class="hero" id="hero">
+  <div class="fx" id="photo"></div>          <!-- the backdrop photo (depthLayer, edge 'clamp') -->
+  <div class="fx" id="back"></div>           <!-- backdrop effects: gradient, clouds, rays -->
+  <div class="fx" id="behind"></div>         <!-- text behind the subject -->
+  <div class="fx" id="subject"></div>        <!-- the cut-out (depthLayer, edge 'clear', same settings as #photo) -->
+  <div class="fx" id="front"></div>          <!-- front effects: a glass pane, the brush stroke -->
+  <div class="layer ui">
+    <nav class="nav"><span class="mark">Brand</span><span>Shop</span><span>About</span></nav>
+    <h1>Headline<br>here.</h1>
+  </div>
+</section>
+
+<script type="module">
+import { createHero, ready, follower, loop, lerp, part, ease } from './kit/hero.js';
+import { depthLayer } from './kit/depth.js';
+
+const hero = document.getElementById('hero');
+const POS = [0.5, 0.5];   // where the photo's focus sits (object-position): keeps the subject in frame on a phone
+const photo = await depthLayer(document.getElementById('photo'), { src: 'img/photo.webp', depth: 'img/photo-depth.png', position: POS });
+const subject = await depthLayer(document.getElementById('subject'), { src: 'img/subject.webp', depth: 'img/photo-depth.png', position: POS, edge: 'clear' });
+
+// 3D parallax: px a point at depth 1 moves, as a share of the hero's width; zoom: how far the near parts come forward
+const PAR = { shift: 0.06, zoom: 0.18, anchor: [0.6, 0.6] };
+let amount = 0;                                   // 0 before the parallax step, 1 after it
+const ptr = follower(hero);
+loop((now) => {
+  ptr.tick(now);
+  const w = hero.clientWidth, shift = [-ptr.x * amount * PAR.shift * w, -ptr.y * amount * PAR.shift * w * 0.4];
+  for (const l of [photo, subject]) l.set({ shift, zoom: PAR.zoom * amount, anchor: PAR.anchor });
+});
+
+const effects = [
+  { name: 'First effect', dur: 0.9, ease: ease.soft, apply(p) { /* p 0..1 */ } },
+  { name: 'Second effect', dur: 0.9, ease: ease.soft, apply(p) { } },
+  { name: '3D parallax', dur: 0.8, ease: ease.swift, apply(p) { amount = p; } },
+];
+const ladder = createHero(effects);
+await ready();
+ladder.play();   // what a visitor sees: the clean page, then each step once, in order, ending on the last (?state=n holds one)
+</script>

@@ -1,0 +1,375 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Ayurvedic formulation product metadata and pricing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Digestive Wellness",
+            "Mind & Emotional Well-being",
+            "Women's Wellness",
+            "Respiratory Wellness",
+            "Skin & Hair Care",
+            "Daily Wellness",
+            "Herbal Oils"
+          ]
+        },
+        "packSize": { "type": "string", "maxLength": 100 },
+        "shortDescription": { "type": "string", "maxLength": 500 },
+        "fullDescription": { "type": "string", "maxLength": 3000 },
+        "price": { "type": "number" },
+        "inStock": { "type": "boolean" },
+        "stockCount": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "model3dUrl": { "type": "string", "maxLength": 500 },
+        "galleryUrls": { "type": "array", "description": "Bounded list of up to 10 image URLs." },
+        "ingredients": { "type": "string", "maxLength": 1200 },
+        "usageInstructions": { "type": "string", "maxLength": 1200 },
+        "storageInstructions": { "type": "string", "maxLength": 600 },
+        "precautions": { "type": "string", "maxLength": 800 },
+        "requiresConsultation": { "type": "boolean" },
+        "labTestedHeavyMetals": { "type": "boolean" },
+        "noPreservatives": { "type": "boolean" },
+        "featuredHerbId": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "slug",
+        "name",
+        "category",
+        "packSize",
+        "shortDescription",
+        "fullDescription",
+        "inStock",
+        "stockCount",
+        "galleryUrls",
+        "ingredients",
+        "usageInstructions",
+        "storageInstructions",
+        "precautions",
+        "requiresConsultation",
+        "labTestedHeavyMetals",
+        "noPreservatives",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductImage": {
+      "title": "ProductImage",
+      "description": "Compressed WebP/JPEG product photograph persisted in Firestore and served via /db-image/:id.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mimeType": { "type": "string", "enum": ["image/webp", "image/jpeg", "image/jpg", "image/png"] },
+        "dataUrl": { "type": "string", "maxLength": 450000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "mimeType", "dataUrl", "createdAt", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Ayurvedic educational journal article.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "readTime": { "type": "string", "maxLength": 40 },
+        "publishedDate": { "type": "string", "maxLength": 60 },
+        "excerpt": { "type": "string", "maxLength": 600 },
+        "content": { "type": "array", "description": "Bounded array of paragraph strings (<= 50)." },
+        "author": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": ["string", "null"], "maxLength": 500, "description": "Optional hero photograph or illustration URL." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "category", "readTime", "publishedDate", "excerpt", "content", "author", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global clinic hours, address, shipping rates, and COD configuration.",
+      "type": "object",
+      "properties": {
+        "shippingCharge": { "type": "number" },
+        "freeShippingThreshold": { "type": "number" },
+        "taxRatePercent": { "type": "number" },
+        "codEnabled": { "type": "boolean" },
+        "clinicHours": { "type": "string", "maxLength": 300 },
+        "clinicAddress": { "type": "string", "maxLength": 500 },
+        "googleMapsUrl": { "type": "string", "maxLength": 500 },
+        "impactStats": { "type": "array", "description": "Bounded list of up to 6 impact stat items (id, value, label)." },
+        "featuredProductIds": { "type": "array", "description": "Bounded list of up to 3 product IDs featured on the homepage Apothecary section." },
+        "doctorSchedules": { "type": "array", "description": "Per-doctor availability days, time slots, and blocked dates." },
+        "doctorPhotos": { "type": "object", "description": "Optional portrait photo URLs for clinical leadership doctors (doc-sahaj, doc-pranita)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["shippingCharge", "freeShippingThreshold", "taxRatePercent", "codEnabled", "clinicHours", "clinicAddress", "googleMapsUrl", "updatedAt"]
+    },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount coupon configuration.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["percent", "flat"] },
+        "value": { "type": "number" },
+        "minSubtotal": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "type", "value", "minSubtotal", "active", "createdAt", "updatedAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Non-PII core user record for wishlist, auth metadata, and ownership gating.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "enum": ["customer"] },
+        "authProvider": { "type": "string", "enum": ["google", "password", "admin_created"] },
+        "wishlist": { "type": "array", "description": "Bounded list of wishlisted product IDs (<= 100)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "role", "authProvider", "wishlist", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII subdocument containing email, phone, and delivery addresses.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "addresses": { "type": "array", "description": "Bounded list of saved address maps (<= 20)." },
+        "passwordHash": { "type": "string", "maxLength": 300, "description": "Salted scrypt password verifier synced strictly by Admin." },
+        "passwordUpdatedAt": { "type": "string", "format": "date-time", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "email", "phone", "addresses", "createdAt", "updatedAt"]
+    },
+    "AdminCredentialsConfig": {
+      "title": "AdminCredentialsConfig",
+      "description": "Primary clinic administrator login identifier and salted scrypt password hash (Admin-only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["credentials"] },
+        "adminId": { "type": "string", "maxLength": 120 },
+        "adminPasswordHash": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "updatedAt"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Clinic manager account metadata and permissions managed by Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "permissions": { "type": "array", "description": "Bounded permissions list (<= 10)." },
+        "passwordHash": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "name", "active", "permissions", "passwordHash", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Customer order record with itemized pricing, shipping address, and delivery status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customer": { "type": "object", "description": "Customer name, phone, email, and shippingAddress map." },
+        "items": { "type": "array", "description": "Bounded line items list (<= 50)." },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "shippingCharge": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cashfree", "cod"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "cod_pending"] },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Payment", "Confirmed", "Preparing", "Dispatched", "Delivered", "Cancelled", "Payment Failed"]
+        },
+        "notificationStatus": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "reference",
+        "userId",
+        "customer",
+        "items",
+        "subtotal",
+        "discountAmount",
+        "shippingCharge",
+        "taxAmount",
+        "totalAmount",
+        "paymentMethod",
+        "paymentStatus",
+        "status",
+        "notificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConsultationEnquiry": {
+      "title": "ConsultationEnquiry",
+      "description": "Patient consultation booking, fee, Cashfree payment, and clinic scheduling status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "consultationType": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "consultationMode": { "type": "string", "enum": ["in-person", "video"] },
+        "isFollowUp": { "type": "boolean" },
+        "doctorId": { "type": "string", "enum": ["doc-sahaj", "doc-pranita"] },
+        "doctorName": { "type": "string", "maxLength": 120 },
+        "preferredDate": { "type": "string", "maxLength": 60 },
+        "timeSlot": { "type": "string", "maxLength": 40 },
+        "feeAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cashfree"] },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed"] },
+        "cashfreeOrderId": { "type": "string", "maxLength": 100 },
+        "cashfreePaymentId": { "type": "string", "maxLength": 100 },
+        "slotLockedUntil": { "type": "string", "maxLength": 60 },
+        "message": { "type": "string", "maxLength": 1500 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Enquiry Received (Pending Clinic Review)",
+            "Pending Payment",
+            "Confirmed (Slot Booked)",
+            "Scheduled by Clinic",
+            "Completed",
+            "Cancelled",
+            "Payment Failed",
+            "Closed"
+          ]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reference", "userId", "fullName", "phone", "email", "city", "consultationType", "preferredDate", "message", "status", "createdAt", "updatedAt"]
+    },
+    "BookedSlot": {
+      "title": "BookedSlot",
+      "description": "Non-PII 24-hour slot lock preventing duplicate bookings for the same doctor, date, and time slot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "doctorId": { "type": "string", "enum": ["doc-sahaj", "doc-pranita"] },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "timeSlot": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "lockedUntilMs": { "type": "number" },
+        "enquiryReference": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "doctorId", "date", "timeSlot", "lockedUntilMs", "enquiryReference", "createdAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Authorized administrator UIDs for role verification.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "ConnectionCheck": {
+      "title": "ConnectionCheck",
+      "description": "Public connection check document for SDK bootstrap health check.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" }
+      },
+      "required": ["ok"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Herbal formulations catalog persisted permanently across deployments."
+    },
+    "/product_images/{imageId}": {
+      "schema": { "$ref": "#/entities/ProductImage" },
+      "description": "Compressed product photographs stored reliably in Firestore."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Botanical journal educational articles."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Clinic and store shipping/COD settings (doc ID: store)."
+    },
+    "/coupons/{couponId}": {
+      "schema": { "$ref": "#/entities/Coupon" },
+      "description": "Discount coupon codes managed by administrator."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Non-PII customer account metadata and wishlist."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII subcollection holding email, phone, and saved addresses (doc ID: info)."
+    },
+    "/admin_config/{configId}": {
+      "schema": { "$ref": "#/entities/AdminCredentialsConfig" },
+      "description": "Primary administrator credentials config (doc ID: credentials, Admin-only)."
+    },
+    "/staff_users/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Clinic manager accounts and granular permissions (Admin only)."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Customer orders linked by userId and accessible to owner or Admin."
+    },
+    "/consultations/{enquiryId}": {
+      "schema": { "$ref": "#/entities/ConsultationEnquiry" },
+      "description": "Patient consultation bookings linked by userId and accessible to owner or Admin."
+    },
+    "/booked_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/BookedSlot" },
+      "description": "Public non-PII 24-hour slot locks preventing double-booking."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Explicitly authorized clinic administrator UIDs."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionCheck" },
+      "description": "Firestore client SDK connection check document (/test/connection)."
+    }
+  }
+}

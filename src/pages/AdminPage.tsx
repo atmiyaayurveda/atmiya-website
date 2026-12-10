@@ -1,0 +1,6742 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
+import {
+  Calendar,
+  CheckCircle2,
+  ChevronRight,
+  Cloud,
+  Download,
+  Eye,
+  FileText,
+  Image as ImageIcon,
+  Lock,
+  Mail,
+  MapPin,
+  Phone,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Stethoscope,
+  Trash2,
+  Upload,
+  User,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext.tsx';
+import {
+  auth,
+  FIREBASE_PROJECT_ID,
+  FIREBASE_PROJECT_NUMBER,
+  googleProvider,
+  googleSwitchAccountProvider,
+  isBootstrapAdminEmail,
+} from '../firebase.ts';
+import {
+  deleteArticleFromFirestore,
+  deleteCouponFromFirestore,
+  deleteProductFromFirestore,
+  deleteSlotLockFromFirestore,
+  deleteStaffUserFromFirestore,
+  isVerifiedAdminSignedIn,
+  saveAdminCredentialsToFirestore,
+  saveArticleToFirestore,
+  saveConsultationToFirestore,
+  saveCouponToFirestore,
+  saveCustomerToFirestore,
+  saveOrderToFirestore,
+  saveProductToFirestore,
+  saveSettingsToFirestore,
+  saveSlotLockToFirestore,
+  saveStaffUserToFirestore,
+  syncAdminDatabaseWithFirestore,
+  uploadProductImageToFirestore,
+} from '../services/firestoreSync.ts';
+import { buildApiHeaders } from '../utils/cookies.ts';
+import { compressImageToDataUrl } from '../utils/imageCompress.ts';
+import { downloadAssessmentPdf } from '../utils/assessmentPdf.ts';
+import { AdminOverview } from '../components/admin/AdminOverview.tsx';
+import {
+  DEFAULT_ABOUT_US_CONFIG,
+  DEFAULT_POLICIES_CONTENT,
+  POLICY_PAGES_META,
+} from '../data/aboutDefaults.ts';
+import type {
+  AboutUsConfig,
+  ConsultationEnquiry,
+  CouponCode,
+  CustomerUser,
+  DoctorProfile,
+  DoctorScheduleConfig,
+  JournalArticle,
+  OrderRecord,
+  OrderStatus,
+  Product,
+  ProductCategory,
+  SavedAddress,
+  SavedAssessmentResult,
+  SlotLockRecord,
+  StaffMember,
+  PoliciesContentConfig,
+  StaffPermission,
+  StoreSettings,
+} from '../types.ts';
+
+const PERMISSION_OPTIONS: Array<{ key: StaffPermission; label: string }> = [
+  { key: 'products:edit', label: 'Update Stock, Prices, Photos & Product Details' },
+  { key: 'products:create', label: 'Add New Products' },
+  { key: 'products:delete', label: 'Remove Products' },
+  { key: 'orders:view', label: 'View Orders & Export CSV' },
+  { key: 'orders:status', label: 'Update Order Status & Email Clinic' },
+  { key: 'enquiries:manage', label: 'View & Manage Consultation Enquiries' },
+  { key: 'journal:manage', label: 'Publish & Delete Journal Articles' },
+];
+
+const CATEGORIES: ProductCategory[] = [
+  'Digestive Wellness',
+  'Mind & Emotional Well-being',
+  "Women's Wellness",
+  'Respiratory Wellness',
+  'Skin & Hair Care',
+  'Daily Wellness',
+  'Herbal Oils',
+];
+
+const buildLockDocId = (dId?: string, dt?: string, ts?: string) =>
+  dId && dt && ts
+    ? `${dId}_${dt}_${ts.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+    : null;
+
+const ORDER_STATUSES: OrderStatus[] = [
+  'Pending Payment',
+  'Confirmed',
+  'Preparing',
+  'Dispatched',
+  'Delivered',
+  'Cancelled',
+  'Payment Failed',
+];
+
+export const AdminPage: React.FC = () => {
+  const {
+    authReady,
+    firebaseUser,
+    firebaseAuthReady,
+    adminAutoConnecting,
+    adminToken,
+    staffSession,
+    setStaffSession,
+    logoutStaff,
+    refreshCatalog,
+    doctors,
+    navigate,
+    showToast,
+  } = useStore();
+  const isAuthenticated = Boolean(adminToken || staffSession);
+  const [requiresSetup, setRequiresSetup] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [loginIdentifier, setLoginIdentifier] = useState('');
+  const [passcode, setPasscode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+  const [cloudSyncedAt, setCloudSyncedAt] = useState<string | null>(null);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const autoSyncedUidRef = useRef<string | null>(null);
+  const lastAutoSyncMsRef = useRef<number>(0);
+
+  const [tab, setTab] = useState<
+    'overview' | 'products' | 'orders' | 'customers' | 'enquiries' | 'assessments' | 'about' | 'terms' | 'settings' | 'journal' | 'team'
+  >('overview');
+  const [adminDark, setAdminDark] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('atmiya_admin_theme') !== 'light';
+    } catch {
+      return true;
+    }
+  });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
+  const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('atmiya_admin_theme', adminDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [adminDark]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [customers, setCustomers] = useState<CustomerUser[]>([]);
+  const [enquiries, setEnquiries] = useState<ConsultationEnquiry[]>([]);
+  const [assessmentResults, setAssessmentResults] = useState<SavedAssessmentResult[]>([]);
+  const [assessmentSearch, setAssessmentSearch] = useState('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerFilter, setCustomerFilter] = useState<'all' | 'registered' | 'with-orders' | 'with-enquiries'>('all');
+  const [customerModalTab, setCustomerModalTab] = useState<'orders' | 'consultations' | 'profile'>('orders');
+  const [addCustomerOpen, setAddCustomerOpen] = useState(false);
+  const [newCustName, setNewCustName] = useState('');
+  const [newCustEmail, setNewCustEmail] = useState('');
+  const [newCustPhone, setNewCustPhone] = useState('');
+  const [newCustPass, setNewCustPass] = useState('');
+  const [addingCustomer, setAddingCustomer] = useState(false);
+  const [coupons, setCoupons] = useState<CouponCode[]>([]);
+  const [articles, setArticles] = useState<JournalArticle[]>([]);
+  const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [savingPageContent, setSavingPageContent] = useState(false);
+
+  const saveAdminSettingsPatch = async (nextSettings: StoreSettings, toastMessage: string) => {
+    setSavingPageContent(true);
+    try {
+      const resp = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, {
+          'Content-Type': 'application/json',
+        }),
+        body: JSON.stringify(nextSettings),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        showToast(d.error || 'Could not save settings.');
+        return;
+      }
+      const saved = (d.settings || nextSettings) as StoreSettings;
+      setSettings(saved);
+      if (isVerifiedAdminSignedIn()) {
+        try {
+          await saveSettingsToFirestore(saved);
+        } catch {
+          // Local store.json save succeeded; cloud rules may still need deployment
+        }
+      }
+      await refreshCatalog();
+      showToast(toastMessage);
+    } finally {
+      setSavingPageContent(false);
+    }
+  };
+  const [managers, setManagers] = useState<StaffMember[]>([]);
+  const [currentAdminId, setCurrentAdminId] = useState<string | null>(null);
+  const [envPasscodeActive, setEnvPasscodeActive] = useState(false);
+
+  const [emailConfig, setEmailConfig] = useState<{
+    configured: boolean;
+    provider: string;
+    targetEmail: string;
+  } | null>(null);
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailFeedback, setTestEmailFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [summary, setSummary] = useState({
+    totalOrders: 0,
+    activeOrders: 0,
+    totalRevenue: 0,
+    totalEnquiries: 0,
+  });
+
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [quickEdits, setQuickEdits] = useState<
+    Record<string, { price: string; stockCount: string; inStock: boolean }>
+  >({});
+  const [savingQuickId, setSavingQuickId] = useState<string | null>(null);
+  const [newProductOpen, setNewProductOpen] = useState(false);
+  const [newProdName, setNewProdName] = useState('');
+  const [newProdCategory, setNewProdCategory] = useState<ProductCategory>('Daily Wellness');
+  const [newProdPrice, setNewProdPrice] = useState('');
+  const [newProdPack, setNewProdPack] = useState('');
+  const [newProdStock, setNewProdStock] = useState('0');
+
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponType, setNewCouponType] = useState<'percent' | 'flat'>('percent');
+  const [newCouponValue, setNewCouponValue] = useState('10');
+  const [newCouponMin, setNewCouponMin] = useState('0');
+
+  const [newConsultCouponCode, setNewConsultCouponCode] = useState('');
+  const [newConsultCouponType, setNewConsultCouponType] = useState<'percent' | 'flat'>('percent');
+  const [newConsultCouponValue, setNewConsultCouponValue] = useState('10');
+  const [newConsultCouponMin, setNewConsultCouponMin] = useState('0');
+
+  const [artTitle, setArtTitle] = useState('');
+  const [artCat, setArtCat] = useState('Ayurvedic Education');
+  const [artExcerpt, setArtExcerpt] = useState('');
+  const [artBody, setArtBody] = useState('');
+  const [artImageUrl, setArtImageUrl] = useState('');
+  const [artUploading, setArtUploading] = useState(false);
+  const [editingArticle, setEditingArticle] = useState<JournalArticle | null>(null);
+  const [editArtUploading, setEditArtUploading] = useState(false);
+  const [doctorPhotoUploading, setDoctorPhotoUploading] = useState<'doc-sahaj' | 'doc-pranita' | null>(null);
+  const [savingDoctorPhotoId, setSavingDoctorPhotoId] = useState<'doc-sahaj' | 'doc-pranita' | null>(null);
+  const [doctorDrafts, setDoctorDrafts] = useState<
+    Partial<
+      Record<
+        'doc-sahaj' | 'doc-pranita',
+        {
+          name: string;
+          role: string;
+          title: string;
+          qualificationsText: string;
+          bio: string;
+          consultationFocusText: string;
+          photoUrl: string;
+        }
+      >
+    >
+  >({});
+
+  useEffect(() => {
+    setDoctorDrafts((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const docId of ['doc-sahaj', 'doc-pranita'] as const) {
+        if (next[docId]) continue;
+        const meta = doctors.find((d) => d.id === docId);
+        const prof = settings?.doctorProfiles?.[docId];
+        const photo =
+          settings?.doctorPhotos && docId in settings.doctorPhotos
+            ? settings.doctorPhotos[docId] ?? ''
+            : prof?.photoUrl ?? meta?.photoUrl ?? '';
+        if (!meta && !prof) continue;
+        next[docId] = {
+          name:
+            prof?.name ||
+            meta?.name ||
+            (docId === 'doc-sahaj' ? 'Dr. Sahaj S. Shah' : 'Dr. Pranita S. Shah'),
+          role:
+            prof?.role ||
+            meta?.role ||
+            (docId === 'doc-sahaj'
+              ? 'Founder & Director — Atmiya Ayurveda'
+              : 'Co-Founder — Atmiya Ayurveda'),
+          title: prof?.title || meta?.title || '',
+          qualificationsText: (prof?.qualifications || meta?.qualifications || []).join('\n'),
+          bio: prof?.bio || meta?.bio || '',
+          consultationFocusText: (prof?.consultationFocus || meta?.consultationFocus || []).join('\n'),
+          photoUrl: photo,
+        };
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [doctors, settings]);
+
+  // Admin Credentials & Manager Creation State
+  const [adminIdInput, setAdminIdInput] = useState('');
+  const [adminCurrentPass, setAdminCurrentPass] = useState('');
+  const [adminNewPass, setAdminNewPass] = useState('');
+  const [adminCredFeedback, setAdminCredFeedback] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
+
+  const [mgrName, setMgrName] = useState('');
+  const [mgrUsername, setMgrUsername] = useState('');
+  const [mgrPassword, setMgrPassword] = useState('');
+  const [mgrPermissions, setMgrPermissions] = useState<StaffPermission[]>([
+    'products:edit',
+    'products:create',
+    'products:delete',
+  ]);
+  const [mgrFeedback, setMgrFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [mgrEditDrafts, setMgrEditDrafts] = useState<
+    Record<string, { active: boolean; permissions: StaffPermission[]; newPassword: string }>
+  >({});
+
+  // Admin Consultations: Backdated/Direct Booking, Reschedule & Doctor Availability State
+  const [adminBookOpen, setAdminBookOpen] = useState(false);
+  const [adminBookName, setAdminBookName] = useState('');
+  const [adminBookPhone, setAdminBookPhone] = useState('');
+  const [adminBookEmail, setAdminBookEmail] = useState('');
+  const [adminBookCity, setAdminBookCity] = useState('Mumbai');
+  const [adminBookMode, setAdminBookMode] = useState<'in-person' | 'video'>('in-person');
+  const [adminBookFollowUp, setAdminBookFollowUp] = useState(false);
+  const [adminBookDoctorId, setAdminBookDoctorId] = useState<'doc-sahaj' | 'doc-pranita'>('doc-sahaj');
+  const [adminBookDate, setAdminBookDate] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()),
+  );
+  const [adminBookSlot, setAdminBookSlot] = useState('10:00 AM');
+  const [adminBookPayStatus, setAdminBookPayStatus] = useState<'paid' | 'pending'>('paid');
+  const [adminBookMsg, setAdminBookMsg] = useState('');
+  const [adminBookNotify, setAdminBookNotify] = useState(false);
+  const [adminBookingBusy, setAdminBookingBusy] = useState(false);
+
+  const [rescheduleTarget, setRescheduleTarget] = useState<{
+    id: string;
+    doctorId: 'doc-sahaj' | 'doc-pranita';
+    date: string;
+    timeSlot: string;
+  } | null>(null);
+
+  const [scheduleEditorDocId, setScheduleEditorDocId] = useState<'doc-sahaj' | 'doc-pranita'>('doc-sahaj');
+  const [newSlotInput, setNewSlotInput] = useState('02:30 PM');
+  const [newBlockDateInput, setNewBlockDateInput] = useState('');
+  const [perDateSlotEditDate, setPerDateSlotEditDate] = useState('');
+  const [savingSchedules, setSavingSchedules] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/admin/status', {
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        setRequiresSetup(Boolean(d.requiresSetup));
+        if (d.authenticated && d.staffSession) {
+          setStaffSession(adminToken, d.staffSession);
+        }
+      })
+      .finally(() => setStatusLoading(false));
+  }, [adminToken, setStaffSession]);
+
+  const loadDashboard = useCallback(async () => {
+    if (!isAuthenticated) return;
+    const resp = await fetch('/api/admin/dashboard', {
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken),
+    });
+    if (!resp.ok) {
+      if (resp.status === 401 || resp.status === 403) {
+        setStaffSession(null, null);
+      }
+      return;
+    }
+    const d = await resp.json();
+    if (d.staffSession) {
+      setStaffSession(adminToken, d.staffSession);
+    }
+    const prods: Product[] = d.products || [];
+    setProducts(prods);
+    const nextQuick: Record<string, { price: string; stockCount: string; inStock: boolean }> = {};
+    for (const p of prods) {
+      nextQuick[p.id] = {
+        price: p.price === null ? '' : String(p.price),
+        stockCount: String(p.stockCount ?? 0),
+        inStock: Boolean(p.inStock),
+      };
+    }
+    setQuickEdits(nextQuick);
+    setOrders(d.orders || []);
+    setCustomers(d.customers || []);
+    setEnquiries(d.enquiries || []);
+    setAssessmentResults(d.assessmentResults || []);
+    setCoupons(d.coupons || []);
+    setArticles(d.articles || []);
+    setSettings(d.settings || null);
+    setEmailConfig(d.emailConfig || null);
+    setCurrentAdminId(d.adminId || null);
+    setAdminIdInput((prev) => prev || d.adminId || '');
+    setEnvPasscodeActive(Boolean(d.envPasscodeActive));
+    const mgrs: StaffMember[] = d.managers || [];
+    setManagers(mgrs);
+    const nextDrafts: Record<
+      string,
+      { active: boolean; permissions: StaffPermission[]; newPassword: string }
+    > = {};
+    for (const m of mgrs) {
+      nextDrafts[m.id] = {
+        active: m.active,
+        permissions: [...m.permissions],
+        newPassword: '',
+      };
+    }
+    setMgrEditDrafts(nextDrafts);
+    if (d.summary) setSummary(d.summary);
+  }, [adminToken, isAuthenticated, setStaffSession]);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const runCloudSync = useCallback(
+    async (silent = false) => {
+      if (!isAuthenticated || staffSession?.role !== 'admin' || !isVerifiedAdminSignedIn()) {
+        return;
+      }
+      setCloudSyncing(true);
+      setCloudSyncError(null);
+      try {
+        const snapResp = await fetch('/api/admin/sync-snapshot', {
+          credentials: 'same-origin',
+          headers: buildApiHeaders(adminToken),
+        });
+        if (!snapResp.ok) {
+          throw new Error('Could not read server snapshot for cloud sync.');
+        }
+        const snapshot = await snapResp.json();
+        const merged = await syncAdminDatabaseWithFirestore(snapshot);
+        const hydrateResp = await fetch('/api/admin/hydrate', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify(merged),
+        });
+        if (!hydrateResp.ok) {
+          throw new Error('Could not hydrate server store from cloud database.');
+        }
+        await loadDashboard();
+        await refreshCatalog();
+        lastAutoSyncMsRef.current = Date.now();
+        setCloudSyncedAt(new Date().toLocaleTimeString('en-IN'));
+        if (!silent) {
+          showToast('Cloud database synced successfully.');
+        }
+      } catch (err) {
+        const rawMsg = err instanceof Error ? err.message : 'Cloud database sync failed.';
+        let displayMsg = rawMsg;
+        try {
+          const parsed = JSON.parse(rawMsg) as {
+            error?: string;
+            operationType?: string;
+            path?: string | null;
+            authInfo?: { email?: string | null };
+          };
+          if (parsed && parsed.error) {
+            const loc = parsed.path ? ` on ${parsed.path}` : '';
+            const op = parsed.operationType ? `${parsed.operationType} ` : '';
+            const who = parsed.authInfo?.email ? ` (${parsed.authInfo.email})` : '';
+            displayMsg = `Firestore ${op}failed${loc}${who}: ${parsed.error}`;
+          }
+        } catch {
+          // rawMsg is already plain text
+        }
+        setCloudSyncError(displayMsg);
+        if (!silent) {
+          showToast(displayMsg);
+        }
+      } finally {
+        setCloudSyncing(false);
+      }
+    },
+    [adminToken, isAuthenticated, loadDashboard, refreshCatalog, showToast, staffSession?.role],
+  );
+
+  useEffect(() => {
+    if (
+      firebaseAuthReady &&
+      firebaseUser &&
+      firebaseUser.emailVerified &&
+      isBootstrapAdminEmail(firebaseUser.email) &&
+      isAuthenticated &&
+      staffSession?.role === 'admin' &&
+      autoSyncedUidRef.current !== firebaseUser.uid
+    ) {
+      autoSyncedUidRef.current = firebaseUser.uid;
+      void runCloudSync(true);
+    }
+  }, [firebaseAuthReady, firebaseUser, isAuthenticated, runCloudSync, staffSession?.role]);
+
+  useEffect(() => {
+    if (!isAuthenticated || staffSession?.role !== 'admin') return;
+    const maybeResync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (!isVerifiedAdminSignedIn()) return;
+      if (Date.now() - lastAutoSyncMsRef.current < 60_000) return;
+      void runCloudSync(true);
+    };
+    window.addEventListener('focus', maybeResync);
+    document.addEventListener('visibilitychange', maybeResync);
+    return () => {
+      window.removeEventListener('focus', maybeResync);
+      document.removeEventListener('visibilitychange', maybeResync);
+    };
+  }, [isAuthenticated, runCloudSync, staffSession?.role]);
+
+  const handleConnectGoogleCloud = async (
+    loginAsAdminIfNeeded = false,
+    useAccountChooser = false,
+  ) => {
+    setAuthError(null);
+    setCloudSyncError(null);
+    try {
+      const provider = useAccountChooser ? googleSwitchAccountProvider : googleProvider;
+      const cred = await signInWithPopup(auth, provider);
+      if (!cred.user.emailVerified || !isBootstrapAdminEmail(cred.user.email)) {
+        setCloudSyncError(
+          `Signed in as ${cred.user.email || 'unknown'}, which is not an authorized Admin email (qaah720@gmail.com or atmiyaayurveda@gmail.com).`,
+        );
+        await firebaseSignOut(auth).catch(() => {});
+        return;
+      }
+      try {
+        window.sessionStorage.removeItem('atmiya_admin_locked');
+        window.localStorage.setItem('atmiya_admin_fb', '1');
+      } catch {
+        // ignore storage errors
+      }
+      if (loginAsAdminIfNeeded || !isAuthenticated) {
+        const idToken = await cred.user.getIdToken();
+        const resp = await fetch('/api/auth/google', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ idToken, mode: 'admin' }),
+        });
+        const d = await resp.json();
+        if (!resp.ok) {
+          setAuthError(d.error || 'Could not sign in as Admin with Google.');
+          return;
+        }
+        setStaffSession(d.token, d.staffSession || null);
+        setRequiresSetup(false);
+      }
+      autoSyncedUidRef.current = cred.user.uid;
+      showToast(`Google Cloud Database connected (${cred.user.email}).`);
+      window.setTimeout(() => {
+        void runCloudSync(false);
+      }, 250);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Google connection was cancelled.';
+      if (!msg.includes('popup-closed-by-user')) {
+        setAuthError(msg);
+        setCloudSyncError(msg);
+      }
+    }
+  };
+
+  const handleResumeExistingGoogleAdmin = async () => {
+    if (!auth.currentUser || !auth.currentUser.emailVerified || !isBootstrapAdminEmail(auth.currentUser.email)) {
+      await handleConnectGoogleCloud(true, false);
+      return;
+    }
+    setAuthError(null);
+    setCloudSyncError(null);
+    try {
+      const idToken = await auth.currentUser.getIdToken();
+      const resp = await fetch('/api/auth/google', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ idToken, mode: 'admin' }),
+      });
+      const d = await resp.json();
+      if (!resp.ok) {
+        setAuthError(d.error || 'Could not sign in as Admin with Google.');
+        return;
+      }
+      try {
+        window.sessionStorage.removeItem('atmiya_admin_locked');
+        window.localStorage.setItem('atmiya_admin_fb', '1');
+      } catch {
+        // ignore storage errors
+      }
+      setStaffSession(d.token, d.staffSession || null);
+      setRequiresSetup(false);
+      autoSyncedUidRef.current = auth.currentUser.uid;
+      showToast(`Signed in as Admin (${auth.currentUser.email}).`);
+      window.setTimeout(() => {
+        void runCloudSync(false);
+      }, 250);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Could not complete Google admin sign-in.');
+    }
+  };
+
+  const handleBootstrap = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    const resp = await fetch('/api/admin/bootstrap', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ adminId: loginIdentifier, password: passcode }),
+    });
+    const d = await resp.json();
+    if (!resp.ok) {
+      setAuthError(d.error || 'Could not claim administrator credentials.');
+      return;
+    }
+    setStaffSession(d.token, d.staffSession || null);
+    setRequiresSetup(false);
+    setPasscode('');
+    setLoginIdentifier('');
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    const resp = await fetch('/api/admin/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ identifier: loginIdentifier, password: passcode }),
+    });
+    const d = await resp.json();
+    if (!resp.ok) {
+      setAuthError(d.error || 'Invalid credentials.');
+      return;
+    }
+    setStaffSession(d.token, d.staffSession || null);
+    setPasscode('');
+    setLoginIdentifier('');
+  };
+
+  const handleImageUpload = async (file: File, onSuccess: (url: string) => void) => {
+    if (!isAuthenticated) return;
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('Image size must not exceed 12 MB.');
+      return;
+    }
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      const imageId = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+      let finalUrl = '';
+      if (isVerifiedAdminSignedIn()) {
+        try {
+          finalUrl = await uploadProductImageToFirestore(imageId, compressed);
+        } catch {
+          finalUrl = '';
+        }
+      }
+
+      const resp = await fetch('/api/admin/upload', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ dataUrl: compressed.dataUrl, imageId }),
+      });
+      const contentType = resp.headers.get('content-type') || '';
+      const d = contentType.includes('application/json') ? await resp.json() : {};
+
+      if (finalUrl) {
+        onSuccess(finalUrl);
+        showToast('Product photograph saved permanently to cloud database.');
+      } else if (resp.ok && d.url) {
+        onSuccess(d.url);
+        showToast('Uploaded locally. Connect Google Cloud Sync above so photos never disappear.');
+      } else {
+        showToast(d.error || `Upload failed (${resp.status}).`);
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Error uploading photograph.');
+    }
+  };
+
+  const [savingProductVisibility, setSavingProductVisibility] = useState(false);
+
+  const handleToggleShowProductsOnWebsite = async (checked: boolean) => {
+    if (!settings || !isAuthenticated || savingProductVisibility) return;
+    const prevSettings = settings;
+    const nextSettings: StoreSettings = { ...settings, showProductsOnWebsite: checked };
+    setSettings(nextSettings);
+    setSavingProductVisibility(true);
+    try {
+      const resp = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify(nextSettings),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        setSettings(prevSettings);
+        showToast(d.error || 'Could not update website product visibility.');
+        return;
+      }
+      const saved = (d.settings || nextSettings) as StoreSettings;
+      setSettings(saved);
+      if (isVerifiedAdminSignedIn()) {
+        await saveSettingsToFirestore(saved);
+      }
+      await refreshCatalog();
+      showToast(
+        checked
+          ? 'Products are now visible on website.'
+          : 'Products hidden — Shop section now shows Coming Soon.',
+      );
+    } finally {
+      setSavingProductVisibility(false);
+    }
+  };
+
+  const handleSaveDoctorPhoto = async (
+    doctorId: 'doc-sahaj' | 'doc-pranita',
+    photoUrl: string | null,
+  ) => {
+    if (!isAuthenticated) return;
+    setSavingDoctorPhotoId(doctorId);
+    try {
+      const resp = await fetch('/api/admin/doctor-photos', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ doctorId, photoUrl }),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        showToast(d.error || 'Could not save doctor portrait.');
+        return;
+      }
+      const nextSettings =
+        d.settings || (settings ? { ...settings, doctorPhotos: d.doctorPhotos } : null);
+      if (nextSettings) setSettings(nextSettings);
+      if (isVerifiedAdminSignedIn() && nextSettings) {
+        try {
+          await saveSettingsToFirestore(nextSettings);
+        } catch {
+          // Local database already saved; keep UI consistent
+        }
+      }
+      await refreshCatalog();
+      showToast(
+        photoUrl
+          ? 'Doctor portrait updated in Clinical Leadership.'
+          : 'Doctor portrait cleared back to initials.',
+      );
+    } finally {
+      setSavingDoctorPhotoId(null);
+    }
+  };
+
+  const handleSaveDoctorProfile = async (
+    doctorId: 'doc-sahaj' | 'doc-pranita',
+    overridePhotoUrl?: string | null,
+  ) => {
+    if (!isAuthenticated) return;
+    const draft = doctorDrafts[doctorId];
+    const meta = doctors.find((d) => d.id === doctorId);
+    const resolvedPhotoUrl =
+      overridePhotoUrl !== undefined
+        ? overridePhotoUrl
+        : draft?.photoUrl?.trim()
+        ? draft.photoUrl.trim()
+        : null;
+
+    const payload = {
+      name: (draft?.name ?? meta?.name ?? '').trim(),
+      role: (draft?.role ?? meta?.role ?? '').trim(),
+      title: (draft?.title ?? meta?.title ?? '').trim(),
+      qualifications: (draft?.qualificationsText ?? (meta?.qualifications || []).join('\n'))
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      bio: (draft?.bio ?? meta?.bio ?? '').trim(),
+      consultationFocus: (
+        draft?.consultationFocusText ?? (meta?.consultationFocus || []).join('\n')
+      )
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      photoUrl: resolvedPhotoUrl,
+    };
+
+    setSavingDoctorPhotoId(doctorId);
+    try {
+      const resp = await fetch(`/api/admin/doctors/${doctorId}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        showToast(d.error || 'Could not save doctor profile.');
+        return;
+      }
+      const nextSettings: StoreSettings | null = d.settings || settings;
+      if (nextSettings) setSettings(nextSettings);
+
+      const savedDoc: DoctorProfile | undefined = d.doctor;
+      if (savedDoc) {
+        setDoctorDrafts((prev) => ({
+          ...prev,
+          [doctorId]: {
+            name: savedDoc.name,
+            role: savedDoc.role,
+            title: savedDoc.title,
+            qualificationsText: savedDoc.qualifications.join('\n'),
+            bio: savedDoc.bio,
+            consultationFocusText: savedDoc.consultationFocus.join('\n'),
+            photoUrl: savedDoc.photoUrl ?? '',
+          },
+        }));
+      }
+
+      if (isVerifiedAdminSignedIn() && nextSettings) {
+        try {
+          await saveSettingsToFirestore(nextSettings);
+        } catch {
+          // Local database already updated; continue UI refresh cleanly
+        }
+      }
+      await refreshCatalog();
+      showToast(
+        `${savedDoc?.name || 'Doctor'} profile & portrait saved to database.`,
+      );
+    } finally {
+      setSavingDoctorPhotoId(null);
+    }
+  };
+
+  const handleSaveEditedProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct || !isAuthenticated) return;
+    const resp = await fetch(`/api/admin/products/${editingProduct.id}`, {
+      method: 'PUT',
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(editingProduct),
+    });
+    const d = await resp.json().catch(() => ({}));
+    if (resp.ok) {
+      if (isVerifiedAdminSignedIn() && d.product) {
+        await saveProductToFirestore(d.product);
+      }
+      setEditingProduct(null);
+      await loadDashboard();
+      await refreshCatalog();
+      showToast('Product updated.');
+    }
+  };
+
+  const handleCreateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthenticated) return;
+    const resp = await fetch('/api/admin/products', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        name: newProdName,
+        category: newProdCategory,
+        price: newProdPrice ? Number(newProdPrice) : null,
+        packSize: newProdPack || '[ADD PACK SIZE]',
+        stockCount: Number(newProdStock || 0),
+        shortDescription: 'Official description to be verified by Atmiya Ayurveda.',
+        fullDescription: 'Official formulation details managed by Atmiya Ayurveda.',
+      }),
+    });
+    const d = await resp.json().catch(() => ({}));
+    if (resp.ok) {
+      if (isVerifiedAdminSignedIn() && d.product) {
+        await saveProductToFirestore(d.product);
+      }
+      setNewProductOpen(false);
+      setNewProdName('');
+      setNewProdPrice('');
+      setNewProdPack('');
+      setNewProdStock('0');
+      await loadDashboard();
+      await refreshCatalog();
+      showToast('Product added.');
+    } else {
+      showToast(d.error || 'Permission denied or invalid product data.');
+    }
+  };
+
+  const handleQuickSaveProduct = async (product: Product) => {
+    if (!isAuthenticated) return;
+    const draft = quickEdits[product.id];
+    if (!draft) return;
+    setSavingQuickId(product.id);
+    try {
+      const resp = await fetch(`/api/admin/products/${product.id}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          price: draft.price.trim() === '' ? null : Number(draft.price),
+          stockCount: Math.max(0, Number(draft.stockCount || 0)),
+          inStock: draft.inStock,
+        }),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok) {
+        if (isVerifiedAdminSignedIn() && d.product) {
+          await saveProductToFirestore(d.product);
+        }
+        await loadDashboard();
+        await refreshCatalog();
+        showToast(`${product.name} price & stock updated.`);
+      } else {
+        showToast(d.error || 'Could not update product.');
+      }
+    } finally {
+      setSavingQuickId(null);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    if (!isAuthenticated) return;
+    const resp = await fetch(`/api/admin/products/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken),
+    });
+    if (!resp.ok) {
+      const d = await resp.json().catch(() => ({}));
+      showToast(d.error || 'Permission denied.');
+      return;
+    }
+    if (isVerifiedAdminSignedIn()) {
+      await deleteProductFromFirestore(id);
+    }
+    await loadDashboard();
+    await refreshCatalog();
+    showToast('Product removed.');
+  };
+
+  const handleExportCsv = async () => {
+    if (!isAuthenticated) return;
+    const resp = await fetch('/api/admin/orders/export.csv', {
+      credentials: 'same-origin',
+      headers: buildApiHeaders(adminToken),
+    });
+    if (!resp.ok) return;
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'atmiya-ayurveda-orders.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCustomersCsv = async () => {
+    if (!isAuthenticated) return;
+    try {
+      const resp = await fetch('/api/admin/customers/export.csv', {
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        showToast(err.error || 'Failed to export customers CSV.');
+        return;
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'atmiya-ayurveda-customers.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      showToast('Failed to export customers CSV.');
+    }
+  };
+
+  const handleDownloadBackup = async (endpoint: string, filename: string) => {
+    if (!isAuthenticated) return;
+    try {
+      const resp = await fetch(endpoint, {
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        showToast(d.error || 'Could not download backup.');
+        return;
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`);
+    } catch {
+      showToast('Download failed due to a network error.');
+    }
+  };
+
+  const unifiedCustomers = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        email: string;
+        phone: string;
+        isRegistered: boolean;
+        createdAt: string;
+        addresses: SavedAddress[];
+        orders: OrderRecord[];
+        enquiries: ConsultationEnquiry[];
+        totalSpent: number;
+      }
+    >();
+
+    for (const c of customers) {
+      const emailLower = (c.email || '').trim().toLowerCase();
+      if (!emailLower) continue;
+      map.set(emailLower, {
+        id: c.id,
+        name: c.name || 'Valued Customer',
+        email: c.email,
+        phone: c.phone || '',
+        isRegistered: true,
+        createdAt: c.createdAt || new Date().toISOString(),
+        addresses: [...(c.addresses || [])],
+        orders: [],
+        enquiries: [],
+        totalSpent: 0,
+      });
+    }
+
+    for (const o of orders) {
+      const emailLower = (o.customer?.email || '').trim().toLowerCase();
+      if (!emailLower) continue;
+      let record = map.get(emailLower);
+      if (!record) {
+        record = {
+          id: o.userId || `guest-${emailLower}`,
+          name: o.customer.fullName || 'Guest Customer',
+          email: o.customer.email,
+          phone: o.customer.phone || '',
+          isRegistered: false,
+          createdAt: o.createdAt,
+          addresses: [],
+          orders: [],
+          enquiries: [],
+          totalSpent: 0,
+        };
+        map.set(emailLower, record);
+      }
+      record.orders.push(o);
+      if (o.status !== 'Cancelled' && o.status !== 'Payment Failed') {
+        record.totalSpent += o.totalAmount;
+      }
+      const addr = o.customer.shippingAddress;
+      if (addr && addr.houseNo) {
+        const addrExists = record.addresses.some(
+          (a) => a.houseNo === addr.houseNo && a.street === addr.street && a.pinCode === addr.pinCode,
+        );
+        if (!addrExists) {
+          record.addresses.push({
+            id: `addr-${record.addresses.length + 1}`,
+            label: 'Order Address',
+            fullName: o.customer.fullName,
+            phone: o.customer.phone,
+            houseNo: addr.houseNo,
+            street: addr.street,
+            landmark: addr.landmark,
+            pinCode: addr.pinCode,
+            city: addr.city,
+            state: addr.state,
+            country: addr.country,
+          });
+        }
+      }
+    }
+
+    for (const enq of enquiries) {
+      const emailLower = (enq.email || '').trim().toLowerCase();
+      if (!emailLower) continue;
+      let record = map.get(emailLower);
+      if (!record) {
+        record = {
+          id: `enquiry-user-${emailLower}`,
+          name: enq.fullName || 'Consultation Patient',
+          email: enq.email,
+          phone: enq.phone || '',
+          isRegistered: false,
+          createdAt: enq.createdAt,
+          addresses: [],
+          orders: [],
+          enquiries: [],
+          totalSpent: 0,
+        };
+        map.set(emailLower, record);
+      }
+      record.enquiries.push(enq);
+    }
+
+    return Array.from(map.values()).sort((a, b) => {
+      const dateA = a.orders[0]?.createdAt || a.createdAt;
+      const dateB = b.orders[0]?.createdAt || b.createdAt;
+      return new Date(dateB).getTime() - new Date(dateA).getTime();
+    });
+  }, [customers, orders, enquiries]);
+
+  const filteredCustomers = React.useMemo(() => {
+    return unifiedCustomers.filter((c) => {
+      if (customerFilter === 'registered' && !c.isRegistered) return false;
+      if (customerFilter === 'with-orders' && c.orders.length === 0) return false;
+      if (customerFilter === 'with-enquiries' && c.enquiries.length === 0) return false;
+
+      if (!customerSearch.trim()) return true;
+      const q = customerSearch.trim().toLowerCase();
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        c.phone.includes(q) ||
+        c.addresses.some(
+          (a) =>
+            a.city.toLowerCase().includes(q) ||
+            a.state.toLowerCase().includes(q) ||
+            a.pinCode.includes(q),
+        ) ||
+        c.orders.some((o) => o.reference.toLowerCase().includes(q)) ||
+        c.enquiries.some(
+          (e) => e.reference.toLowerCase().includes(q) || e.city.toLowerCase().includes(q),
+        )
+      );
+    });
+  }, [unifiedCustomers, customerFilter, customerSearch]);
+
+  const activeCustomer = React.useMemo(() => {
+    if (!selectedCustomerId) return null;
+    return (
+      unifiedCustomers.find(
+        (c) => c.id === selectedCustomerId || c.email.toLowerCase() === selectedCustomerId.toLowerCase(),
+      ) || null
+    );
+  }, [unifiedCustomers, selectedCustomerId]);
+
+  const logoSrc = adminDark
+    ? '/assets/atmiya/tm-hexagon-ivory.png'
+    : '/assets/aistudio/atmiya_logo_tm_final_f6b51070.png';
+
+  if (!authReady || statusLoading || (!isAuthenticated && adminAutoConnecting)) {
+    return (
+      <div className={`admin-shell isolate z-0 relative min-h-screen flex items-center justify-center p-6 ${adminDark ? 'dark' : ''}`}>
+        <div className="fixed inset-0 -z-20 sunrise-aurora-bg" aria-hidden="true" />
+        <div className="fixed inset-0 -z-10 sunrise-aurora-bloom pointer-events-none" aria-hidden="true" />
+        <div className="max-w-md w-full sunrise-glass rounded-3xl p-10 text-center space-y-2">
+          <img
+            src={logoSrc}
+            alt="Atmiya Ayurveda Logo"
+            className="w-14 h-14 mx-auto object-contain rounded-2xl mb-3"
+          />
+          <p className="font-display-admin text-2xl font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+            {adminAutoConnecting ? 'Connecting Cloud Workspace...' : 'Loading Workspace...'}
+          </p>
+          <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+            {adminAutoConnecting
+              ? 'Verifying your connected Google administrator account automatically'
+              : 'Preparing Atmiya Ayurveda administration console'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className={`admin-shell isolate z-0 relative min-h-screen flex items-center justify-center p-5 sm:p-8 ${adminDark ? 'dark' : ''}`}>
+        <div className="fixed inset-0 -z-20 sunrise-aurora-bg" aria-hidden="true" />
+        <div className="fixed inset-0 -z-10 sunrise-aurora-bloom pointer-events-none" aria-hidden="true" />
+
+        <div className="max-w-md w-full sunrise-glass rounded-3xl p-8 sm:p-9 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 text-[#1c1512] dark:text-[#faf3ed]">
+              <img
+                src={logoSrc}
+                alt="Atmiya Ayurveda Logo"
+                className="w-11 h-11 object-contain rounded-xl shrink-0"
+              />
+              <div>
+                <h1 className="font-display-admin text-2xl font-bold text-[#1c1512] dark:text-[#faf3ed]">
+                  {requiresSetup ? 'Claim Admin Access' : 'Clinic Administration'}
+                </h1>
+                <p className="text-xs text-[#8a7768] dark:text-[#a89284]">Atmiya Ayurveda Management Console</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAdminDark((d) => !d)}
+                aria-label={adminDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={adminDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="sunrise-btn-soft rounded-2xl w-9 h-9 inline-flex items-center justify-center text-[#5c5049] dark:text-[#faf3ed]"
+              >
+                {adminDark ? (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                  </svg>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="sunrise-btn-soft rounded-2xl px-3 h-9 text-xs font-medium text-[#5c5049] dark:text-[#faf3ed] whitespace-nowrap"
+              >
+                Storefront
+              </button>
+            </div>
+          </div>
+
+          <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] leading-relaxed">
+            {requiresSetup
+              ? 'First-run setup: Choose an Admin Login ID (e.g. qaah720@gmail.com) and password (minimum 8 characters).'
+              : 'Sign in with your Admin ID or Manager ID and password.'}
+          </p>
+
+          {authError && (
+            <p className="p-3 rounded-2xl bg-[#fb7185]/14 border border-[#fb7185]/35 text-xs text-[#be123c] dark:bg-[#fb7185]/20 dark:text-[#fda4af] font-medium">
+              {authError}
+            </p>
+          )}
+
+          <form onSubmit={requiresSetup ? handleBootstrap : handleLogin} className="space-y-3.5">
+            <input
+              type="text"
+              required={requiresSetup}
+              value={loginIdentifier}
+              onChange={(e) => setLoginIdentifier(e.target.value)}
+              placeholder={
+                requiresSetup
+                  ? 'Admin Login ID (e.g. qaah720@gmail.com)'
+                  : 'Admin / Manager ID (or leave blank for passcode)'
+              }
+              className="w-full min-h-[44px] px-4 py-2 rounded-2xl sunrise-input text-sm"
+            />
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder={requiresSetup ? 'Create administrator password (min 8 chars)' : 'Enter password'}
+              className="w-full min-h-[44px] px-4 py-2 rounded-2xl sunrise-input text-sm"
+            />
+            <button
+              type="submit"
+              className="w-full min-h-[46px] rounded-2xl sunrise-btn-coral text-xs tracking-[0.06em] uppercase font-semibold"
+            >
+              {requiresSetup ? 'Create Admin Account & Enter' : 'Sign In to Dashboard'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const isAdmin = staffSession?.role === 'admin';
+  const hasPerm = (perm: StaffPermission) =>
+    isAdmin || Boolean(staffSession?.permissions.includes(perm));
+
+  const visibleTabs: Array<{
+    key: typeof tab;
+    label: string;
+    shortLabel: string;
+    icon: React.ReactNode;
+  }> = [
+    {
+      key: 'overview',
+      label: 'Overview',
+      shortLabel: 'Overview',
+      icon: (
+        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      ),
+    },
+    {
+      key: 'products',
+      label: `Products (${products.length})`,
+      shortLabel: 'Products',
+      icon: (
+        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+          <polyline points="16 7 22 7 22 13" />
+        </svg>
+      ),
+    },
+    ...(hasPerm('orders:view') || hasPerm('orders:status')
+      ? [
+          {
+            key: 'orders' as const,
+            label: `Orders (${orders.length})`,
+            shortLabel: 'Orders',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                <path d="M8 8h8M8 12h8M8 16h5" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(hasPerm('orders:view') || isAdmin
+      ? [
+          {
+            key: 'customers' as const,
+            label: `Customers (${unifiedCustomers.length})`,
+            shortLabel: 'Customers',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(hasPerm('enquiries:manage')
+      ? [
+          {
+            key: 'enquiries' as const,
+            label: `Consultations (${enquiries.length})`,
+            shortLabel: 'Enquiries',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            ),
+          },
+          {
+            key: 'assessments' as const,
+            label: `Assessment Results (${assessmentResults.length})`,
+            shortLabel: 'Assessments',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="m9 14 2 2 4-4" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(hasPerm('journal:manage')
+      ? [
+          {
+            key: 'journal' as const,
+            label: `Journal (${articles.length})`,
+            shortLabel: 'Journal',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                <path d="M14 2v6h6M8 13h8M8 17h5" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            key: 'about' as const,
+            label: 'About Us Page',
+            shortLabel: 'About Us',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 16v-4" />
+                <path d="M12 8h.01" />
+              </svg>
+            ),
+          },
+          {
+            key: 'terms' as const,
+            label: 'Terms & Conditions',
+            shortLabel: 'Terms',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            ),
+          },
+          {
+            key: 'settings' as const,
+            label: 'Settings & Coupons',
+            shortLabel: 'Settings',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+              </svg>
+            ),
+          },
+          {
+            key: 'team' as const,
+            label: `Team & Access (${managers.length})`,
+            shortLabel: 'Team',
+            icon: (
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  const activeTabInfo = visibleTabs.find((t) => t.key === tab) || visibleTabs[0];
+  const dateRangeLabel =
+    dateRange === '7d'
+      ? 'Last 7 days'
+      : dateRange === '30d'
+      ? 'Last 30 days'
+      : dateRange === '90d'
+      ? 'Last 90 days'
+      : 'This year';
+
+  const pendingOrdersCount = orders.filter(
+    (o) => o.status === 'Pending Payment' || o.status === 'Confirmed' || o.status === 'Preparing',
+  ).length;
+  const pendingEnquiriesCount = enquiries.filter((e) => e.status.includes('Pending')).length;
+  const hasNotifications = pendingOrdersCount > 0 || pendingEnquiriesCount > 0;
+  const staffInitials = (staffSession?.name || staffSession?.identifier || 'AA')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  const normalizedGlobalSearch = globalSearch.trim().toLowerCase();
+  const visibleProducts = normalizedGlobalSearch
+    ? products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(normalizedGlobalSearch) ||
+          p.category.toLowerCase().includes(normalizedGlobalSearch) ||
+          p.packSize.toLowerCase().includes(normalizedGlobalSearch),
+      )
+    : products;
+  const visibleOrders = normalizedGlobalSearch
+    ? orders.filter(
+        (o) =>
+          o.reference.toLowerCase().includes(normalizedGlobalSearch) ||
+          o.customer.fullName.toLowerCase().includes(normalizedGlobalSearch) ||
+          o.customer.email.toLowerCase().includes(normalizedGlobalSearch) ||
+          o.items.some((i) => i.name.toLowerCase().includes(normalizedGlobalSearch)),
+      )
+    : orders;
+
+  return (
+    <div className={`admin-shell isolate z-0 relative min-h-screen ${adminDark ? 'dark' : ''}`}>
+      {/* Warm Sunrise Aurora Fixed Backdrop + Coral/Amber Bloom Layer */}
+      <div className="fixed inset-0 -z-20 sunrise-aurora-bg" aria-hidden="true" />
+      <div className="fixed inset-0 -z-10 sunrise-aurora-bloom pointer-events-none" aria-hidden="true" />
+
+      <div className="max-w-[1480px] mx-auto p-3 sm:p-5 lg:p-6 flex gap-5 items-start">
+        {/* Sticky Left Sidebar (Expanded with Labels by Default, Collapsible) */}
+        <aside
+          aria-label="Admin workspace navigation"
+          className={`hidden lg:flex shrink-0 sticky top-5 h-[calc(100vh-2.5rem)] sunrise-glass rounded-3xl flex-col justify-between py-4 px-3 z-30 transition-all duration-200 ${
+            sidebarCollapsed ? 'w-[78px] items-center' : 'w-[248px]'
+          }`}
+        >
+          {/* Official Atmiya Ayurveda Brand Header & Collapse Toggle */}
+          <div className={`flex flex-col gap-5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}>
+            <div
+              className={`flex items-center w-full ${
+                sidebarCollapsed ? 'flex-col gap-2.5' : 'justify-between gap-2 px-1'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setTab('overview')}
+                title="Atmiya Ayurveda Overview"
+                aria-label="Atmiya Ayurveda Overview"
+                className={`flex items-center gap-3 min-w-0 text-left group ${
+                  sidebarCollapsed ? 'justify-center' : ''
+                }`}
+              >
+                <img
+                  src={logoSrc}
+                  alt="Atmiya Ayurveda Logo"
+                  className="w-10 h-10 object-contain rounded-xl shrink-0 transition-transform group-hover:-translate-y-0.5"
+                />
+                {!sidebarCollapsed && (
+                  <div className="min-w-0 leading-tight">
+                    <p className="font-display-admin text-sm font-bold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                      Atmiya Ayurveda
+                    </p>
+                    <p className="text-[11px] text-[#8a7768] dark:text-[#a89284] truncate">
+                      Admin Console
+                    </p>
+                  </div>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed((c) => !c)}
+                title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10 transition-colors shrink-0"
+              >
+                {sidebarCollapsed ? (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18M14 9l3 3-3 3" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18M16 15l-3-3 3-3" />
+                  </svg>
+                )}
+              </button>
+            </div>
+
+            <nav className={`flex flex-col gap-1.5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}>
+              {visibleTabs.map((item) => {
+                const active = tab === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setTab(item.key)}
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`rounded-2xl inline-flex items-center transition-all ${
+                      sidebarCollapsed
+                        ? 'w-12 h-12 justify-center'
+                        : 'w-full h-11 px-3 gap-3 text-left'
+                    } ${
+                      active
+                        ? 'bg-gradient-to-br from-[#f2521b] to-[#d8410f] text-white shadow-[0_10px_20px_-8px_rgba(242,82,27,0.55)]'
+                        : 'text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="shrink-0">{item.icon}</span>
+                    {!sidebarCollapsed && (
+                      <span className="text-[13px] font-medium truncate whitespace-nowrap">
+                        {item.label}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Bottom pinned Storefront link & Staff Avatar */}
+          <div className={`flex flex-col gap-2 w-full pt-3 border-t border-white/45 dark:border-white/10 ${sidebarCollapsed ? 'items-center' : ''}`}>
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              title="Open Storefront Website"
+              aria-label="Open Storefront Website"
+              className={`rounded-2xl inline-flex items-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10 transition-colors ${
+                sidebarCollapsed ? 'w-11 h-11 justify-center' : 'w-full h-10 px-3 gap-3 text-left'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 9l2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.79 1.1L21 9" />
+                <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9" />
+                <path d="M9 21V12h6v9" />
+              </svg>
+              {!sidebarCollapsed && (
+                <span className="text-[13px] font-medium truncate whitespace-nowrap">Storefront</span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutStaff();
+                showToast('Staff session locked.');
+              }}
+              title={`Lock session (${staffSession?.name || 'Admin'})`}
+              aria-label="Lock staff session"
+              className={`rounded-2xl inline-flex items-center transition-all ${
+                sidebarCollapsed
+                  ? 'w-11 h-11 justify-center rounded-full bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs border-2 border-white/85 dark:border-white/20 shadow-sm hover:brightness-105'
+                  : 'w-full px-2.5 py-2 gap-2.5 sunrise-glass-soft hover:bg-white/75 dark:hover:bg-white/10 text-left'
+              }`}
+            >
+              {sidebarCollapsed ? (
+                staffInitials
+              ) : (
+                <>
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                    {staffInitials}
+                  </span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                      {staffSession?.name || 'Admin'}
+                    </span>
+                    <span className="block text-[10px] text-[#8a7768] dark:text-[#a89284] truncate">
+                      Lock session
+                    </span>
+                  </span>
+                  <Lock className="w-3.5 h-3.5 text-[#8a7768] dark:text-[#a89284] shrink-0" />
+                </>
+              )}
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Column */}
+        <div className="flex-1 min-w-0 space-y-5">
+          {/* Sticky Glass Top Bar */}
+          <header className="sticky top-3 lg:top-5 z-20 sunrise-glass rounded-3xl px-4 sm:px-6 py-3.5 space-y-3 lg:space-y-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+              {/* Left: Mobile Logo + Title + Greeting */}
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={logoSrc}
+                  alt="Atmiya Ayurveda Logo"
+                  className="w-9 h-9 object-contain rounded-xl shrink-0 lg:hidden"
+                />
+                <div className="min-w-0">
+                  <h1 className="font-display-admin text-xl sm:text-2xl font-bold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                    {activeTabInfo?.shortLabel || 'Overview'}
+                  </h1>
+                  <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] truncate">
+                    Welcome back, {staffSession?.name || 'Administrator'} — Atmiya Ayurveda live metrics
+                  </p>
+                </div>
+              </div>
+
+              {/* Right: Search, Date Range Pill, Theme Toggle, Bell, Avatar Chip */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Search Field */}
+                <label className="h-[44px] sunrise-glass-soft rounded-2xl px-3.5 flex items-center gap-2 w-48 sm:w-64 cursor-text">
+                  <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#5c5049] dark:text-[#d6c2b6] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={globalSearch}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setGlobalSearch(val);
+                      if (tab === 'customers') setCustomerSearch(val);
+                    }}
+                    placeholder="Search orders, items..."
+                    aria-label="Search dashboard"
+                    className="w-full bg-transparent text-xs text-[#1c1512] dark:text-[#faf3ed] placeholder-[#8a7768] dark:placeholder-[#a89284] focus:outline-none"
+                  />
+                  {globalSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGlobalSearch('');
+                        if (tab === 'customers') setCustomerSearch('');
+                      }}
+                      aria-label="Clear search"
+                      className="text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <kbd className="font-mono-admin text-[10px] px-1.5 py-0.5 rounded-lg bg-white/75 dark:bg-white/10 text-[#8a7768] dark:text-[#a89284] border border-white/80 dark:border-white/15 hidden sm:inline shrink-0">
+                      ⌘K
+                    </kbd>
+                  )}
+                </label>
+
+                {/* Date Range Selector Pill */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDateMenuOpen((v) => !v);
+                      setNotifMenuOpen(false);
+                    }}
+                    className="h-[44px] sunrise-glass-soft rounded-2xl px-3.5 inline-flex items-center gap-2 text-xs font-medium text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/75 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#f2521b] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="18" height="18" rx="2" />
+                      <path d="M16 2v4M8 2v4M3 10h18" />
+                    </svg>
+                    <span>{dateRangeLabel}</span>
+                    <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-[#5c5049] dark:text-[#d6c2b6]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+
+                  {dateMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-44 sunrise-glass rounded-2xl p-1.5 z-40 space-y-0.5">
+                      {(
+                        [
+                          ['7d', 'Last 7 days'],
+                          ['30d', 'Last 30 days'],
+                          ['90d', 'Last 90 days'],
+                          ['1y', 'This year'],
+                        ] as const
+                      ).map(([k, lbl]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => {
+                            setDateRange(k);
+                            setDateMenuOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
+                            dateRange === k
+                              ? 'bg-[#f2521b] text-white'
+                              : 'text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/65 dark:hover:bg-white/10'
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Light / Dark Mode Toggle */}
+                <button
+                  type="button"
+                  onClick={() => setAdminDark((d) => !d)}
+                  aria-label={adminDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  title={adminDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  className="w-[44px] h-[44px] sunrise-glass-soft rounded-2xl inline-flex items-center justify-center text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/75 dark:hover:bg-white/10 transition-colors shrink-0"
+                >
+                  {adminDark ? (
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#ef8f2a]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#1c1512]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg>
+                  )}
+                </button>
+
+                {/* Notification Bell */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotifMenuOpen((v) => !v);
+                      setDateMenuOpen(false);
+                    }}
+                    aria-label="Notifications"
+                    className="w-[44px] h-[44px] sunrise-glass-soft rounded-2xl inline-flex items-center justify-center text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/75 dark:hover:bg-white/10 transition-colors relative"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                    </svg>
+                    {hasNotifications && (
+                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#f2521b] ring-2 ring-white dark:ring-[#1f1411]" />
+                    )}
+                  </button>
+
+                  {notifMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-72 sunrise-glass rounded-2xl p-4 z-40 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <p className="font-display-admin text-sm font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                          Store Alerts
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setNotifMenuOpen(false)}
+                          className="text-xs text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]"
+                        >
+                          Close
+                        </button>
+                      </div>
+                      <div className="space-y-2 text-xs">
+                        {hasPerm('orders:view') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTab('orders');
+                              setNotifMenuOpen(false);
+                            }}
+                            className="w-full text-left p-2.5 rounded-xl bg-white/60 dark:bg-white/8 hover:bg-white/85 dark:hover:bg-white/14 flex items-center justify-between transition-colors"
+                          >
+                            <span className="text-[#1c1512] dark:text-[#faf3ed] font-medium">Active orders in queue</span>
+                            <span className="font-mono-admin font-semibold text-[#f2521b]">
+                              {pendingOrdersCount}
+                            </span>
+                          </button>
+                        )}
+                        {hasPerm('enquiries:manage') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTab('enquiries');
+                              setNotifMenuOpen(false);
+                            }}
+                            className="w-full text-left p-2.5 rounded-xl bg-white/60 dark:bg-white/8 hover:bg-white/85 dark:hover:bg-white/14 flex items-center justify-between transition-colors"
+                          >
+                            <span className="text-[#1c1512] dark:text-[#faf3ed] font-medium">Pending consultations</span>
+                            <span className="font-mono-admin font-semibold text-[#ef8f2a]">
+                              {pendingEnquiriesCount}
+                            </span>
+                          </button>
+                        )}
+                        {isAdmin && (
+                          <div className="p-2.5 rounded-xl bg-white/55 dark:bg-white/8 text-[#5c5049] dark:text-[#d6c2b6]">
+                            Cloud DB:{' '}
+                            <strong className="text-[#1c1512] dark:text-[#faf3ed]">
+                              {firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
+                                ? 'Connected'
+                                : 'Needs Google Sync'}
+                            </strong>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Avatar Chip + Lock Session */}
+                <div className="h-[44px] sunrise-glass-soft rounded-2xl pl-1.5 pr-2 inline-flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                    {staffInitials}
+                  </div>
+                  <div className="hidden sm:block text-left leading-tight pr-1">
+                    <p className="text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed] truncate max-w-[110px]">
+                      {staffSession?.name || 'Admin'}
+                    </p>
+                    <p className="text-[10px] text-[#8a7768] dark:text-[#a89284]">{isAdmin ? 'Primary Admin' : 'Manager'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await logoutStaff();
+                      showToast('Staff session locked.');
+                    }}
+                    title="Lock session"
+                    aria-label="Lock session"
+                    className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#f2521b] hover:bg-white/70 dark:hover:bg-white/10 transition-colors"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile/Tablet Navigation Strip (when Left Sidebar is hidden below lg) */}
+            <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto pb-0.5">
+              {visibleTabs.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setTab(item.key)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-2xl text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
+                    tab === item.key
+                      ? 'sunrise-btn-coral'
+                      : 'sunrise-btn-soft text-[#5c5049] dark:text-[#d6c2b6]'
+                  }`}
+                >
+                  {item.shortLabel}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => navigate('/')}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-2xl sunrise-btn-soft text-xs font-medium text-[#5c5049] dark:text-[#d6c2b6] whitespace-nowrap shrink-0"
+              >
+                Storefront
+              </button>
+            </div>
+          </header>
+
+          {/* Cloud Database Persistence Bar */}
+          {isAdmin && (
+            <div className="sunrise-glass rounded-3xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Cloud
+                    className={`w-4 h-4 ${
+                      firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-[#f2521b]'
+                    }`}
+                  />
+                  <p className="text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                    {firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
+                      ? `Cloud Database Active · ${firebaseUser.email}`
+                      : 'Connect Cloud Database for Permanent Storage'}
+                  </p>
+                </div>
+                <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                  {firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
+                    ? `All product photos, prices, customers, managers, and orders save permanently to Firestore.${cloudSyncedAt ? ` Last synced at ${cloudSyncedAt}.` : ''}`
+                    : 'Connect your authorized Google account (qaah720@gmail.com or atmiyaayurveda@gmail.com) so product photos, customers, and orders persist permanently across server restarts.'}
+                </p>
+                {!(firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)) && (
+                  <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">
+                    Seeing <strong>Error 403: restricted_client</strong>? Configure the OAuth Consent Screen once for project{' '}
+                    <code className="font-mono-admin">{FIREBASE_PROJECT_ID}</code>:{' '}
+                    <a
+                      href={`https://console.cloud.google.com/apis/credentials/consent?project=${FIREBASE_PROJECT_NUMBER}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#f2521b] dark:text-[#ff784b] underline font-medium"
+                    >
+                      Open Google Cloud OAuth Consent Screen ({FIREBASE_PROJECT_NUMBER})
+                    </a>
+                  </p>
+                )}
+                {cloudSyncError && <p className="text-xs text-[#be123c] dark:text-[#fda4af] font-medium">{cloudSyncError}</p>}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email) ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={cloudSyncing}
+                      onClick={() => runCloudSync(false)}
+                      className="min-h-[40px] px-4 py-2 rounded-2xl sunrise-btn-coral text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${cloudSyncing ? 'animate-spin' : ''}`} />
+                      {cloudSyncing ? 'Syncing...' : 'Sync Now'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleConnectGoogleCloud(true, true)}
+                      className="min-h-[40px] px-3.5 py-2 rounded-2xl sunrise-btn-soft text-xs font-medium"
+                    >
+                      Switch Account
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleConnectGoogleCloud(false, false)}
+                    className="min-h-[42px] px-4 py-2 rounded-2xl sunrise-btn-coral text-xs font-semibold inline-flex items-center gap-2"
+                  >
+                    <Cloud className="w-4 h-4" />
+                    Connect Google Cloud Database
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* OVERVIEW ANALYTICS DASHBOARD TAB */}
+          {tab === 'overview' && (
+            <AdminOverview
+              orders={orders}
+              products={products}
+              enquiries={enquiries}
+              customersCount={unifiedCustomers.length}
+              registeredCount={unifiedCustomers.filter((c) => c.isRegistered).length}
+              dateRange={dateRange}
+              searchQuery={globalSearch}
+              canViewOrders={hasPerm('orders:view') || hasPerm('orders:status')}
+              onViewAllOrders={() => setTab('orders')}
+              onInspectCustomer={(email) => {
+                setTab('customers');
+                setSelectedCustomerId(email);
+                setCustomerModalTab('orders');
+              }}
+            />
+          )}
+
+        {/* PRODUCTS TAB */}
+        {tab === 'products' && (
+          <div className="space-y-6">
+            {isAdmin && settings && (
+              <div className="sunrise-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/25 dark:border-white/10">
+                <label className="inline-flex items-start sm:items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={settings.showProductsOnWebsite !== false}
+                    disabled={savingProductVisibility}
+                    onChange={(e) => handleToggleShowProductsOnWebsite(e.target.checked)}
+                    className="mt-0.5 sm:mt-0 w-4 h-4 accent-[#f2521b] cursor-pointer"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                      Show Products on Website
+                    </span>
+                    <span className="block text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                      Checked: products display on the website &amp; shop. Unchecked: Shop shows Coming Soon.
+                    </span>
+                  </span>
+                </label>
+                <span
+                  className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.08em] shrink-0 ${
+                    settings.showProductsOnWebsite !== false
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                  }`}
+                >
+                  {settings.showProductsOnWebsite !== false ? 'Products Live' : 'Coming Soon Active'}
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                {hasPerm('products:edit')
+                  ? 'Quick-update INR prices and stock directly in the table, or click Edit for packaging photos and full product details.'
+                  : 'View-only catalogue list.'}
+              </p>
+              {hasPerm('products:create') && (
+                <button
+                  type="button"
+                  onClick={() => setNewProductOpen((v) => !v)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-coral text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Product
+                </button>
+              )}
+            </div>
+
+            {newProductOpen && hasPerm('products:create') && (
+              <form
+                onSubmit={handleCreateProduct}
+                className="sunrise-glass rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-6 gap-3"
+              >
+                <input
+                  required
+                  placeholder="Product Name *"
+                  value={newProdName}
+                  onChange={(e) => setNewProdName(e.target.value)}
+                  className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                />
+                <select
+                  value={newProdCategory}
+                  onChange={(e) => setNewProdCategory(e.target.value as ProductCategory)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+                <input
+                  placeholder="Pack Size (e.g. 60 Tabs)"
+                  value={newProdPack}
+                  onChange={(e) => setNewProdPack(e.target.value)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Price ₹"
+                  value={newProdPrice}
+                  onChange={(e) => setNewProdPrice(e.target.value)}
+                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                />
+                <button
+                  type="submit"
+                  className="min-h-[44px] rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em]"
+                >
+                  Save Product
+                </button>
+              </form>
+            )}
+
+            {editingProduct && (
+              <form
+                onSubmit={handleSaveEditedProduct}
+                className="sunrise-glass rounded-3xl border-2 border-[#f2521b]/45 p-6 space-y-4"
+              >
+                <div className="flex justify-between items-center">
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Edit: {editingProduct.name}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setEditingProduct(null)}
+                    className="text-xs uppercase text-[#f2521b] dark:text-[#ff784b] underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Name</span>
+                    <input
+                      value={editingProduct.name}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, name: e.target.value })
+                      }
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Verified Price (₹)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editingProduct.price ?? ''}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          price: e.target.value === '' ? null : Number(e.target.value),
+                        })
+                      }
+                      placeholder="[ADD PRICE]"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Pack Size</span>
+                    <input
+                      value={editingProduct.packSize}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, packSize: e.target.value })
+                      }
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Category</span>
+                    <select
+                      value={editingProduct.category}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          category: e.target.value as ProductCategory,
+                        })
+                      }
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Stock Count</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editingProduct.stockCount}
+                      onChange={(e) =>
+                        setEditingProduct({
+                          ...editingProduct,
+                          stockCount: Number(e.target.value),
+                        })
+                      }
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {editingProduct.imageUrl && (
+                      <img
+                        src={editingProduct.imageUrl}
+                        alt={editingProduct.name}
+                        className="w-12 h-12 object-contain sunrise-glass-soft rounded-xl p-1 shrink-0"
+                      />
+                    )}
+                    <label className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs uppercase tracking-[0.08em] inline-flex items-center gap-2 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      {editingProduct.imageUrl ? 'Replace Photo' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          const targetId = editingProduct.id;
+                          if (file) {
+                            handleImageUpload(file, async (url) => {
+                              setEditingProduct((prev) => (prev ? { ...prev, imageUrl: url } : null));
+                              if (isAuthenticated) {
+                                const resp = await fetch(`/api/admin/products/${targetId}`, {
+                                  method: 'PUT',
+                                  credentials: 'same-origin',
+                                  headers: buildApiHeaders(adminToken, {
+                                    'Content-Type': 'application/json',
+                                  }),
+                                  body: JSON.stringify({ imageUrl: url }),
+                                });
+                                const d = await resp.json().catch(() => ({}));
+                                if (isVerifiedAdminSignedIn() && d.product) {
+                                  await saveProductToFirestore(d.product);
+                                }
+                                await loadDashboard();
+                                await refreshCatalog();
+                                showToast('Product photograph saved to live website.');
+                              }
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                    {editingProduct.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingProduct({ ...editingProduct, imageUrl: null })}
+                        className="text-xs text-red-700 dark:text-rose-400 underline"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                    <label className="inline-flex items-center gap-2 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                      <input
+                        type="checkbox"
+                        checked={editingProduct.inStock}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, inStock: e.target.checked })
+                        }
+                        className="accent-[#f2521b]"
+                      />
+                      In Stock
+                    </label>
+                  </div>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Approved Short Description</span>
+                  <input
+                    value={editingProduct.shortDescription}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, shortDescription: e.target.value })
+                    }
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Official Ingredients</span>
+                    <textarea
+                      rows={2}
+                      value={editingProduct.ingredients}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, ingredients: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Official Usage Instructions</span>
+                    <textarea
+                      rows={2}
+                      value={editingProduct.usageInstructions}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, usageInstructions: e.target.value })
+                      }
+                      className="w-full px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                </div>
+
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                >
+                  Save Product Changes
+                </button>
+              </form>
+            )}
+
+            <div className="sunrise-glass rounded-3xl overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-white/35 dark:border-white/10 text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                  <tr>
+                    <th className="p-4">Photo</th>
+                    <th className="p-4">Product</th>
+                    <th className="p-4">Category</th>
+                    <th className="p-4">Pack</th>
+                    <th className="p-4">Price (₹)</th>
+                    <th className="p-4">Stock Qty</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/55 dark:divide-white/10">
+                  {visibleProducts.map((p) => {
+                    const draft = quickEdits[p.id] || {
+                      price: p.price === null ? '' : String(p.price),
+                      stockCount: String(p.stockCount ?? 0),
+                      inStock: Boolean(p.inStock),
+                    };
+                    const dirty =
+                      draft.price !== (p.price === null ? '' : String(p.price)) ||
+                      draft.stockCount !== String(p.stockCount ?? 0) ||
+                      draft.inStock !== Boolean(p.inStock);
+                    return (
+                      <tr key={p.id} className="hover:bg-white/25 dark:hover:bg-white/5 transition-colors">
+                        <td className="p-4">
+                          {p.imageUrl ? (
+                            <img
+                              src={p.imageUrl}
+                              alt={p.name}
+                              className="w-10 h-10 object-contain sunrise-glass-soft rounded-lg p-0.5"
+                            />
+                          ) : (
+                            <span className="text-[11px] text-[#8a7768] dark:text-[#a89284]">Pending</span>
+                          )}
+                        </td>
+                        <td className="p-4 font-medium text-[#1c1512] dark:text-[#faf3ed]">{p.name}</td>
+                        <td className="p-4 text-xs text-[#8a7768] dark:text-[#a89284]">{p.category}</td>
+                        <td className="p-4 text-xs text-[#5c5049] dark:text-[#d6c2b6]">{p.packSize}</td>
+                        <td className="p-4 tabular-nums">
+                          {hasPerm('products:edit') ? (
+                            <input
+                              type="number"
+                              min="0"
+                              aria-label={`${p.name} price`}
+                              placeholder="[ADD PRICE]"
+                              value={draft.price}
+                              onChange={(e) =>
+                                setQuickEdits((prev) => ({
+                                  ...prev,
+                                  [p.id]: { ...draft, price: e.target.value },
+                                }))
+                              }
+                              className="w-24 min-h-[36px] px-2 py-1 rounded-lg sunrise-input text-xs tabular-nums"
+                            />
+                          ) : (
+                            <span className="font-medium text-[#1c1512] dark:text-[#faf3ed]">
+                              {p.price !== null ? `₹${p.price.toLocaleString('en-IN')}` : '[ADD PRICE]'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-4 tabular-nums">
+                          {hasPerm('products:edit') ? (
+                            <input
+                              type="number"
+                              min="0"
+                              aria-label={`${p.name} stock count`}
+                              value={draft.stockCount}
+                              onChange={(e) =>
+                                setQuickEdits((prev) => ({
+                                  ...prev,
+                                  [p.id]: { ...draft, stockCount: e.target.value },
+                                }))
+                              }
+                              className="w-20 min-h-[36px] px-2 py-1 rounded-lg sunrise-input text-xs tabular-nums"
+                            />
+                          ) : (
+                            <span className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">{p.stockCount}</span>
+                          )}
+                        </td>
+                        <td className="p-4 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                          {hasPerm('products:edit') ? (
+                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={draft.inStock}
+                                onChange={(e) =>
+                                  setQuickEdits((prev) => ({
+                                    ...prev,
+                                    [p.id]: { ...draft, inStock: e.target.checked },
+                                  }))
+                                }
+                                className="accent-[#f2521b]"
+                              />
+                              <span>{draft.inStock ? 'In Stock' : 'Out'}</span>
+                            </label>
+                          ) : p.inStock ? (
+                            'In Stock'
+                          ) : (
+                            'Out of Stock'
+                          )}
+                        </td>
+                        <td className="p-4 text-right space-x-3 whitespace-nowrap">
+                          {hasPerm('products:edit') && dirty && (
+                            <button
+                              type="button"
+                              disabled={savingQuickId === p.id}
+                              onClick={() => handleQuickSaveProduct(p)}
+                              className="px-2.5 py-1 rounded-lg sunrise-btn-coral text-[11px] uppercase tracking-[0.08em]"
+                            >
+                              {savingQuickId === p.id ? 'Saving...' : 'Save'}
+                            </button>
+                          )}
+                          {hasPerm('products:edit') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingProduct(p);
+                                window.scrollTo({ top: 180, behavior: 'smooth' });
+                              }}
+                              className="text-xs uppercase tracking-[0.08em] text-[#f2521b] dark:text-[#ff784b] underline"
+                            >
+                              Edit
+                            </button>
+                          )}
+                          {hasPerm('products:delete') && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p.id)}
+                              aria-label={`Delete ${p.name}`}
+                              className="text-xs text-red-700 dark:text-rose-400"
+                            >
+                              <Trash2 className="w-4 h-4 inline" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ORDERS TAB */}
+        {tab === 'orders' && (
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Export Orders CSV
+              </button>
+            </div>
+
+            {visibleOrders.length === 0 ? (
+              <div className="sunrise-glass rounded-3xl p-10 text-center text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                {globalSearch ? 'No orders match your search.' : 'No customer orders recorded yet.'}
+              </div>
+            ) : (
+              visibleOrders.map((o) => (
+                <div key={o.id} className="sunrise-glass rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4">
+                  <div className="space-y-1 text-sm">
+                    <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] tabular-nums">{o.reference}</p>
+                    <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                      {o.customer.fullName} · {o.customer.phone} · {o.customer.email}
+                    </p>
+                    <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                      Address: {o.customer.shippingAddress.houseNo}, {o.customer.shippingAddress.street}
+                      {o.customer.shippingAddress.landmark ? `, ${o.customer.shippingAddress.landmark}` : ''},{' '}
+                      {o.customer.shippingAddress.city}, {o.customer.shippingAddress.state} —{' '}
+                      {o.customer.shippingAddress.pinCode}
+                    </p>
+                    {o.customer.orderNotes && (
+                      <p className="text-xs italic text-[#5c5049] dark:text-[#d6c2b6]">Note: {o.customer.orderNotes}</p>
+                    )}
+                    <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                      {o.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')} — Total: ₹
+                      {o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod.toUpperCase()})
+                    </p>
+                    <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">
+                      Clinic Email Notification:{' '}
+                      {o.notificationStatus.businessEmail === 'sent'
+                        ? 'Sent to atmiyaayurveda@gmail.com'
+                        : 'Pending SMTP configuration in server secrets'}
+                    </p>
+                  </div>
+                  {hasPerm('orders:status') && (
+                    <div className="flex flex-col sm:items-end gap-2 self-start">
+                      <select
+                        value={o.status}
+                        onChange={async (e) => {
+                          const resp = await fetch(`/api/admin/orders/${o.id}`, {
+                            method: 'PUT',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(adminToken, {
+                              'Content-Type': 'application/json',
+                            }),
+                            body: JSON.stringify({ status: e.target.value }),
+                          });
+                          const d = await resp.json().catch(() => ({}));
+                          if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
+                            await saveOrderToFirestore(d.order);
+                          }
+                          await loadDashboard();
+                        }}
+                        className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input text-xs"
+                      >
+                        {ORDER_STATUSES.map((s) => (
+                          <option key={s}>{s}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const resp = await fetch(`/api/admin/orders/${o.id}/resend-email`, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(adminToken),
+                          });
+                          const d = await resp.json().catch(() => ({}));
+                          if (isVerifiedAdminSignedIn() && d.order) {
+                            await saveOrderToFirestore(d.order);
+                          }
+                          await loadDashboard();
+                          if (resp.ok) {
+                            showToast(`Order ${o.reference} emailed to atmiyaayurveda@gmail.com.`);
+                          } else {
+                            showToast(d.error || 'Could not send order email.');
+                          }
+                        }}
+                        className="text-xs uppercase tracking-[0.08em] text-[#f2521b] dark:text-[#ff784b] underline"
+                      >
+                        Email Order to Clinic
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* CUSTOMERS TAB */}
+        {tab === 'customers' && (
+          <div className="space-y-6">
+            {/* Header, Search & Filter Controls */}
+            <div className="sunrise-glass rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-[#8a7768] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search by customer name, email, phone, city, or order ref..."
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  className="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-xl sunrise-input text-xs"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {[
+                  ['all', `All (${unifiedCustomers.length})`],
+                  ['registered', `Registered (${unifiedCustomers.filter((c) => c.isRegistered).length})`],
+                  ['with-orders', `With Orders (${unifiedCustomers.filter((c) => c.orders.length > 0).length})`],
+                  ['with-enquiries', `With Enquiries (${unifiedCustomers.filter((c) => c.enquiries.length > 0).length})`],
+                ].map(([val, label]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setCustomerFilter(val as typeof customerFilter)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs uppercase tracking-wider transition-all ${
+                      customerFilter === val ? 'sunrise-btn-coral' : 'sunrise-btn-soft'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleExportCustomersCsv}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl sunrise-btn-soft text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddCustomerOpen((v) => !v)}
+                  className="min-h-[38px] px-4 py-1.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  Add Customer
+                </button>
+              </div>
+            </div>
+
+            {addCustomerOpen && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAddingCustomer(true);
+                  try {
+                    const resp = await fetch('/api/admin/customers', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                      body: JSON.stringify({
+                        name: newCustName,
+                        email: newCustEmail,
+                        phone: newCustPhone,
+                        password: newCustPass || undefined,
+                      }),
+                    });
+                    const d = await resp.json().catch(() => ({}));
+                    if (!resp.ok) {
+                      showToast(d.error || 'Could not create customer.');
+                    } else {
+                      if (isVerifiedAdminSignedIn() && d.customer) {
+                        const snapRes = await fetch('/api/admin/sync-snapshot', {
+                          credentials: 'same-origin',
+                          headers: buildApiHeaders(adminToken),
+                        });
+                        const snapJson = await snapRes.json().catch(() => ({}));
+                        const fullCust = Array.isArray(snapJson.users)
+                          ? snapJson.users.find((u: { id: string }) => u.id === d.customer.id)
+                          : null;
+                        await saveCustomerToFirestore(fullCust || d.customer, 'admin_created');
+                      }
+                      setNewCustName('');
+                      setNewCustEmail('');
+                      setNewCustPhone('');
+                      setNewCustPass('');
+                      setAddCustomerOpen(false);
+                      await loadDashboard();
+                      showToast(`Customer "${d.customer?.name}" added and saved.`);
+                    }
+                  } finally {
+                    setAddingCustomer(false);
+                  }
+                }}
+                className="sunrise-glass rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-5 gap-3"
+              >
+                <input
+                  required
+                  placeholder="Full Name *"
+                  value={newCustName}
+                  onChange={(e) => setNewCustName(e.target.value)}
+                  className="min-h-[42px] px-3 py-2 rounded-xl sunrise-input text-xs"
+                />
+                <input
+                  required
+                  type="email"
+                  placeholder="Email Address *"
+                  value={newCustEmail}
+                  onChange={(e) => setNewCustEmail(e.target.value)}
+                  className="min-h-[42px] px-3 py-2 rounded-xl sunrise-input text-xs"
+                />
+                <input
+                  placeholder="Phone (10 digits)"
+                  value={newCustPhone}
+                  onChange={(e) => setNewCustPhone(e.target.value)}
+                  className="min-h-[42px] px-3 py-2 rounded-xl sunrise-input text-xs"
+                />
+                <input
+                  type="password"
+                  minLength={8}
+                  placeholder="Password (optional, min 8)"
+                  value={newCustPass}
+                  onChange={(e) => setNewCustPass(e.target.value)}
+                  className="min-h-[42px] px-3 py-2 rounded-xl sunrise-input text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={addingCustomer}
+                  className="min-h-[42px] rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider disabled:opacity-50"
+                >
+                  {addingCustomer ? 'Saving...' : 'Save Customer'}
+                </button>
+              </form>
+            )}
+
+            {/* Customers List / Table */}
+            {filteredCustomers.length === 0 ? (
+              <div className="sunrise-glass rounded-3xl p-12 text-center text-sm text-[#8a7768] dark:text-[#a89284] space-y-2">
+                <Users className="w-8 h-8 text-[#8a7768] dark:text-[#a89284] mx-auto" />
+                <p className="font-medium text-[#1c1512] dark:text-[#faf3ed]">No customers found matching your criteria.</p>
+                <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                  {customerSearch ? 'Try a different search query or clear the filter.' : 'Customer records will appear here as users register or place orders.'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                {filteredCustomers.map((cust) => {
+                  const latestOrder = cust.orders[0];
+                  const latestEnquiry = cust.enquiries[0];
+                  return (
+                    <div
+                      key={cust.id}
+                      className="sunrise-glass rounded-2xl p-5 hover:border-[#f2521b]/45 transition-all flex flex-col justify-between space-y-4 shadow-xs"
+                    >
+                      <div className="space-y-3">
+                        {/* Top row: Avatar & Account status */}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-display-admin text-lg font-semibold flex items-center justify-center shadow-xs shrink-0">
+                              {cust.name.slice(0, 2).toUpperCase() || 'CU'}
+                            </div>
+                            <div className="min-w-0">
+                              <h3 className="font-semibold text-sm text-[#1c1512] dark:text-[#faf3ed] truncate">{cust.name}</h3>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wider uppercase ${
+                                  cust.isRegistered
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-400/18 dark:text-emerald-300 dark:border-emerald-400/30'
+                                    : 'bg-white/70 text-[#5c5049] border border-white/60 dark:bg-white/10 dark:text-[#d6c2b6] dark:border-white/15'
+                                }`}
+                              >
+                                {cust.isRegistered ? 'Registered' : 'Guest Buyer'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Contact details */}
+                        <div className="space-y-1 text-xs text-[#8a7768] dark:text-[#a89284]">
+                          <p className="flex items-center gap-2 truncate">
+                            <Mail className="w-3.5 h-3.5 text-[#8a7768] dark:text-[#a89284] shrink-0" />
+                            <span className="truncate">{cust.email}</span>
+                          </p>
+                          {cust.phone && (
+                            <p className="flex items-center gap-2">
+                              <Phone className="w-3.5 h-3.5 text-[#8a7768] dark:text-[#a89284] shrink-0" />
+                              <span>{cust.phone}</span>
+                            </p>
+                          )}
+                          {cust.addresses[0] && (
+                            <p className="flex items-center gap-2 truncate text-[11px] text-[#8a7768] dark:text-[#a89284]">
+                              <MapPin className="w-3.5 h-3.5 text-[#8a7768] dark:text-[#a89284] shrink-0" />
+                              <span className="truncate">
+                                {cust.addresses[0].city}, {cust.addresses[0].state}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Stats summary strip */}
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/35 dark:border-white/10 text-xs">
+                          <div className="p-2.5 rounded-xl bg-white/75 dark:bg-white/6 border border-white/35 dark:border-white/10">
+                            <p className="text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-medium">Orders</p>
+                            <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5">
+                              {cust.orders.length} order(s)
+                            </p>
+                            <p className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+                              ₹{cust.totalSpent.toLocaleString('en-IN')}
+                            </p>
+                          </div>
+                          <div className="p-2.5 rounded-xl bg-white/75 dark:bg-white/6 border border-white/35 dark:border-white/10">
+                            <p className="text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-medium">Consultations</p>
+                            <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5">
+                              {cust.enquiries.length} enquiry
+                            </p>
+                            <p className="text-[10px] text-[#f2521b] dark:text-[#ff784b] font-medium">
+                              {latestEnquiry ? latestEnquiry.status.split(' ')[0] : 'None'}
+                            </p>
+                          </div>
+                        </div>
+
+                        {latestOrder && (
+                          <div className="text-[11px] text-[#5c5049] dark:text-[#d6c2b6] bg-white/45 dark:bg-white/5 p-2 rounded-lg border border-white/45 dark:border-white/10 flex items-center justify-between">
+                            <span className="truncate">Latest: <strong className="text-[#1c1512] dark:text-[#faf3ed]">{latestOrder.reference}</strong></span>
+                            <span className="px-2 py-0.5 bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b] rounded-full font-semibold text-[10px]">{latestOrder.status}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedCustomerId(cust.id);
+                          setCustomerModalTab(cust.orders.length > 0 ? 'orders' : cust.enquiries.length > 0 ? 'consultations' : 'profile');
+                        }}
+                        className="w-full min-h-[40px] px-4 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-medium flex items-center justify-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                        View Customer &amp; History
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* CUSTOMER DETAIL MODAL */}
+        {activeCustomer && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#1c1512]/40 dark:bg-black/65 backdrop-blur-md">
+            <div className="relative w-full max-w-4xl max-h-[92vh] sunrise-glass bg-white/92 dark:bg-[#1a110e]/95 backdrop-blur-2xl rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/80 dark:border-white/15">
+              {/* Header */}
+              <div className="p-5 sm:p-6 border-b border-white/65 dark:border-white/10 flex items-start justify-between gap-4 bg-white/55 dark:bg-white/4">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white flex items-center justify-center font-display-admin text-xl sm:text-2xl font-semibold shadow-md shrink-0">
+                    {activeCustomer.name.slice(0, 2).toUpperCase() || 'CU'}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-display-admin text-2xl font-semibold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                        {activeCustomer.name}
+                      </h2>
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                          activeCustomer.isRegistered
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-400/18 dark:text-emerald-300 dark:border-emerald-400/30'
+                            : 'bg-white/70 text-[#5c5049] border border-white/60 dark:bg-white/10 dark:text-[#d6c2b6] dark:border-white/15'
+                        }`}
+                      >
+                        {activeCustomer.isRegistered ? 'Registered Account' : 'Guest Buyer'}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-[#8a7768] dark:text-[#a89284] mt-1">
+                      <a
+                        href={`mailto:${activeCustomer.email}`}
+                        className="inline-flex items-center gap-1.5 hover:text-[#f2521b] dark:hover:text-[#ff784b] underline"
+                      >
+                        <Mail className="w-3.5 h-3.5" />
+                        {activeCustomer.email}
+                      </a>
+                      {activeCustomer.phone && (
+                        <a
+                          href={`tel:${activeCustomer.phone}`}
+                          className="inline-flex items-center gap-1.5 hover:text-[#f2521b] dark:hover:text-[#ff784b] underline"
+                        >
+                          <Phone className="w-3.5 h-3.5" />
+                          {activeCustomer.phone}
+                        </a>
+                      )}
+                      {activeCustomer.createdAt && (
+                        <span className="inline-flex items-center gap-1 text-[#8a7768] dark:text-[#a89284]">
+                          <Calendar className="w-3.5 h-3.5" />
+                          Member since:{' '}
+                          {new Date(activeCustomer.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerId(null)}
+                  className="p-2 rounded-xl text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10 transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* KPI Strip */}
+              <div className="grid grid-cols-3 gap-3 p-4 sm:p-5 bg-white/45 dark:bg-white/4 border-b border-white/30 dark:border-white/10 text-xs">
+                <div className="p-3 rounded-xl bg-white/90 dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs">
+                  <p className="text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-medium">Orders Placed</p>
+                  <p className="text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5 tabular-nums">
+                    {activeCustomer.orders.length}
+                  </p>
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-medium mt-0.5">
+                    ₹{activeCustomer.totalSpent.toLocaleString('en-IN')} total spent
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/90 dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs">
+                  <p className="text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-medium">Consultations</p>
+                  <p className="text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5 tabular-nums">
+                    {activeCustomer.enquiries.length}
+                  </p>
+                  <p className="text-[11px] text-[#f2521b] dark:text-[#ff784b] font-medium mt-0.5">
+                    {activeCustomer.enquiries.filter((e) => e.status.includes('Pending')).length} pending review
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-white/90 dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs">
+                  <p className="text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-medium">Delivery Addresses</p>
+                  <p className="text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5 tabular-nums">
+                    {activeCustomer.addresses.length}
+                  </p>
+                  <p className="text-[11px] text-[#8a7768] dark:text-[#a89284] mt-0.5">Locations recorded</p>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div className="flex border-b border-white/35 dark:border-white/10 px-5 sm:px-6 gap-4 sm:gap-6 text-xs uppercase tracking-wider font-semibold bg-white dark:bg-[#1f1411]">
+                <button
+                  type="button"
+                  onClick={() => setCustomerModalTab('orders')}
+                  className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
+                    customerModalTab === 'orders'
+                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
+                  }`}
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  Orders ({activeCustomer.orders.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomerModalTab('consultations')}
+                  className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
+                    customerModalTab === 'consultations'
+                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
+                  }`}
+                >
+                  <Stethoscope className="w-3.5 h-3.5" />
+                  Consultation Enquiries ({activeCustomer.enquiries.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCustomerModalTab('profile')}
+                  className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
+                    customerModalTab === 'profile'
+                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
+                  }`}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  Addresses &amp; Contact ({activeCustomer.addresses.length})
+                </button>
+              </div>
+
+              {/* Tab Content Panel */}
+              <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 max-h-[50vh]">
+                {/* 1. ORDERS LIST */}
+                {customerModalTab === 'orders' && (
+                  <div className="space-y-4">
+                    {activeCustomer.orders.length === 0 ? (
+                      <div className="p-8 text-center text-sm text-[#8a7768] dark:text-[#a89284] bg-white/55 dark:bg-white/5 rounded-2xl border border-dashed border-white/50 dark:border-white/15">
+                        No orders recorded for this customer yet.
+                      </div>
+                    ) : (
+                      activeCustomer.orders.map((o) => (
+                        <div
+                          key={o.id}
+                          className="p-5 rounded-2xl bg-white dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs space-y-3"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/25 dark:border-white/10 pb-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-semibold text-[#1c1512] dark:text-[#faf3ed] tabular-nums text-sm">
+                                {o.reference}
+                              </span>
+                              <span className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                                ·{' '}
+                                {new Date(o.createdAt).toLocaleString('en-IN', {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                                  o.paymentStatus === 'paid'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300'
+                                    : o.paymentStatus === 'cod_pending'
+                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300'
+                                    : 'bg-red-100 text-red-800 dark:bg-rose-400/20 dark:text-rose-300'
+                                }`}
+                              >
+                                {o.paymentMethod.toUpperCase()} · {o.paymentStatus}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                                  o.status === 'Delivered'
+                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300'
+                                    : o.status === 'Cancelled'
+                                    ? 'bg-red-100 text-red-800 dark:bg-rose-400/20 dark:text-rose-300'
+                                    : 'bg-[#ef8f2a]/16 text-[#b45309] dark:bg-[#ef8f2a]/20 dark:text-[#fbbf24]'
+                                }`}
+                              >
+                                {o.status}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Items Breakdown */}
+                          <div className="space-y-1.5 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                            {o.items.map((item, idx) => (
+                              <div
+                                key={idx}
+                                className="flex justify-between items-center py-1 border-b border-white/20 dark:border-white/10 last:border-b-0"
+                              >
+                                <span>
+                                  {item.name} ({item.packSize}) × <strong>{item.quantity}</strong>
+                                </span>
+                                <span className="font-medium tabular-nums">
+                                  ₹{item.lineTotal.toLocaleString('en-IN')}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Order Totals & Address */}
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 pt-2 border-t border-white/25 dark:border-white/10 text-xs">
+                            <div className="text-[#8a7768] dark:text-[#a89284] space-y-0.5">
+                              <p className="font-medium text-[#5c5049] dark:text-[#d6c2b6]">Shipping Address:</p>
+                              <p>
+                                {o.customer.shippingAddress.houseNo}, {o.customer.shippingAddress.street},{' '}
+                                {o.customer.shippingAddress.city}, {o.customer.shippingAddress.state} -{' '}
+                                {o.customer.shippingAddress.pinCode}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="text-xs text-[#8a7768] dark:text-[#a89284]">Order Total: </span>
+                              <span className="text-base font-semibold text-[#1c1512] dark:text-[#faf3ed] tabular-nums">
+                                ₹{o.totalAmount.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Actions */}
+                          {hasPerm('orders:status') && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/25 dark:border-white/10">
+                              <div className="flex items-center gap-2">
+                                <span className="text-[11px] text-[#8a7768] dark:text-[#a89284]">Update Status:</span>
+                                <select
+                                  value={o.status}
+                                  onChange={async (e) => {
+                                    const nextStatus = e.target.value;
+                                    const resp = await fetch(`/api/admin/orders/${o.id}`, {
+                                      method: 'PUT',
+                                      credentials: 'same-origin',
+                                      headers: buildApiHeaders(adminToken, {
+                                        'Content-Type': 'application/json',
+                                      }),
+                                      body: JSON.stringify({ status: nextStatus }),
+                                    });
+                                    const d = await resp.json().catch(() => ({}));
+                                    if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
+                                      await saveOrderToFirestore(d.order);
+                                    }
+                                    await loadDashboard();
+                                    showToast(`Order ${o.reference} status updated to ${nextStatus}.`);
+                                  }}
+                                  className="min-h-[34px] px-2.5 py-1 rounded-lg sunrise-input text-xs"
+                                >
+                                  {ORDER_STATUSES.map((s) => (
+                                    <option key={s}>{s}</option>
+                                  ))}
+                                </select>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const resp = await fetch(`/api/admin/orders/${o.id}/resend-email`, {
+                                    method: 'POST',
+                                    credentials: 'same-origin',
+                                    headers: buildApiHeaders(adminToken),
+                                  });
+                                  const d = await resp.json().catch(() => ({}));
+                                  if (isVerifiedAdminSignedIn() && d.order) {
+                                    await saveOrderToFirestore(d.order);
+                                  }
+                                  await loadDashboard();
+                                  if (resp.ok) {
+                                    showToast(`Order ${o.reference} details emailed to clinic.`);
+                                  } else {
+                                    showToast(d.error || 'Failed to email order.');
+                                  }
+                                }}
+                                className="text-xs text-[#f2521b] dark:text-[#ff784b] hover:text-[#1c1512] dark:hover:text-[#faf3ed] underline font-medium"
+                              >
+                                Email Order Details
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* 2. CONSULTATIONS LIST */}
+                {customerModalTab === 'consultations' && (
+                  <div className="space-y-4">
+                    {activeCustomer.enquiries.length === 0 ? (
+                      <div className="p-8 text-center text-sm text-[#8a7768] dark:text-[#a89284] bg-white/55 dark:bg-white/5 rounded-2xl border border-dashed border-white/50 dark:border-white/15">
+                        No consultation enquiries submitted by this customer.
+                      </div>
+                    ) : (
+                      activeCustomer.enquiries.map((enq) => (
+                        <div
+                          key={enq.id}
+                          className="p-5 rounded-2xl bg-white dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs space-y-3"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/25 dark:border-white/10 pb-3">
+                            <div>
+                              <span className="font-semibold text-[#1c1512] dark:text-[#faf3ed] text-sm">
+                                {enq.consultationType}
+                              </span>
+                              <span className="text-xs text-[#8a7768] dark:text-[#a89284] ml-2">
+                                ({enq.reference}) · {enq.city}
+                              </span>
+                            </div>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                                enq.status.includes('Completed')
+                                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300'
+                                  : enq.status.includes('Scheduled')
+                                  ? 'bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b]'
+                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300'
+                              }`}
+                            >
+                              {enq.status}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#8a7768] dark:text-[#a89284]">
+                            {enq.doctorName && (
+                              <p>
+                                <strong>Doctor:</strong> {enq.doctorName}
+                              </p>
+                            )}
+                            <p>
+                              <strong>Appointment Date:</strong> {enq.preferredDate || 'Flexible'}
+                              {enq.timeSlot ? ` · ${enq.timeSlot}` : ''}
+                            </p>
+                            {typeof enq.feeAmount === 'number' && (
+                              <p>
+                                <strong>Fee &amp; Payment:</strong> ₹{enq.feeAmount.toLocaleString('en-IN')} ({enq.paymentStatus || 'pending'})
+                              </p>
+                            )}
+                            <p>
+                              <strong>Submitted On:</strong>{' '}
+                              {new Date(enq.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </p>
+                          </div>
+
+                          {enq.message && (
+                            <div className="p-3 rounded-xl bg-white/60 dark:bg-white/5 border border-white/40 dark:border-white/10 text-xs text-[#5c5049] dark:text-[#d6c2b6] space-y-1">
+                              <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] text-[11px] uppercase tracking-wider">
+                                Patient Health Concern:
+                              </p>
+                              <p className="italic leading-relaxed">"{enq.message}"</p>
+                            </div>
+                          )}
+
+                          {hasPerm('enquiries:manage') && (
+                            <div className="flex items-center justify-between pt-2 border-t border-white/25 dark:border-white/10">
+                              <span className="text-xs text-[#8a7768] dark:text-[#a89284]">Update Clinic Status:</span>
+                              <select
+                                value={enq.status}
+                                onChange={async (e) => {
+                                  const nextSt = e.target.value;
+                                  const oldLockId = buildLockDocId(
+                                    enq.doctorId,
+                                    enq.preferredDate,
+                                    enq.timeSlot,
+                                  );
+                                  const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                    method: 'PUT',
+                                    credentials: 'same-origin',
+                                    headers: buildApiHeaders(adminToken, {
+                                      'Content-Type': 'application/json',
+                                    }),
+                                    body: JSON.stringify({ status: nextSt }),
+                                  });
+                                  const d = await resp.json().catch(() => ({}));
+                                  if (!resp.ok) {
+                                    showToast(d.error || 'Could not update consultation status.');
+                                    return;
+                                  }
+                                  if (isVerifiedAdminSignedIn()) {
+                                    if (d.enquiry) await saveConsultationToFirestore(d.enquiry);
+                                    if (
+                                      nextSt === 'Cancelled' ||
+                                      nextSt === 'Closed' ||
+                                      nextSt === 'Payment Failed'
+                                    ) {
+                                      if (oldLockId) {
+                                        await deleteSlotLockFromFirestore(oldLockId).catch(() => {});
+                                      }
+                                    } else if (d.slotLock) {
+                                      await saveSlotLockToFirestore(d.slotLock);
+                                    }
+                                  }
+                                  await loadDashboard();
+                                  showToast('Consultation status updated.');
+                                }}
+                                className="min-h-[34px] px-2.5 py-1 rounded-lg sunrise-input text-xs"
+                              >
+                                <option>Pending Payment</option>
+                                <option>Confirmed (Slot Booked)</option>
+                                <option>Enquiry Received (Pending Clinic Review)</option>
+                                <option>Scheduled by Clinic</option>
+                                <option>Completed</option>
+                                <option>Cancelled</option>
+                                <option>Payment Failed</option>
+                                <option>Closed</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* 3. PROFILE & SAVED ADDRESSES */}
+                {customerModalTab === 'profile' && (
+                  <div className="space-y-5">
+                    <div className="p-5 rounded-2xl bg-white dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs space-y-3">
+                      <h4 className="font-semibold text-sm text-[#1c1512] dark:text-[#faf3ed]">Contact &amp; Account Details</h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="space-y-1">
+                          <span className="text-[#8a7768] dark:text-[#a89284]">Full Name</span>
+                          <p className="font-medium text-[#1c1512] dark:text-[#faf3ed]">{activeCustomer.name}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[#8a7768] dark:text-[#a89284]">Email Address</span>
+                          <p className="font-medium text-[#1c1512] dark:text-[#faf3ed]">{activeCustomer.email}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[#8a7768] dark:text-[#a89284]">Primary Phone</span>
+                          <p className="font-medium text-[#1c1512] dark:text-[#faf3ed]">{activeCustomer.phone || 'Not recorded'}</p>
+                        </div>
+                        <div className="space-y-1">
+                          <span className="text-[#8a7768] dark:text-[#a89284]">Account Type</span>
+                          <p className="font-medium text-[#1c1512] dark:text-[#faf3ed]">
+                            {activeCustomer.isRegistered ? 'Registered Member' : 'Guest Checkout'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h4 className="font-semibold text-sm text-[#1c1512] dark:text-[#faf3ed]">
+                        Saved / Recorded Shipping Addresses ({activeCustomer.addresses.length})
+                      </h4>
+                      {activeCustomer.addresses.length === 0 ? (
+                        <p className="text-xs text-[#8a7768] dark:text-[#a89284] italic p-4 bg-white/55 dark:bg-white/5 rounded-xl">
+                          No delivery addresses recorded yet.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {activeCustomer.addresses.map((addr, idx) => (
+                            <div
+                              key={addr.id || idx}
+                              className="p-4 rounded-xl bg-white dark:bg-white/6 border border-white/40 dark:border-white/10 shadow-xs text-xs space-y-1.5"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="font-semibold text-[#1c1512] dark:text-[#faf3ed]">{addr.label || `Address ${idx + 1}`}</span>
+                                <span className="text-[10px] bg-white/70 dark:bg-white/10 text-[#5c5049] dark:text-[#d6c2b6] px-2 py-0.5 rounded-full font-medium">
+                                  {addr.city}
+                                </span>
+                              </div>
+                              <p className="text-[#5c5049] dark:text-[#d6c2b6] font-medium">{addr.fullName || activeCustomer.name}</p>
+                              {addr.phone && <p className="text-[#8a7768] dark:text-[#a89284]">Phone: {addr.phone}</p>}
+                              <p className="text-[#8a7768] dark:text-[#a89284] leading-relaxed">
+                                {addr.houseNo}, {addr.street}
+                                {addr.landmark ? `, ${addr.landmark}` : ''}
+                                <br />
+                                {addr.city}, {addr.state} - <strong>{addr.pinCode}</strong>
+                                <br />
+                                {addr.country || 'India'}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 border-t border-white/35 dark:border-white/10 bg-white/55 dark:bg-white/4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerId(null)}
+                  className="min-h-[40px] px-6 py-2 rounded-xl sunrise-btn-soft text-xs uppercase tracking-wider font-semibold"
+                >
+                  Close Customer View
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ENQUIRIES & APPOINTMENTS TAB */}
+        {tab === 'enquiries' && (
+          <div className="space-y-6">
+            {/* Toolbar: Book Backdated/Direct Appointment */}
+            <div className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-[#f2521b]" />
+                  Appointments, Schedules &amp; Doctor Availability
+                </h2>
+                <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
+                  Booked slots stay locked until appointment time (reopening automatically on cancellation or rescheduling). Only Admin Panel can book backdated appointments.
+                </p>
+              </div>
+              {hasPerm('enquiries:manage') && (
+                <button
+                  type="button"
+                  onClick={() => setAdminBookOpen((v) => !v)}
+                  className="min-h-[42px] px-5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-2 shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  {adminBookOpen ? 'Close Booking Form' : 'Book Appointment (Incl. Backdated)'}
+                </button>
+              )}
+            </div>
+
+            {/* Admin Backdated / Direct Appointment Form */}
+            {adminBookOpen && hasPerm('enquiries:manage') && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAdminBookingBusy(true);
+                  try {
+                    const feeAmount =
+                      adminBookMode === 'in-person'
+                        ? adminBookFollowUp
+                          ? 500
+                          : 1500
+                        : adminBookFollowUp
+                        ? 350
+                        : 1000;
+                    const resp = await fetch('/api/admin/consultations', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                      body: JSON.stringify({
+                        fullName: adminBookName,
+                        phone: adminBookPhone,
+                        email: adminBookEmail,
+                        city: adminBookCity,
+                        consultationMode: adminBookMode,
+                        isFollowUp: adminBookFollowUp,
+                        feeAmount,
+                        doctorId: adminBookDoctorId,
+                        preferredDate: adminBookDate,
+                        timeSlot: adminBookSlot,
+                        paymentStatus: adminBookPayStatus,
+                        message: adminBookMsg,
+                        sendNotification: adminBookNotify,
+                      }),
+                    });
+                    const d = (await resp.json().catch(() => ({}))) as {
+                      error?: string;
+                      enquiry?: ConsultationEnquiry;
+                      slotLock?: SlotLockRecord | null;
+                    };
+                    if (!resp.ok) {
+                      showToast(d.error || 'Could not create appointment.');
+                      return;
+                    }
+                    if (isVerifiedAdminSignedIn() && d.enquiry) {
+                      await saveConsultationToFirestore(d.enquiry);
+                      if (d.slotLock) await saveSlotLockToFirestore(d.slotLock);
+                    }
+                    setAdminBookName('');
+                    setAdminBookPhone('');
+                    setAdminBookEmail('');
+                    setAdminBookMsg('');
+                    setAdminBookOpen(false);
+                    await loadDashboard();
+                    showToast(`Appointment ${d.enquiry?.reference || ''} booked for ${adminBookDate} at ${adminBookSlot}.`);
+                  } finally {
+                    setAdminBookingBusy(false);
+                  }
+                }}
+                className="sunrise-glass rounded-3xl p-6 space-y-4 border border-[#f2521b]/30"
+              >
+                <div className="flex items-center justify-between border-b border-white/25 dark:border-white/10 pb-3">
+                  <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Book Appointment (Past / Backdated or Upcoming Dates Allowed)
+                  </h3>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Patient Name *</span>
+                    <input
+                      required
+                      value={adminBookName}
+                      onChange={(e) => setAdminBookName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Phone *</span>
+                    <input
+                      required
+                      value={adminBookPhone}
+                      onChange={(e) => setAdminBookPhone(e.target.value)}
+                      placeholder="+91 98XXXXXXXX"
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Email *</span>
+                    <input
+                      type="email"
+                      required
+                      value={adminBookEmail}
+                      onChange={(e) => setAdminBookEmail(e.target.value)}
+                      placeholder="patient@example.com"
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">City</span>
+                    <input
+                      value={adminBookCity}
+                      onChange={(e) => setAdminBookCity(e.target.value)}
+                      placeholder="Mumbai"
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Doctor *</span>
+                    <select
+                      value={adminBookDoctorId}
+                      onChange={(e) => setAdminBookDoctorId(e.target.value as 'doc-sahaj' | 'doc-pranita')}
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    >
+                      <option value="doc-sahaj">Dr. Sahaj S. Shah</option>
+                      <option value="doc-pranita">Dr. Pranita S. Shah</option>
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Mode &amp; Fee *</span>
+                    <select
+                      value={
+                        adminBookMode === 'in-person'
+                          ? adminBookFollowUp
+                            ? 'in-person-followup'
+                            : 'in-person-first'
+                          : adminBookFollowUp
+                          ? 'video-followup'
+                          : 'video-first'
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (v === 'in-person-first') {
+                          setAdminBookMode('in-person');
+                          setAdminBookFollowUp(false);
+                        } else if (v === 'in-person-followup') {
+                          setAdminBookMode('in-person');
+                          setAdminBookFollowUp(true);
+                        } else if (v === 'video-followup') {
+                          setAdminBookMode('video');
+                          setAdminBookFollowUp(true);
+                        } else {
+                          setAdminBookMode('video');
+                          setAdminBookFollowUp(false);
+                        }
+                      }}
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    >
+                      <option value="in-person-first">First-Time In-Person Consultation (₹1,500)</option>
+                      <option value="in-person-followup">Followup Appointment In-Person (₹500)</option>
+                      <option value="video-first">First-Time Video Consultation (₹1,000)</option>
+                      <option value="video-followup">Followup Appointment Video (₹350)</option>
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Date (Past or Future) *</span>
+                    <input
+                      type="date"
+                      required
+                      value={adminBookDate}
+                      onChange={(e) => setAdminBookDate(e.target.value)}
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Time Slot *</span>
+                    <select
+                      value={adminBookSlot}
+                      onChange={(e) => setAdminBookSlot(e.target.value)}
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    >
+                      {(
+                        settings?.doctorSchedules?.find((s) => s.doctorId === adminBookDoctorId)?.slots || [
+                          '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM',
+                          '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM',
+                        ]
+                      ).map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Payment Status</span>
+                    <select
+                      value={adminBookPayStatus}
+                      onChange={(e) => setAdminBookPayStatus(e.target.value as 'paid' | 'pending')}
+                      className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                    >
+                      <option value="paid">Paid / Settled at Clinic</option>
+                      <option value="pending">Pending Payment</option>
+                    </select>
+                  </label>
+                </div>
+                <label className="block space-y-1 text-xs">
+                  <span className="uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">Clinic Note</span>
+                  <input
+                    value={adminBookMsg}
+                    onChange={(e) => setAdminBookMsg(e.target.value)}
+                    placeholder="Optional note or backdated visit reference"
+                    className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={adminBookNotify}
+                      onChange={(e) => setAdminBookNotify(e.target.checked)}
+                      className="accent-[#f2521b]"
+                    />
+                    Send confirmation email to patient &amp; atmiyaayurveda@gmail.com
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={adminBookingBusy}
+                    className="min-h-[42px] px-6 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-semibold disabled:opacity-50"
+                  >
+                    {adminBookingBusy ? 'Saving...' : 'Confirm & Lock Slot'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Doctor Availability & Slots Manager */}
+            {settings && hasPerm('enquiries:manage') && (() => {
+              const schedules: DoctorScheduleConfig[] = settings.doctorSchedules && settings.doctorSchedules.length > 0
+                ? settings.doctorSchedules
+                : [
+                    {
+                      doctorId: 'doc-sahaj',
+                      availableDays: [0, 1, 2, 3, 4, 5, 6],
+                      slots: ['10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM'],
+                      blockedDates: [],
+                      blockedSlots: {},
+                    },
+                    {
+                      doctorId: 'doc-pranita',
+                      availableDays: [0, 1, 2, 3, 4, 5, 6],
+                      slots: ['10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM'],
+                      blockedDates: [],
+                      blockedSlots: {},
+                    },
+                  ];
+              const activeSched = schedules.find((s) => s.doctorId === scheduleEditorDocId) || schedules[0];
+              const updateSched = (updated: DoctorScheduleConfig) => {
+                const nextList = schedules.map((s) => (s.doctorId === updated.doctorId ? updated : s));
+                setSettings({ ...settings, doctorSchedules: nextList });
+              };
+              const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+              const perDateBlocked = perDateSlotEditDate ? activeSched.blockedSlots?.[perDateSlotEditDate] || [] : [];
+
+              return (
+                <div className="sunrise-glass rounded-3xl p-6 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/25 dark:border-white/10 pb-3">
+                    <div>
+                      <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                        Modify Doctor Availability &amp; Time Slots
+                      </h3>
+                      <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                        Changes update the live Consultations calendar &amp; slot options immediately after saving.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(['doc-sahaj', 'doc-pranita'] as const).map((docId) => (
+                        <button
+                          key={docId}
+                          type="button"
+                          onClick={() => setScheduleEditorDocId(docId)}
+                          className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                            scheduleEditorDocId === docId
+                              ? 'sunrise-btn-coral'
+                              : 'sunrise-btn-glass'
+                          }`}
+                        >
+                          {docId === 'doc-sahaj' ? 'Dr. Sahaj S. Shah' : 'Dr. Pranita S. Shah'}
+                        </button>
+                      ))}
+                      {staffSession?.role === 'admin' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTab('settings');
+                            window.setTimeout(() => {
+                              document
+                                .getElementById('clinical-leadership-portraits')
+                                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }, 80);
+                          }}
+                          className="px-3.5 py-2 rounded-xl sunrise-btn-glass text-xs font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <Upload className="w-3.5 h-3.5 text-[#f2521b]" />
+                          Doctor Portraits
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Available Weekdays */}
+                  <div className="space-y-2">
+                    <p className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                      Weekly Working Days
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {weekdayNames.map((dayName, dayIdx) => {
+                        const enabled = activeSched.availableDays.includes(dayIdx);
+                        return (
+                          <button
+                            key={dayName}
+                            type="button"
+                            onClick={() => {
+                              const nextDays = enabled
+                                ? activeSched.availableDays.filter((d) => d !== dayIdx)
+                                : [...activeSched.availableDays, dayIdx].sort((a, b) => a - b);
+                              updateSched({ ...activeSched, availableDays: nextDays });
+                            }}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                              enabled
+                                ? 'bg-emerald-500/18 border-emerald-400/50 text-emerald-700 dark:text-emerald-200'
+                                : 'bg-white/40 dark:bg-white/5 border-white/30 dark:border-white/10 text-[#8a7768]'
+                            }`}
+                          >
+                            {dayName}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Clinic Slots List & Add Custom Slot */}
+                  <div className="space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <p className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                        Consultation Time Slots ({activeSched.slots.length})
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <input
+                          value={newSlotInput}
+                          onChange={(e) => setNewSlotInput(e.target.value)}
+                          placeholder="e.g. 02:30 PM"
+                          className="min-h-[36px] px-3 rounded-xl sunrise-input text-xs w-32"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const formatted = newSlotInput.trim().toUpperCase();
+                            if (!/^\d{1,2}:\d{2}\s*(AM|PM)$/.test(formatted)) {
+                              showToast('Use format like 02:30 PM or 10:15 AM.');
+                              return;
+                            }
+                            if (activeSched.slots.includes(formatted)) return;
+                            updateSched({ ...activeSched, slots: [...activeSched.slots, formatted] });
+                            setNewSlotInput('');
+                          }}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl sunrise-btn-glass text-xs font-semibold"
+                        >
+                          + Add Slot
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {activeSched.slots.map((slot) => (
+                        <span
+                          key={slot}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/75 dark:bg-white/8 border border-white/40 dark:border-white/15 text-xs font-medium text-[#1c1512] dark:text-[#faf3ed] tabular-nums"
+                        >
+                          {slot}
+                          <button
+                            type="button"
+                            title="Remove slot"
+                            onClick={() => {
+                              if (activeSched.slots.length <= 1) {
+                                showToast('At least one slot is required.');
+                                return;
+                              }
+                              updateSched({
+                                ...activeSched,
+                                slots: activeSched.slots.filter((s) => s !== slot),
+                              });
+                            }}
+                            className="text-rose-500 hover:text-rose-400"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Specific Leave / Blocked Dates & Per-Date Slot Toggles */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-white/25 dark:border-white/10">
+                    <div className="space-y-2">
+                      <p className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                        Blocked Dates (Doctor Unavailable)
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="date"
+                          value={newBlockDateInput}
+                          onChange={(e) => setNewBlockDateInput(e.target.value)}
+                          className="min-h-[36px] px-3 rounded-xl sunrise-input text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!/^\d{4}-\d{2}-\d{2}$/.test(newBlockDateInput)) return;
+                            if (activeSched.blockedDates.includes(newBlockDateInput)) return;
+                            updateSched({
+                              ...activeSched,
+                              blockedDates: [...activeSched.blockedDates, newBlockDateInput].sort(),
+                            });
+                            setNewBlockDateInput('');
+                          }}
+                          className="min-h-[36px] px-3 py-1.5 rounded-xl sunrise-btn-glass text-xs font-semibold"
+                        >
+                          + Block Date
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {activeSched.blockedDates.length === 0 ? (
+                          <span className="text-xs text-[#8a7768]">No blocked leave dates.</span>
+                        ) : (
+                          activeSched.blockedDates.map((bd) => (
+                            <span
+                              key={bd}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/14 text-rose-700 dark:text-rose-300 text-xs"
+                            >
+                              {bd}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSched({
+                                    ...activeSched,
+                                    blockedDates: activeSched.blockedDates.filter((d) => d !== bd),
+                                  })
+                                }
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                        Disable Specific Slots on a Date
+                      </p>
+                      <input
+                        type="date"
+                        value={perDateSlotEditDate}
+                        onChange={(e) => setPerDateSlotEditDate(e.target.value)}
+                        className="min-h-[36px] px-3 rounded-xl sunrise-input text-xs"
+                      />
+                      {perDateSlotEditDate && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {activeSched.slots.map((slot) => {
+                            const isOff = perDateBlocked.includes(slot);
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                onClick={() => {
+                                  const nextForDate = isOff
+                                    ? perDateBlocked.filter((s) => s !== slot)
+                                    : [...perDateBlocked, slot];
+                                  const nextMap = { ...(activeSched.blockedSlots || {}) };
+                                  if (nextForDate.length === 0) delete nextMap[perDateSlotEditDate];
+                                  else nextMap[perDateSlotEditDate] = nextForDate;
+                                  updateSched({ ...activeSched, blockedSlots: nextMap });
+                                }}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] border ${
+                                  isOff
+                                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-600 dark:text-rose-300 line-through'
+                                    : 'bg-emerald-500/14 border-emerald-400/35 text-emerald-700 dark:text-emerald-200'
+                                }`}
+                              >
+                                {slot}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-1">
+                    <button
+                      type="button"
+                      disabled={savingSchedules}
+                      onClick={async () => {
+                        setSavingSchedules(true);
+                        try {
+                          const resp = await fetch('/api/admin/doctor-schedules', {
+                            method: 'PUT',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                            body: JSON.stringify({ doctorSchedules: schedules }),
+                          });
+                          const d = await resp.json().catch(() => ({}));
+                          if (!resp.ok) {
+                            showToast(d.error || 'Failed to save doctor availability.');
+                            return;
+                          }
+                          if (isVerifiedAdminSignedIn() && d.settings) {
+                            await saveSettingsToFirestore(d.settings);
+                          }
+                          await refreshCatalog();
+                          showToast('Doctor availability & time slots updated.');
+                        } finally {
+                          setSavingSchedules(false);
+                        }
+                      }}
+                      className="min-h-[42px] px-6 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-semibold"
+                    >
+                      {savingSchedules ? 'Saving...' : 'Save Doctor Availability & Slots'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Appointments List */}
+            {enquiries.length === 0 ? (
+              <div className="sunrise-glass rounded-3xl p-10 text-center text-sm text-[#8a7768] dark:text-[#a89284]">
+                No consultation enquiries or appointments yet.
+              </div>
+            ) : (
+              enquiries.map((enq) => {
+                const isRescheduling = rescheduleTarget?.id === enq.id;
+                const isInactive =
+                  enq.status === 'Cancelled' ||
+                  enq.status === 'Closed' ||
+                  enq.status === 'Payment Failed';
+
+                return (
+                  <div key={enq.id} className="sunrise-glass rounded-2xl p-5 space-y-3">
+                    <div className="flex flex-col sm:flex-row justify-between gap-4">
+                      <div className="space-y-1 text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                            {enq.fullName} ({enq.reference})
+                          </p>
+                          {typeof enq.feeAmount === 'number' && (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b] tabular-nums">
+                              ₹{enq.feeAmount.toLocaleString('en-IN')} · {enq.paymentStatus || 'pending'}
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              isInactive
+                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {isInactive ? 'Slot Open' : 'Slot Locked'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                          {enq.consultationType}
+                          {enq.doctorName ? ` · ${enq.doctorName}` : ''}
+                          {' · '}
+                          {enq.preferredDate}
+                          {enq.timeSlot ? ` at ${enq.timeSlot}` : ''}
+                          {' · '}
+                          {enq.city}
+                        </p>
+                        <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                          {enq.phone} · {enq.email}
+                        </p>
+                        {enq.message && (
+                          <p className="text-xs italic text-[#5c5049] dark:text-[#d6c2b6]">
+                            "{enq.message}"
+                          </p>
+                        )}
+                      </div>
+
+                      {hasPerm('enquiries:manage') && (
+                        <div className="flex flex-wrap items-start gap-2 shrink-0">
+                          {enq.timeSlot && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRescheduleTarget(
+                                  isRescheduling
+                                    ? null
+                                    : {
+                                        id: enq.id,
+                                        doctorId: enq.doctorId || 'doc-sahaj',
+                                        date: enq.preferredDate,
+                                        timeSlot: enq.timeSlot || '10:00 AM',
+                                      },
+                                )
+                              }
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl sunrise-btn-glass text-xs font-semibold"
+                            >
+                              {isRescheduling ? 'Cancel Edit' : 'Reschedule'}
+                            </button>
+                          )}
+
+                          {!isInactive && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const oldLockId = buildLockDocId(
+                                  enq.doctorId,
+                                  enq.preferredDate,
+                                  enq.timeSlot,
+                                );
+                                const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                  method: 'PUT',
+                                  credentials: 'same-origin',
+                                  headers: buildApiHeaders(adminToken, {
+                                    'Content-Type': 'application/json',
+                                  }),
+                                  body: JSON.stringify({ status: 'Cancelled' }),
+                                });
+                                const d = await resp.json().catch(() => ({}));
+                                if (resp.ok && isVerifiedAdminSignedIn()) {
+                                  if (d.enquiry) await saveConsultationToFirestore(d.enquiry);
+                                  if (oldLockId) await deleteSlotLockFromFirestore(oldLockId).catch(() => {});
+                                }
+                                await loadDashboard();
+                                showToast('Appointment cancelled and slot reopened.');
+                              }}
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/35 text-rose-700 dark:text-rose-200 text-xs font-semibold"
+                            >
+                              Cancel &amp; Open Slot
+                            </button>
+                          )}
+
+                          <select
+                            value={enq.status}
+                            onChange={async (e) => {
+                              const nextSt = e.target.value;
+                              const oldLockId = buildLockDocId(
+                                enq.doctorId,
+                                enq.preferredDate,
+                                enq.timeSlot,
+                              );
+                              const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                method: 'PUT',
+                                credentials: 'same-origin',
+                                headers: buildApiHeaders(adminToken, {
+                                  'Content-Type': 'application/json',
+                                }),
+                                body: JSON.stringify({ status: nextSt }),
+                              });
+                              const d = await resp.json().catch(() => ({}));
+                              if (!resp.ok) {
+                                showToast(d.error || 'Could not update status.');
+                                return;
+                              }
+                              if (isVerifiedAdminSignedIn()) {
+                                if (d.enquiry) await saveConsultationToFirestore(d.enquiry);
+                                if (nextSt === 'Cancelled' || nextSt === 'Closed' || nextSt === 'Payment Failed') {
+                                  if (oldLockId) await deleteSlotLockFromFirestore(oldLockId).catch(() => {});
+                                } else if (d.slotLock) {
+                                  await saveSlotLockToFirestore(d.slotLock);
+                                }
+                              }
+                              await loadDashboard();
+                            }}
+                            className="min-h-[38px] px-3 py-1.5 rounded-xl sunrise-input text-xs"
+                          >
+                            <option>Pending Payment</option>
+                            <option>Confirmed (Slot Booked)</option>
+                            <option>Enquiry Received (Pending Clinic Review)</option>
+                            <option>Scheduled by Clinic</option>
+                            <option>Completed</option>
+                            <option>Cancelled</option>
+                            <option>Payment Failed</option>
+                            <option>Closed</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Inline Reschedule Bar */}
+                    {isRescheduling && rescheduleTarget && (
+                      <div className="pt-3 border-t border-white/25 dark:border-white/10 flex flex-wrap items-end gap-3 text-xs">
+                        <label className="space-y-1">
+                          <span className="uppercase font-semibold text-[#8a7768]">Doctor</span>
+                          <select
+                            value={rescheduleTarget.doctorId}
+                            onChange={(e) =>
+                              setRescheduleTarget({
+                                ...rescheduleTarget,
+                                doctorId: e.target.value as 'doc-sahaj' | 'doc-pranita',
+                              })
+                            }
+                            className="min-h-[36px] px-3 rounded-xl sunrise-input block"
+                          >
+                            <option value="doc-sahaj">Dr. Sahaj S. Shah</option>
+                            <option value="doc-pranita">Dr. Pranita S. Shah</option>
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="uppercase font-semibold text-[#8a7768]">New Date (Any)</span>
+                          <input
+                            type="date"
+                            value={rescheduleTarget.date}
+                            onChange={(e) =>
+                              setRescheduleTarget({ ...rescheduleTarget, date: e.target.value })
+                            }
+                            className="min-h-[36px] px-3 rounded-xl sunrise-input block"
+                          />
+                        </label>
+                        <label className="space-y-1">
+                          <span className="uppercase font-semibold text-[#8a7768]">New Time Slot</span>
+                          <select
+                            value={rescheduleTarget.timeSlot}
+                            onChange={(e) =>
+                              setRescheduleTarget({ ...rescheduleTarget, timeSlot: e.target.value })
+                            }
+                            className="min-h-[36px] px-3 rounded-xl sunrise-input block"
+                          >
+                            {(
+                              settings?.doctorSchedules?.find((s) => s.doctorId === rescheduleTarget.doctorId)
+                                ?.slots || [
+                                '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM', '12:00 PM',
+                                '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM',
+                              ]
+                            ).map((slot) => (
+                              <option key={slot} value={slot}>
+                                {slot}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const oldLockId = buildLockDocId(
+                              enq.doctorId,
+                              enq.preferredDate,
+                              enq.timeSlot,
+                            );
+                            const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                              method: 'PUT',
+                              credentials: 'same-origin',
+                              headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                              body: JSON.stringify({
+                                doctorId: rescheduleTarget.doctorId,
+                                preferredDate: rescheduleTarget.date,
+                                timeSlot: rescheduleTarget.timeSlot,
+                                status: isInactive ? 'Confirmed (Slot Booked)' : enq.status,
+                              }),
+                            });
+                            const d = await resp.json().catch(() => ({}));
+                            if (!resp.ok) {
+                              showToast(d.error || 'Could not reschedule slot.');
+                              return;
+                            }
+                            if (isVerifiedAdminSignedIn()) {
+                              if (oldLockId) await deleteSlotLockFromFirestore(oldLockId).catch(() => {});
+                              if (d.enquiry) await saveConsultationToFirestore(d.enquiry);
+                              if (d.slotLock) await saveSlotLockToFirestore(d.slotLock);
+                            }
+                            setRescheduleTarget(null);
+                            await loadDashboard();
+                            showToast('Appointment rescheduled — previous slot opened & new slot locked.');
+                          }}
+                          className="min-h-[36px] px-4 py-1.5 rounded-xl sunrise-btn-coral font-semibold"
+                        >
+                          Save Reschedule
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* ABOUT US EDITOR TAB */}
+        {tab === 'about' && settings && (() => {
+          const about: AboutUsConfig = {
+            ...DEFAULT_ABOUT_US_CONFIG,
+            ...(settings.aboutUs || {}),
+          };
+          const updateAbout = (patch: Partial<AboutUsConfig>) =>
+            setSettings({
+              ...settings,
+              aboutUs: { ...about, ...patch },
+            });
+          const updateStepList = (
+            field: 'consultationSteps' | 'uniquePoints' | 'fivePointSteps' | 'whyChoosePoints',
+            idx: number,
+            key: 'title' | 'body',
+            val: string,
+          ) => {
+            const list = [...about[field]];
+            list[idx] = { ...list[idx], [key]: val };
+            updateAbout({ [field]: list });
+          };
+
+          return (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveAdminSettingsPatch(
+                  { ...settings, aboutUs: about },
+                  'About Us page content saved and synced.',
+                );
+              }}
+              className="space-y-6"
+            >
+              <div className="sunrise-glass rounded-3xl p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                    About Us Page Editor
+                  </h2>
+                  <p className="text-xs text-[#6f5e53] dark:text-[#b49f92] mt-1">
+                    Controls the live <code className="font-mono">/about</code> and{' '}
+                    <code className="font-mono">/about-us</code> page sections.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => updateAbout(DEFAULT_ABOUT_US_CONFIG)}
+                    className="min-h-[42px] px-4 py-2 rounded-full border border-[#D4AF37]/40 text-xs font-semibold text-[#5f4d41] dark:text-[#e7d3a1] hover:bg-white/10"
+                  >
+                    Reset to Reference Copy
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPageContent}
+                    className="min-h-[42px] px-6 py-2 sunrise-btn-primary text-xs font-semibold uppercase tracking-wider disabled:opacity-60"
+                  >
+                    {savingPageContent ? 'Saving...' : 'Save About Us'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="sunrise-glass rounded-3xl p-6 space-y-4">
+                  <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Hero &amp; Who We Are
+                  </h3>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Eyebrow Label</span>
+                    <input
+                      type="text"
+                      value={about.eyebrow}
+                      onChange={(e) => updateAbout({ eyebrow: e.target.value })}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Headline</span>
+                      <input
+                        type="text"
+                        value={about.heroTitle}
+                        onChange={(e) => updateAbout({ heroTitle: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Gold Italic Accent</span>
+                      <input
+                        type="text"
+                        value={about.heroTitleAccent}
+                        onChange={(e) => updateAbout({ heroTitleAccent: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Hero Subtitle</span>
+                    <textarea
+                      rows={3}
+                      value={about.heroSubtitle}
+                      onChange={(e) => updateAbout({ heroSubtitle: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Who We Are Label</span>
+                      <input
+                        type="text"
+                        value={about.whoWeAreHeading}
+                        onChange={(e) => updateAbout({ whoWeAreHeading: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Who We Are Title</span>
+                      <input
+                        type="text"
+                        value={about.whoWeAreTitle}
+                        onChange={(e) => updateAbout({ whoWeAreTitle: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                      Who We Are Story (blank line splits paragraphs)
+                    </span>
+                    <textarea
+                      rows={5}
+                      value={about.whoWeAreBody}
+                      onChange={(e) => updateAbout({ whoWeAreBody: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                </div>
+
+                <div className="sunrise-glass rounded-3xl p-6 space-y-4">
+                  <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Vision, Mission &amp; Consultation Fees
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Vision Title</span>
+                      <input
+                        type="text"
+                        value={about.visionTitle}
+                        onChange={(e) => updateAbout({ visionTitle: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Mission Title</span>
+                      <input
+                        type="text"
+                        value={about.missionTitle}
+                        onChange={(e) => updateAbout({ missionTitle: e.target.value })}
+                        className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                      />
+                    </label>
+                  </div>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Vision Statement</span>
+                    <textarea
+                      rows={2}
+                      value={about.visionText}
+                      onChange={(e) => updateAbout({ visionText: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Mission Statement</span>
+                    <textarea
+                      rows={2}
+                      value={about.missionText}
+                      onChange={(e) => updateAbout({ missionText: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Fees Section Heading</span>
+                    <input
+                      type="text"
+                      value={about.feesHeading}
+                      onChange={(e) => updateAbout({ feesHeading: e.target.value })}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Fees Note</span>
+                    <textarea
+                      rows={3}
+                      value={about.feesNote}
+                      onChange={(e) => updateAbout({ feesNote: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                      Fee Tiers (one per line)
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={about.feeTiers.join('\n')}
+                      onChange={(e) =>
+                        updateAbout({
+                          feeTiers: e.target.value
+                            .split('\n')
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="sunrise-glass rounded-3xl p-6 space-y-3">
+                  <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Dr. Sahaj Shah Bio (About Page)
+                  </h3>
+                  <textarea
+                    rows={7}
+                    value={about.sahajBio}
+                    onChange={(e) => updateAbout({ sahajBio: e.target.value })}
+                    className="w-full p-3 rounded-xl sunrise-input text-sm"
+                  />
+                </div>
+                <div className="sunrise-glass rounded-3xl p-6 space-y-3">
+                  <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Dr. Pranita Shah Bio (About Page)
+                  </h3>
+                  <textarea
+                    rows={7}
+                    value={about.pranitaBio}
+                    onChange={(e) => updateAbout({ pranitaBio: e.target.value })}
+                    className="w-full p-3 rounded-xl sunrise-input text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="sunrise-glass rounded-3xl p-6 space-y-4">
+                <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                  How a Consultation Unfolds ({about.consultationSteps.length} Steps)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {about.consultationSteps.map((step, idx) => (
+                    <div key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
+                      <input
+                        type="text"
+                        value={step.title}
+                        onChange={(e) => updateStepList('consultationSteps', idx, 'title', e.target.value)}
+                        placeholder={`Step ${idx + 1} Title`}
+                        className="w-full min-h-[38px] px-3 rounded-lg sunrise-input text-sm font-medium"
+                      />
+                      <textarea
+                        rows={2}
+                        value={step.body}
+                        onChange={(e) => updateStepList('consultationSteps', idx, 'body', e.target.value)}
+                        placeholder={`Step ${idx + 1} Description`}
+                        className="w-full p-2.5 rounded-lg sunrise-input text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sunrise-glass rounded-3xl p-6 space-y-4">
+                <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                  Why We’re Unique &amp; Five-Point Process
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {about.uniquePoints.map((pt, idx) => (
+                    <div key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
+                      <input
+                        type="text"
+                        value={pt.title}
+                        onChange={(e) => updateStepList('uniquePoints', idx, 'title', e.target.value)}
+                        className="w-full min-h-[38px] px-3 rounded-lg sunrise-input text-sm font-medium"
+                      />
+                      <textarea
+                        rows={3}
+                        value={pt.body}
+                        onChange={(e) => updateStepList('uniquePoints', idx, 'body', e.target.value)}
+                        className="w-full p-2.5 rounded-lg sunrise-input text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                  {about.fivePointSteps.map((pt, idx) => (
+                    <div key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
+                      <input
+                        type="text"
+                        value={pt.title}
+                        onChange={(e) => updateStepList('fivePointSteps', idx, 'title', e.target.value)}
+                        className="w-full min-h-[38px] px-3 rounded-lg sunrise-input text-sm font-medium"
+                      />
+                      <textarea
+                        rows={3}
+                        value={pt.body}
+                        onChange={(e) => updateStepList('fivePointSteps', idx, 'body', e.target.value)}
+                        className="w-full p-2.5 rounded-lg sunrise-input text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="sunrise-glass rounded-3xl p-6 space-y-4">
+                <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                  First Consultation &amp; Why Choose Us
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">First Visit Intro</span>
+                    <textarea
+                      rows={3}
+                      value={about.firstVisitIntro}
+                      onChange={(e) => updateAbout({ firstVisitIntro: e.target.value })}
+                      className="w-full p-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                      What to Expect Bullets (one per line)
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={about.whatToExpect.join('\n')}
+                      onChange={(e) =>
+                        updateAbout({
+                          whatToExpect: e.target.value
+                            .split('\n')
+                            .map((s) => s.trim())
+                            .filter(Boolean),
+                        })
+                      }
+                      className="w-full p-3 rounded-xl sunrise-input text-xs"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {about.whyChoosePoints.map((pt, idx) => (
+                    <div key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
+                      <input
+                        type="text"
+                        value={pt.title}
+                        onChange={(e) => updateStepList('whyChoosePoints', idx, 'title', e.target.value)}
+                        className="w-full min-h-[38px] px-3 rounded-lg sunrise-input text-sm font-medium"
+                      />
+                      <textarea
+                        rows={2}
+                        value={pt.body}
+                        onChange={(e) => updateStepList('whyChoosePoints', idx, 'body', e.target.value)}
+                        className="w-full p-2.5 rounded-lg sunrise-input text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </form>
+          );
+        })()}
+
+        {/* TERMS & CONDITIONS / POLICIES EDITOR TAB */}
+        {tab === 'terms' && settings && (() => {
+          const policies: PoliciesContentConfig = {
+            ...DEFAULT_POLICIES_CONTENT,
+            ...(settings.policiesContent || {}),
+          };
+
+          return (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveAdminSettingsPatch(
+                  { ...settings, policiesContent: policies },
+                  'All policy pages saved and synced.',
+                );
+              }}
+              className="space-y-6"
+            >
+              <div className="sunrise-glass rounded-3xl p-6 sm:p-7 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Terms &amp; Policies
+                  </h2>
+                  <p className="text-xs text-[#6f5e53] dark:text-[#b49f92] mt-1">
+                    Edit the content for each legal &amp; policy page below and click Save.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSettings({
+                        ...settings,
+                        policiesContent: { ...DEFAULT_POLICIES_CONTENT },
+                      })
+                    }
+                    className="min-h-[42px] px-4 py-2 rounded-full border border-[#D4AF37]/40 text-xs font-semibold text-[#5f4d41] dark:text-[#e7d3a1] hover:bg-white/10"
+                  >
+                    Reset Defaults
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPageContent}
+                    className="min-h-[42px] px-6 py-2 sunrise-btn-primary text-xs font-semibold uppercase tracking-wider disabled:opacity-60"
+                  >
+                    {savingPageContent ? 'Saving...' : 'Save All Policies'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {POLICY_PAGES_META.map((page) => (
+                  <div key={page.key} className="sunrise-glass rounded-3xl p-6 space-y-3 flex flex-col">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                        {page.title}
+                      </h3>
+                      <code className="text-[11px] font-mono text-[#8a7768] dark:text-[#a89284]">
+                        {page.path}
+                      </code>
+                    </div>
+                    <textarea
+                      rows={6}
+                      value={policies[page.key] ?? DEFAULT_POLICIES_CONTENT[page.key]}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          policiesContent: {
+                            ...policies,
+                            [page.key]: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder={`Enter ${page.title} content...`}
+                      className="w-full p-3.5 rounded-2xl sunrise-input text-sm leading-relaxed"
+                    />
+                    <div className="flex items-center justify-end pt-1">
+                      <button
+                        type="button"
+                        disabled={savingPageContent}
+                        onClick={() =>
+                          saveAdminSettingsPatch(
+                            {
+                              ...settings,
+                              policiesContent: {
+                                ...policies,
+                                [page.key]: policies[page.key] ?? DEFAULT_POLICIES_CONTENT[page.key],
+                              },
+                            },
+                            `${page.title} saved to database.`,
+                          )
+                        }
+                        className="min-h-[38px] px-5 py-1.5 sunrise-btn-primary text-xs font-semibold uppercase tracking-wider disabled:opacity-60"
+                      >
+                        {savingPageContent ? 'Saving...' : `Save ${page.title}`}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </form>
+          );
+        })()}
+
+        {/* SETTINGS & COUPONS TAB */}
+        {tab === 'settings' && settings && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const resp = await fetch('/api/admin/settings', {
+                  method: 'PUT',
+                  credentials: 'same-origin',
+                  headers: buildApiHeaders(adminToken, {
+                    'Content-Type': 'application/json',
+                  }),
+                  body: JSON.stringify(settings),
+                });
+                const d = await resp.json().catch(() => ({}));
+                if (resp.ok && isVerifiedAdminSignedIn()) {
+                  await saveSettingsToFirestore(d.settings || settings);
+                }
+                await refreshCatalog();
+                showToast('Clinic and shipping settings saved.');
+              }}
+              className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4"
+            >
+              <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">Shipping, Tax &amp; Clinic Details</h2>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Shipping Charge (₹)</span>
+                  <input
+                    type="number"
+                    value={settings.shippingCharge}
+                    onChange={(e) =>
+                      setSettings({ ...settings, shippingCharge: Number(e.target.value) })
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Free Shipping Threshold (₹)</span>
+                  <input
+                    type="number"
+                    value={settings.freeShippingThreshold}
+                    onChange={(e) =>
+                      setSettings({ ...settings, freeShippingThreshold: Number(e.target.value) })
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+              </div>
+              <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.showProductsOnWebsite !== false}
+                  disabled={savingProductVisibility}
+                  onChange={(e) => handleToggleShowProductsOnWebsite(e.target.checked)}
+                  className="accent-[#f2521b]"
+                />
+                Show Products on Website (Uncheck for Shop Coming Soon)
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.codEnabled}
+                  onChange={(e) => setSettings({ ...settings, codEnabled: e.target.checked })}
+                  className="accent-[#f2521b]"
+                />
+                Enable Cash on Delivery (COD)
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Confirmed Clinic Hours</span>
+                <input
+                  value={settings.clinicHours}
+                  onChange={(e) => setSettings({ ...settings, clinicHours: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Complete Clinic Address</span>
+                <input
+                  value={settings.clinicAddress}
+                  onChange={(e) => setSettings({ ...settings, clinicAddress: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Verified Google Maps Link</span>
+                <input
+                  value={settings.googleMapsUrl}
+                  onChange={(e) => setSettings({ ...settings, googleMapsUrl: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                />
+              </label>
+              <button
+                type="submit"
+                className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+              >
+                Save Settings
+              </button>
+            </form>
+
+            {/* THE APOTHECARY FEATURED PRODUCTS MANAGER */}
+            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4">
+              <div className="space-y-1">
+                <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-[#f2521b]" />
+                  The Apothecary Section (Featured 3 Products)
+                </h2>
+                <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                  Select exactly 3 products to display in the Curated Herbal Formulations (The Apothecary) section on the homepage.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {[0, 1, 2].map((slotIndex) => {
+                  const currentFeatured = settings.featuredProductIds || ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
+                  const selectedId = currentFeatured[slotIndex] || '';
+                  return (
+                    <label key={slotIndex} className="block space-y-1">
+                      <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                        Apothecary Card #{slotIndex + 1}
+                      </span>
+                      <select
+                        value={selectedId}
+                        onChange={(e) => {
+                          const nextIds = [...currentFeatured];
+                          nextIds[slotIndex] = e.target.value;
+                          setSettings({ ...settings, featuredProductIds: nextIds.filter(Boolean) });
+                        }}
+                        className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                      >
+                        <option value="">-- Choose Product --</option>
+                        {products.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({p.category}) {p.price !== null ? `₹${p.price}` : '[Price TBA]'}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const defaultFeatured = ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
+                    const updated = { ...settings, featuredProductIds: defaultFeatured };
+                    setSettings(updated);
+                    const resp = await fetch('/api/admin/settings', {
+                      method: 'PUT',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, {
+                        'Content-Type': 'application/json',
+                      }),
+                      body: JSON.stringify(updated),
+                    });
+                    const d = await resp.json().catch(() => ({}));
+                    if (resp.ok && isVerifiedAdminSignedIn()) {
+                      await saveSettingsToFirestore(d.settings || updated);
+                    }
+                    await refreshCatalog();
+                    showToast('Default Apothecary products restored.');
+                  }}
+                  className="min-h-[40px] px-4 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider"
+                >
+                  Reset Defaults
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const resp = await fetch('/api/admin/settings', {
+                      method: 'PUT',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, {
+                        'Content-Type': 'application/json',
+                      }),
+                      body: JSON.stringify(settings),
+                    });
+                    const d = await resp.json().catch(() => ({}));
+                    if (resp.ok && isVerifiedAdminSignedIn()) {
+                      await saveSettingsToFirestore(d.settings || settings);
+                    }
+                    await refreshCatalog();
+                    showToast('The Apothecary featured products updated on homepage.');
+                  }}
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                >
+                  Save Apothecary Selection
+                </button>
+              </div>
+            </div>
+
+            {/* COMING SOON SHOWCASE (1–3 CUSTOM PNG/IMAGES & COMPACT COPY) */}
+            <div className="lg:col-span-2 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
+              {(() => {
+                const cs = settings.comingSoon || {
+                  enabled: true,
+                  count: 1 as const,
+                  headlineTop: 'A NEW HERBAL FORMULA IS',
+                  headlineAccent: 'COMING SOON',
+                  subtitle: 'Rooted in Ayurveda. Crafted with care.',
+                  badgeText: 'COMING SOON',
+                  ctaText: 'Notify Me',
+                  imageUrls: [],
+                  productIds: [],
+                };
+                const updateCs = (patch: Partial<typeof cs>) => {
+                  setSettings((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          comingSoon: { ...(prev.comingSoon || cs), ...patch },
+                        }
+                      : prev,
+                  );
+                };
+
+                return (
+                  <>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/25 dark:border-white/10 pb-4">
+                      <div>
+                        <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                          <Sparkles className="w-5 h-5 text-[#f2521b]" />
+                          Coming Soon Showcase (Home Page)
+                        </h2>
+                        <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                          Upload a custom PNG or image (transparent PNG recommended) and customize the text for the minimal Coming Soon section.
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed] cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={cs.enabled !== false}
+                          onChange={(e) => updateCs({ enabled: e.target.checked })}
+                          className="w-4 h-4 accent-[#f2521b]"
+                        />
+                        Show on Home Page
+                      </label>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <label className="block space-y-1">
+                        <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                          Headline Top
+                        </span>
+                        <input
+                          type="text"
+                          value={cs.headlineTop}
+                          onChange={(e) => updateCs({ headlineTop: e.target.value })}
+                          placeholder="A NEW HERBAL FORMULA IS"
+                          className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                        />
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                          Gold Accent Headline
+                        </span>
+                        <input
+                          type="text"
+                          value={cs.headlineAccent}
+                          onChange={(e) => updateCs({ headlineAccent: e.target.value })}
+                          placeholder="COMING SOON"
+                          className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                        />
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                          Button Text
+                        </span>
+                        <input
+                          type="text"
+                          value={cs.ctaText}
+                          onChange={(e) => updateCs({ ctaText: e.target.value })}
+                          placeholder="Notify Me"
+                          className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                        />
+                      </label>
+
+                      <label className="block space-y-1 md:col-span-3">
+                        <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                          Italic Subtitle
+                        </span>
+                        <input
+                          type="text"
+                          value={cs.subtitle}
+                          onChange={(e) => updateCs({ subtitle: e.target.value })}
+                          placeholder="Rooted in Ayurveda. Crafted with care."
+                          className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                        />
+                      </label>
+                    </div>
+
+                    {(() => {
+                      const currentUrl = (cs.imageUrls || [])[0] || '';
+                      return (
+                        <div className="rounded-2xl border border-white/25 dark:border-white/10 p-4 space-y-3 bg-white/20 dark:bg-white/5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                              Coming Soon Image / PNG
+                            </span>
+                            {currentUrl && (
+                              <button
+                                type="button"
+                                onClick={() => updateCs({ imageUrls: [] })}
+                                className="text-[11px] text-red-700 dark:text-rose-400 font-medium"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row items-center gap-4">
+                            {currentUrl && (
+                              <div className="w-28 h-28 rounded-xl bg-[#240D2D] flex items-center justify-center p-2 overflow-hidden shrink-0">
+                                <img
+                                  src={currentUrl}
+                                  alt="Coming soon preview"
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              </div>
+                            )}
+
+                            <div className="flex-1 w-full space-y-2.5">
+                              <label className="block">
+                                <span className="inline-flex items-center justify-center px-4 min-h-[40px] rounded-xl sunrise-btn-glass text-xs font-semibold cursor-pointer">
+                                  Upload PNG / Image
+                                </span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    await handleImageUpload(file, (url) => {
+                                      updateCs({ imageUrls: [url], count: 1 });
+                                    });
+                                  }}
+                                />
+                              </label>
+
+                              <input
+                                type="text"
+                                value={currentUrl}
+                                onChange={(e) =>
+                                  updateCs({
+                                    imageUrls: e.target.value ? [e.target.value] : [],
+                                    count: 1,
+                                  })
+                                }
+                                placeholder="Or paste /db-image/... or PNG URL"
+                                className="w-full min-h-[38px] px-3 rounded-xl sunrise-input text-xs"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    <div className="flex justify-end pt-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const resp = await fetch('/api/admin/settings', {
+                            method: 'PUT',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(adminToken, {
+                              'Content-Type': 'application/json',
+                            }),
+                            body: JSON.stringify(settings),
+                          });
+                          if (!resp.ok) {
+                            showToast('Could not save Coming Soon settings.');
+                            return;
+                          }
+                          const d = await resp.json().catch(() => ({}));
+                          if (isVerifiedAdminSignedIn()) {
+                            await saveSettingsToFirestore(d.settings || settings);
+                          }
+                          await refreshCatalog();
+                          showToast('Coming Soon showcase updated on homepage.');
+                        }}
+                        className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                      >
+                        Save Coming Soon Showcase
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+
+            {/* CLINICAL LEADERSHIP — DOCTOR PROFILES & PORTRAITS */}
+            <div
+              id="clinical-leadership-portraits"
+              className="lg:col-span-2 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5"
+            >
+              <div className="space-y-1 border-b border-white/25 dark:border-white/10 pb-4">
+                <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                  <Stethoscope className="w-5 h-5 text-[#f2521b]" />
+                  Clinical Leadership — Doctor Profiles &amp; Portraits
+                </h2>
+                <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                  Edit doctor names, roles, qualifications, biographies, focus areas, and portraits. Click Save Profile &amp; Portrait to store both text and image in the database immediately.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {(['doc-sahaj', 'doc-pranita'] as const).map((docId) => {
+                  const docMeta = doctors.find((d) => d.id === docId);
+                  const fallbackName =
+                    docMeta?.name ||
+                    (docId === 'doc-sahaj' ? 'Dr. Sahaj S. Shah' : 'Dr. Pranita S. Shah');
+                  const fallbackRole =
+                    docMeta?.role ||
+                    (docId === 'doc-sahaj'
+                      ? 'Founder & Director — Atmiya Ayurveda'
+                      : 'Co-Founder — Atmiya Ayurveda');
+                  const fallbackPhoto =
+                    settings.doctorPhotos && docId in settings.doctorPhotos
+                      ? settings.doctorPhotos[docId] ?? ''
+                      : docMeta?.photoUrl ?? '';
+                  const draft = doctorDrafts[docId] || {
+                    name: fallbackName,
+                    role: fallbackRole,
+                    title: docMeta?.title || '',
+                    qualificationsText: (docMeta?.qualifications || []).join('\n'),
+                    bio: docMeta?.bio || '',
+                    consultationFocusText: (docMeta?.consultationFocus || []).join('\n'),
+                    photoUrl: fallbackPhoto,
+                  };
+                  const updateDraft = (patch: Partial<typeof draft>) => {
+                    setDoctorDrafts((prev) => ({
+                      ...prev,
+                      [docId]: { ...draft, ...patch },
+                    }));
+                  };
+                  const initials = docId === 'doc-sahaj' ? 'Dr. S.S.' : 'Dr. P.S.';
+                  const currentPhoto = draft.photoUrl;
+                  const isBusy =
+                    doctorPhotoUploading === docId || savingDoctorPhotoId === docId;
+
+                  return (
+                    <div
+                      key={docId}
+                      className="sunrise-glass-soft rounded-2xl p-5 space-y-5 border border-white/20 dark:border-white/10"
+                    >
+                      <div className="flex flex-col sm:flex-row gap-5 items-start">
+                        <div className="w-28 sm:w-32 aspect-[4/5] rounded-2xl overflow-hidden shrink-0 border border-white/25 bg-gradient-to-b from-[#3E132D]/90 to-[#220718]/95 flex flex-col items-center justify-center text-center shadow-md">
+                          {currentPhoto ? (
+                            <img
+                              src={currentPhoto}
+                              alt={draft.name || fallbackName}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover object-top"
+                            />
+                          ) : (
+                            <div className="p-3 space-y-1">
+                              <span className="inline-flex w-12 h-12 rounded-full border border-[#E4AA91]/40 items-center justify-center font-editorial text-sm font-semibold text-[#FDEEDA] bg-[#E4AA91]/15">
+                                {initials}
+                              </span>
+                              <p className="text-[10px] text-[#E4AA91]/85 leading-tight">
+                                No Portrait
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 w-full space-y-3">
+                          <div>
+                            <p className="text-[11px] uppercase tracking-wider font-semibold text-[#f2521b] dark:text-[#ff784b]">
+                              {draft.role || fallbackRole}
+                            </p>
+                            <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                              {draft.name || fallbackName}
+                            </h3>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-semibold cursor-pointer">
+                              <Upload className="w-3.5 h-3.5" />
+                              {doctorPhotoUploading === docId
+                                ? 'Uploading...'
+                                : currentPhoto
+                                ? 'Replace Portrait'
+                                : 'Upload Portrait'}
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                disabled={isBusy}
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  e.currentTarget.value = '';
+                                  if (!file) return;
+                                  setDoctorPhotoUploading(docId);
+                                  try {
+                                    await handleImageUpload(file, async (url) => {
+                                      updateDraft({ photoUrl: url });
+                                      await handleSaveDoctorProfile(docId, url);
+                                    });
+                                  } finally {
+                                    setDoctorPhotoUploading(null);
+                                  }
+                                }}
+                              />
+                            </label>
+
+                            {currentPhoto && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={async () => {
+                                  updateDraft({ photoUrl: '' });
+                                  await handleSaveDoctorProfile(docId, null);
+                                }}
+                                className="min-h-[40px] px-3.5 py-2 rounded-xl sunrise-btn-glass text-xs text-rose-700 dark:text-rose-300 font-semibold disabled:opacity-50"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+
+                          <input
+                            type="text"
+                            value={currentPhoto}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updateDraft({ photoUrl: val });
+                              setSettings({
+                                ...settings,
+                                doctorPhotos: {
+                                  ...(settings.doctorPhotos || {}),
+                                  [docId]: val,
+                                },
+                              });
+                            }}
+                            placeholder="Portrait URL (/db-image/..., /uploads/..., or https://...)"
+                            className="w-full min-h-[38px] px-3 rounded-xl sunrise-input text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 pt-3 border-t border-white/15">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                              Doctor Name
+                            </span>
+                            <input
+                              type="text"
+                              value={draft.name}
+                              onChange={(e) => updateDraft({ name: e.target.value })}
+                              className="w-full min-h-[40px] px-3 rounded-xl sunrise-input text-sm"
+                            />
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                              Role Badge
+                            </span>
+                            <input
+                              type="text"
+                              value={draft.role}
+                              onChange={(e) => updateDraft({ role: e.target.value })}
+                              className="w-full min-h-[40px] px-3 rounded-xl sunrise-input text-sm"
+                            />
+                          </label>
+                        </div>
+
+                        <label className="block space-y-1">
+                          <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                            Clinical Title
+                          </span>
+                          <input
+                            type="text"
+                            value={draft.title}
+                            onChange={(e) => updateDraft({ title: e.target.value })}
+                            className="w-full min-h-[40px] px-3 rounded-xl sunrise-input text-sm"
+                          />
+                        </label>
+
+                        <label className="block space-y-1">
+                          <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                            Biography
+                          </span>
+                          <textarea
+                            rows={3}
+                            value={draft.bio}
+                            onChange={(e) => updateDraft({ bio: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl sunrise-input text-sm"
+                          />
+                        </label>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                              Qualifications (one per line)
+                            </span>
+                            <textarea
+                              rows={3}
+                              value={draft.qualificationsText}
+                              onChange={(e) => updateDraft({ qualificationsText: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl sunrise-input text-xs"
+                            />
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                              Consultation Focus (one per line)
+                            </span>
+                            <textarea
+                              rows={3}
+                              value={draft.consultationFocusText}
+                              onChange={(e) =>
+                                updateDraft({ consultationFocusText: e.target.value })
+                              }
+                              className="w-full px-3 py-2 rounded-xl sunrise-input text-xs"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="flex justify-end pt-1">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleSaveDoctorProfile(docId)}
+                            className="min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] font-semibold disabled:opacity-50"
+                          >
+                            {savingDoctorPhotoId === docId
+                              ? 'Saving to Database...'
+                              : 'Save Profile & Portrait'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-6">
+              <div>
+                <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">Coupon Codes (Once Per Account)</h2>
+                <p className="text-xs text-[#8a7768] dark:text-[#b8a395] mt-1">
+                  Each coupon can be redeemed once per customer ID/email. Checkout coupons work only on store orders; Consultation coupons work only on appointment bookings.
+                </p>
+              </div>
+
+              {/* Checkout Coupons Section */}
+              <div className="space-y-3 pt-2 border-t border-white/30 dark:divide-white/10">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f2521b] dark:text-[#ff784b]">
+                  Checkout Coupons (Store Orders Only)
+                </h3>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const couponPayload = {
+                      code: newCouponCode.trim().toUpperCase(),
+                      type: newCouponType,
+                      value: Math.max(1, Number(newCouponValue)),
+                      minSubtotal: Math.max(0, Number(newCouponMin)),
+                      active: true,
+                      scope: 'checkout' as const,
+                    };
+                    const resp = await fetch('/api/admin/coupons', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, {
+                        'Content-Type': 'application/json',
+                      }),
+                      body: JSON.stringify(couponPayload),
+                    });
+                    if (!resp.ok) {
+                      const errData = await resp.json().catch(() => ({}));
+                      showToast(errData.error || 'Could not add checkout coupon.');
+                      return;
+                    }
+                    if (isVerifiedAdminSignedIn()) {
+                      await saveCouponToFirestore(couponPayload);
+                    }
+                    showToast(`Checkout coupon ${couponPayload.code} added.`);
+                    setNewCouponCode('');
+                    await loadDashboard();
+                  }}
+                  className="grid grid-cols-2 gap-3"
+                >
+                  <input
+                    required
+                    placeholder="Code (e.g. WELCOME10)"
+                    value={newCouponCode}
+                    onChange={(e) => setNewCouponCode(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <select
+                    value={newCouponType}
+                    onChange={(e) => setNewCouponType(e.target.value as 'percent' | 'flat')}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  >
+                    <option value="percent">Percent (%)</option>
+                    <option value="flat">Flat (₹)</option>
+                  </select>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Value"
+                    value={newCouponValue}
+                    onChange={(e) => setNewCouponValue(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Min Subtotal ₹"
+                    value={newCouponMin}
+                    onChange={(e) => setNewCouponMin(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <button
+                    type="submit"
+                    className="col-span-2 min-h-[44px] rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em]"
+                  >
+                    Add Checkout Coupon
+                  </button>
+                </form>
+
+                <div className="divide-y divide-white/30 dark:divide-white/10">
+                  {coupons
+                    .filter((c) => (c.scope || 'checkout') === 'checkout')
+                    .map((c) => (
+                      <div key={c.code} className="py-2.5 flex justify-between items-center text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                        <span>
+                          <strong className="text-[#1c1512] dark:text-[#faf3ed]">{c.code}</strong> ·{' '}
+                          {c.type === 'percent' ? `${c.value}% off` : `₹${c.value} off`} (min ₹
+                          {c.minSubtotal})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const resp = await fetch(`/api/admin/coupons/${c.code}`, {
+                              method: 'DELETE',
+                              credentials: 'same-origin',
+                              headers: buildApiHeaders(adminToken),
+                            });
+                            if (resp.ok && isVerifiedAdminSignedIn()) {
+                              await deleteCouponFromFirestore(c.code);
+                            }
+                            await loadDashboard();
+                          }}
+                          className="text-xs text-red-700 dark:text-rose-400"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  {coupons.filter((c) => (c.scope || 'checkout') === 'checkout').length === 0 && (
+                    <p className="py-2 text-xs text-[#8a7768] dark:text-[#b8a395]">No checkout coupons added.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Consultation Coupons Section */}
+              <div className="space-y-3 pt-4 border-t border-white/30 dark:border-white/10">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f2521b] dark:text-[#ff784b]">
+                  Consultation Coupons (Appointments Only)
+                </h3>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const couponPayload = {
+                      code: newConsultCouponCode.trim().toUpperCase(),
+                      type: newConsultCouponType,
+                      value: Math.max(1, Number(newConsultCouponValue)),
+                      minSubtotal: Math.max(0, Number(newConsultCouponMin)),
+                      active: true,
+                      scope: 'consultation' as const,
+                    };
+                    const resp = await fetch('/api/admin/coupons', {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, {
+                        'Content-Type': 'application/json',
+                      }),
+                      body: JSON.stringify(couponPayload),
+                    });
+                    if (!resp.ok) {
+                      const errData = await resp.json().catch(() => ({}));
+                      showToast(errData.error || 'Could not add consultation coupon.');
+                      return;
+                    }
+                    if (isVerifiedAdminSignedIn()) {
+                      await saveCouponToFirestore(couponPayload);
+                    }
+                    showToast(`Consultation coupon ${couponPayload.code} added.`);
+                    setNewConsultCouponCode('');
+                    await loadDashboard();
+                  }}
+                  className="grid grid-cols-2 gap-3"
+                >
+                  <input
+                    required
+                    placeholder="Code (e.g. CONSULT10)"
+                    value={newConsultCouponCode}
+                    onChange={(e) => setNewConsultCouponCode(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <select
+                    value={newConsultCouponType}
+                    onChange={(e) => setNewConsultCouponType(e.target.value as 'percent' | 'flat')}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  >
+                    <option value="percent">Percent (%)</option>
+                    <option value="flat">Flat (₹)</option>
+                  </select>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="Value"
+                    value={newConsultCouponValue}
+                    onChange={(e) => setNewConsultCouponValue(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder="Min Fee ₹"
+                    value={newConsultCouponMin}
+                    onChange={(e) => setNewConsultCouponMin(e.target.value)}
+                    className="min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                  <button
+                    type="submit"
+                    className="col-span-2 min-h-[44px] rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em]"
+                  >
+                    Add Consultation Coupon
+                  </button>
+                </form>
+
+                <div className="divide-y divide-white/30 dark:divide-white/10">
+                  {coupons
+                    .filter((c) => c.scope === 'consultation')
+                    .map((c) => (
+                      <div key={c.code} className="py-2.5 flex justify-between items-center text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                        <span>
+                          <strong className="text-[#1c1512] dark:text-[#faf3ed]">{c.code}</strong> ·{' '}
+                          {c.type === 'percent' ? `${c.value}% off` : `₹${c.value} off`} (min ₹
+                          {c.minSubtotal})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const resp = await fetch(`/api/admin/coupons/${c.code}`, {
+                              method: 'DELETE',
+                              credentials: 'same-origin',
+                              headers: buildApiHeaders(adminToken),
+                            });
+                            if (resp.ok && isVerifiedAdminSignedIn()) {
+                              await deleteCouponFromFirestore(c.code);
+                            }
+                            await loadDashboard();
+                          }}
+                          className="text-xs text-red-700 dark:text-rose-400"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  {coupons.filter((c) => c.scope === 'consultation').length === 0 && (
+                    <p className="py-2 text-xs text-[#8a7768] dark:text-[#b8a395]">No consultation coupons added.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                    <Mail className="w-5 h-5 text-[#f2521b]" />
+                    Order &amp; Consultation Email Alerts
+                  </h2>
+                  <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                    All completed purchases and consultation booking enquiries send full customer, item, address, and contact details to{' '}
+                    <strong className="text-[#1c1512] dark:text-[#faf3ed]">{emailConfig?.targetEmail || 'atmiyaayurveda@gmail.com'}</strong>.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={sendingTestEmail}
+                  onClick={async () => {
+                    setSendingTestEmail(true);
+                    setTestEmailFeedback(null);
+                    try {
+                      const resp = await fetch('/api/admin/test-email', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: buildApiHeaders(adminToken),
+                      });
+                      const d = await resp.json();
+                      if (resp.ok && d.ok) {
+                        setTestEmailFeedback({
+                          ok: true,
+                          message: d.message || 'Test email sent successfully.',
+                        });
+                        showToast('Test notification email sent.');
+                      } else {
+                        setTestEmailFeedback({
+                          ok: false,
+                          message: d.error || 'Email delivery failed.',
+                        });
+                      }
+                    } catch {
+                      setTestEmailFeedback({
+                        ok: false,
+                        message: 'Could not reach server to test email delivery.',
+                      });
+                    } finally {
+                      setSendingTestEmail(false);
+                    }
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] disabled:opacity-50 shrink-0"
+                >
+                  {sendingTestEmail ? 'Sending Test...' : 'Send Test Email'}
+                </button>
+              </div>
+
+              <div className="sunrise-glass-soft rounded-2xl p-4 text-xs text-[#5c5049] dark:text-[#d6c2b6] space-y-1.5">
+                <p>
+                  <strong className="text-[#1c1512] dark:text-[#faf3ed]">Server Email Status:</strong>{' '}
+                  {emailConfig?.configured
+                    ? `Active (${emailConfig.provider === 'gmail_smtp' ? 'Gmail SMTP' : emailConfig.provider})`
+                    : 'Not yet configured — configure server environment secrets to enable live Gmail delivery'}
+                </p>
+                <p>
+                  To send live emails via Gmail without exposing credentials in the browser, add{' '}
+                  <code>SMTP_USER</code> (e.g. <code>atmiyaayurveda@gmail.com</code>) and{' '}
+                  <code>SMTP_PASS</code> (a 16-character Google Account App Password generated with 2-Step Verification enabled) in the AI Studio Secrets panel.
+                </p>
+              </div>
+
+              {testEmailFeedback && (
+                <p
+                  className={`text-sm font-medium ${
+                    testEmailFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                  }`}
+                >
+                  {testEmailFeedback.message}
+                </p>
+              )}
+            </div>
+
+            {/* IMPACT & COUNTING NUMBERS SECTION */}
+            <div className="lg:col-span-2 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/30 dark:border-white/10">
+                <div>
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-[#f2521b]" />
+                    Impact &amp; Counting Numbers
+                  </h2>
+                  <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
+                    Customize the live animated counter milestones and labels shown on the storefront homepage.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettings({
+                        ...settings,
+                        impactStats: [
+                          { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                          { id: 'cities', value: '6+', label: 'Cities' },
+                          { id: 'associations', value: '6+', label: 'Associations' },
+                          { id: 'experience', value: '15+', label: 'Years Experience' },
+                        ],
+                      });
+                      showToast('Default numbers restored. Click Save to persist.');
+                    }}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-[0.08em]"
+                  >
+                    Reset Defaults
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(settings.impactStats && settings.impactStats.length >= 6)}
+                    onClick={() => {
+                      const cur = settings.impactStats && settings.impactStats.length > 0
+                        ? settings.impactStats
+                        : [
+                            { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                            { id: 'cities', value: '6+', label: 'Cities' },
+                            { id: 'associations', value: '6+', label: 'Associations' },
+                            { id: 'experience', value: '15+', label: 'Years Experience' },
+                          ];
+                      setSettings({
+                        ...settings,
+                        impactStats: [
+                          ...cur,
+                          {
+                            id: `stat-${Date.now()}`,
+                            value: '100+',
+                            label: 'New Milestone',
+                          },
+                        ],
+                      });
+                    }}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] disabled:opacity-50"
+                  >
+                    + Add Milestone
+                  </button>
+                </div>
+              </div>
+
+              {/* Grid of editable stat items */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {(settings.impactStats && settings.impactStats.length > 0
+                  ? settings.impactStats
+                  : [
+                      { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                      { id: 'cities', value: '6+', label: 'Cities' },
+                      { id: 'associations', value: '6+', label: 'Associations' },
+                      { id: 'experience', value: '15+', label: 'Years Experience' },
+                    ]
+                ).map((stat, idx) => (
+                  <div
+                    key={stat.id || idx}
+                    className="sunrise-glass-soft rounded-2xl p-4 space-y-3 relative flex flex-col justify-between border border-white/20 dark:border-white/10"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold tracking-wider uppercase text-[#8a7768] dark:text-[#a89284]">
+                        Counter #{idx + 1}
+                      </span>
+                      {((settings.impactStats?.length ?? 4) > 1) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = settings.impactStats && settings.impactStats.length > 0
+                              ? settings.impactStats
+                              : [
+                                  { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                                  { id: 'cities', value: '6+', label: 'Cities' },
+                                  { id: 'associations', value: '6+', label: 'Associations' },
+                                  { id: 'experience', value: '15+', label: 'Years Experience' },
+                                ];
+                            const updated = cur.filter((_, i) => i !== idx);
+                            setSettings({ ...settings, impactStats: updated });
+                          }}
+                          className="text-red-600 dark:text-rose-400 hover:opacity-80 p-1"
+                          title="Remove counter"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-3">
+                      <label className="block space-y-1">
+                        <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                          Number / Suffix (e.g. 25K+, 6+, 15+)
+                        </span>
+                        <input
+                          type="text"
+                          value={stat.value}
+                          onChange={(e) => {
+                            const cur = [
+                              ...(settings.impactStats && settings.impactStats.length > 0
+                                ? settings.impactStats
+                                : [
+                                    { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                                    { id: 'cities', value: '6+', label: 'Cities' },
+                                    { id: 'associations', value: '6+', label: 'Associations' },
+                                    { id: 'experience', value: '15+', label: 'Years Experience' },
+                                  ]),
+                            ];
+                            cur[idx] = { ...cur[idx], value: e.target.value };
+                            setSettings({ ...settings, impactStats: cur });
+                          }}
+                          placeholder="e.g. 25K+"
+                          className="w-full min-h-[40px] px-3 font-bold text-lg rounded-xl sunrise-input"
+                        />
+                      </label>
+
+                      <label className="block space-y-1">
+                        <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                          Label Text
+                        </span>
+                        <input
+                          type="text"
+                          value={stat.label}
+                          onChange={(e) => {
+                            const cur = [
+                              ...(settings.impactStats && settings.impactStats.length > 0
+                                ? settings.impactStats
+                                : [
+                                    { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                                    { id: 'cities', value: '6+', label: 'Cities' },
+                                    { id: 'associations', value: '6+', label: 'Associations' },
+                                    { id: 'experience', value: '15+', label: 'Years Experience' },
+                                  ]),
+                            ];
+                            cur[idx] = { ...cur[idx], label: e.target.value };
+                            setSettings({ ...settings, impactStats: cur });
+                          }}
+                          placeholder="e.g. Happy Customers"
+                          className="w-full min-h-[40px] px-3 text-sm rounded-xl sunrise-input"
+                        />
+                      </label>
+                    </div>
+
+                    {/* Live Preview Card matching liquid glass aesthetic */}
+                    <div className="mt-2 p-3 rounded-xl bg-gradient-to-b from-[#3E132D]/90 to-[#220718]/95 border border-white/20 text-center shadow-md relative overflow-hidden">
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.08] to-transparent" />
+                      <div className="text-[10px] tracking-wider uppercase text-[#E4AA91] mb-0.5">Live Glass Preview</div>
+                      <div className="font-bold text-2xl text-[#FFF8EE] leading-none drop-shadow-sm font-editorial">{stat.value || '0'}</div>
+                      <div className="text-xs font-semibold uppercase tracking-wider text-[#E4AA91] mt-1 truncate">{stat.label || 'Label'}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                  Changes are instantly previewed in the cards above and will animate smoothly on the storefront once saved.
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const statsToSave =
+                      settings.impactStats && settings.impactStats.length > 0
+                        ? settings.impactStats
+                        : [
+                            { id: 'customers', value: '25K+', label: 'Happy Customers' },
+                            { id: 'cities', value: '6+', label: 'Cities' },
+                            { id: 'associations', value: '6+', label: 'Associations' },
+                            { id: 'experience', value: '15+', label: 'Years Experience' },
+                          ];
+                    const updatedSettings = { ...settings, impactStats: statsToSave };
+                    const resp = await fetch('/api/admin/settings', {
+                      method: 'PUT',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken, {
+                        'Content-Type': 'application/json',
+                      }),
+                      body: JSON.stringify(updatedSettings),
+                    });
+                    const d = await resp.json().catch(() => ({}));
+                    if (resp.ok && isVerifiedAdminSignedIn()) {
+                      await saveSettingsToFirestore(d.settings || updatedSettings);
+                    }
+                    setSettings(d.settings || updatedSettings);
+                    await refreshCatalog();
+                    showToast('Counting numbers saved and updated on homepage!');
+                  }}
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] shrink-0"
+                >
+                  Save Counting Numbers
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ASSESSMENT RESULTS TAB */}
+        {tab === 'assessments' && (
+          <div className="space-y-6">
+            <div className="sunrise-card rounded-[28px] p-6 sm:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-editorial text-2xl text-[#392448]">
+                    Assessment Results ({assessmentResults.length})
+                  </h2>
+                  <p className="text-xs text-[#6B5A7A] mt-1">
+                    Submitted Ayurvedic and wellness self-assessment reports with date, time, user name, and PDF download.
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-72">
+                  <Search className="w-4 h-4 text-[#8C7A9B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={assessmentSearch}
+                    onChange={(e) => setAssessmentSearch(e.target.value)}
+                    placeholder="Search user or assessment..."
+                    className="w-full min-h-[40px] pl-9 pr-4 py-2 rounded-xl ivory-input text-xs"
+                  />
+                </div>
+              </div>
+
+              {assessmentResults.length === 0 ? (
+                <div className="rounded-2xl border border-[#E8DFD0] bg-[#FFFCF5]/60 p-10 text-center text-sm text-[#6B5A7A]">
+                  No assessment results recorded yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {assessmentResults
+                    .filter((r) => {
+                      const q = assessmentSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        r.userName.toLowerCase().includes(q) ||
+                        (r.userEmail || '').toLowerCase().includes(q) ||
+                        r.participant.name.toLowerCase().includes(q) ||
+                        r.assessmentTitle.toLowerCase().includes(q) ||
+                        r.summaryText.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((r) => (
+                      <div
+                        key={r.id}
+                        className="rounded-2xl border border-[#E8DFD0] bg-[#FFFCF5]/80 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-nav uppercase tracking-[0.12em] text-[#7A658B]">
+                            <span className="font-semibold text-[#392448]">
+                              {new Date(r.createdAt).toLocaleString('en-IN', {
+                                dateStyle: 'medium',
+                                timeStyle: 'short',
+                              })}
+                            </span>
+                            <span>•</span>
+                            <span className="font-semibold text-[#50345F]">
+                              User: {r.userName}
+                              {r.userEmail ? ` (${r.userEmail})` : ''}
+                            </span>
+                            {r.participant.name && r.participant.name !== r.userName && (
+                              <>
+                                <span>•</span>
+                                <span>Participant: {r.participant.name}</span>
+                              </>
+                            )}
+                          </div>
+                          <h3 className="font-editorial text-xl text-[#392448]">{r.assessmentTitle}</h3>
+                          <p className="text-xs text-[#50345F] leading-relaxed">{r.summaryText}</p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => downloadAssessmentPdf(r)}
+                            className="min-h-[40px] px-4 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em] inline-flex items-center gap-1.5"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Result PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch(`/api/admin/assessment-results/${encodeURIComponent(r.id)}`, {
+                                method: 'DELETE',
+                                credentials: 'same-origin',
+                                headers: buildApiHeaders(adminToken),
+                              });
+                              if (res.ok) {
+                                setAssessmentResults((prev) => prev.filter((item) => item.id !== r.id));
+                                showToast('Assessment result removed.');
+                              }
+                            }}
+                            className="min-h-[40px] px-3 py-2 rounded-xl border border-red-300 text-red-600 hover:bg-red-50 text-xs inline-flex items-center gap-1"
+                            title="Delete assessment result"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* JOURNAL TAB */}
+        {tab === 'journal' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (editingArticle) {
+                  const resp = await fetch(`/api/admin/articles/${editingArticle.id}`, {
+                    method: 'PUT',
+                    credentials: 'same-origin',
+                    headers: buildApiHeaders(adminToken, {
+                      'Content-Type': 'application/json',
+                    }),
+                    body: JSON.stringify({
+                      title: artTitle,
+                      category: artCat,
+                      excerpt: artExcerpt,
+                      body: artBody,
+                      imageUrl: artImageUrl.trim() || undefined,
+                    }),
+                  });
+                  if (resp.ok) {
+                    const d = await resp.json().catch(() => ({}));
+                    const updatedArt = d.article || {
+                      ...editingArticle,
+                      title: artTitle,
+                      category: artCat,
+                      excerpt: artExcerpt,
+                      content: artBody.split(/\n\n+/).filter(Boolean),
+                      imageUrl: artImageUrl.trim() || undefined,
+                    };
+                    if (isVerifiedAdminSignedIn()) {
+                      await saveArticleToFirestore(updatedArt);
+                    }
+                    setEditingArticle(null);
+                    setArtTitle('');
+                    setArtExcerpt('');
+                    setArtBody('');
+                    setArtImageUrl('');
+                    await loadDashboard();
+                    await refreshCatalog();
+                    showToast('Journal article updated.');
+                  } else {
+                    showToast('Failed to update article.');
+                  }
+                } else {
+                  const resp = await fetch('/api/admin/articles', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: buildApiHeaders(adminToken, {
+                      'Content-Type': 'application/json',
+                    }),
+                    body: JSON.stringify({
+                      title: artTitle,
+                      category: artCat,
+                      excerpt: artExcerpt,
+                      body: artBody,
+                      imageUrl: artImageUrl.trim() || undefined,
+                    }),
+                  });
+                  if (resp.ok) {
+                    const d = await resp.json().catch(() => ({}));
+                    const createdArt = d.article || d.articles?.[0];
+                    if (isVerifiedAdminSignedIn() && createdArt) {
+                      await saveArticleToFirestore(createdArt);
+                    }
+                    setArtTitle('');
+                    setArtExcerpt('');
+                    setArtBody('');
+                    setArtImageUrl('');
+                    await loadDashboard();
+                    await refreshCatalog();
+                    showToast('Journal article published.');
+                  } else {
+                    showToast('Failed to publish article.');
+                  }
+                }
+              }}
+              className={`lg:col-span-5 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4 ${
+                editingArticle ? 'border-2 border-[#f2521b]/50 ring-2 ring-[#f2521b]/20' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between pb-2 border-b border-white/20 dark:border-white/10">
+                <div>
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                    {editingArticle ? 'Edit Essay & Photo' : 'Publish Journal Article'}
+                  </h2>
+                  <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                    {editingArticle
+                      ? `Editing: ${editingArticle.title.slice(0, 32)}...`
+                      : 'Articles appear in the Botanical Journal with optional hero image.'}
+                  </p>
+                </div>
+                {editingArticle && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingArticle(null);
+                      setArtTitle('');
+                      setArtCat('Ayurvedic Education');
+                      setArtExcerpt('');
+                      setArtBody('');
+                      setArtImageUrl('');
+                    }}
+                    className="min-h-[36px] px-3 py-1 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                  Article Title *
+                </span>
+                <input
+                  required
+                  placeholder="e.g. Understanding Prakriti and Vikriti"
+                  value={artTitle}
+                  onChange={(e) => setArtTitle(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                  Category
+                </span>
+                <input
+                  placeholder="e.g. Ayurvedic Education"
+                  value={artCat}
+                  onChange={(e) => setArtCat(e.target.value)}
+                  className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                />
+              </label>
+
+              {/* OPTIONAL ESSAY HERO IMAGE */}
+              <div className="sunrise-glass-soft rounded-2xl p-4 space-y-3 border border-white/20 dark:border-white/10">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5 text-[#f2521b]" />
+                    Essay Hero Image (Optional)
+                  </span>
+                  {artImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setArtImageUrl('')}
+                      className="text-[11px] text-red-600 dark:text-rose-400 hover:underline inline-flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#8a7768] dark:text-[#a89284] leading-relaxed">
+                  When added, this image displays <strong>first at the very top</strong> when readers open the essay.
+                </p>
+
+                {artImageUrl ? (
+                  <div className="relative aspect-[16/9] rounded-xl overflow-hidden border border-white/20 bg-black/20 shadow-inner group">
+                    <img
+                      src={artImageUrl}
+                      alt="Essay Hero Preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[10px] text-white/90 truncate">
+                      Image attached · Opens first before text
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-white/30 dark:border-white/15 rounded-xl cursor-pointer hover:border-[#f2521b]/50 transition-colors bg-white/5">
+                      <Upload className="w-5 h-5 text-[#f2521b] mb-1" />
+                      <span className="text-xs text-[#5c5049] dark:text-[#d6c2b6] font-medium text-center">
+                        {artUploading ? 'Compressing & uploading...' : 'Upload Image File (WebP, PNG, JPG)'}
+                      </span>
+                      <span className="text-[10px] text-[#8a7768] dark:text-[#a89284] mt-0.5">
+                        Recommended aspect ratio 16:9 or 21:9
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={artUploading}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setArtUploading(true);
+                          try {
+                            await handleImageUpload(file, (url) => {
+                              setArtImageUrl(url);
+                            });
+                          } finally {
+                            setArtUploading(false);
+                            e.target.value = '';
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    <div className="text-center text-[10px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284]">
+                      — or paste image URL —
+                    </div>
+
+                    <input
+                      placeholder="https://... or /assets/..."
+                      value={artImageUrl}
+                      onChange={(e) => setArtImageUrl(e.target.value)}
+                      className="w-full min-h-[38px] px-3 text-xs rounded-xl sunrise-input"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                  Short Excerpt *
+                </span>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Summary shown on article cards and search results..."
+                  value={artExcerpt}
+                  onChange={(e) => setArtExcerpt(e.target.value)}
+                  className="w-full p-3 rounded-xl sunrise-input"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">
+                  Full Article Content * (paragraphs separated by blank lines)
+                </span>
+                <textarea
+                  required
+                  rows={5}
+                  placeholder="In classical Ayurveda, health is rooted in natural balance...
+
+Second paragraph follows here..."
+                  value={artBody}
+                  onChange={(e) => setArtBody(e.target.value)}
+                  className="w-full p-3 rounded-xl sunrise-input"
+                />
+              </label>
+
+              <div className="flex items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={artUploading}
+                  className="flex-1 min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em] disabled:opacity-50 font-medium"
+                >
+                  {editingArticle ? 'Update Article & Photo' : 'Publish Article'}
+                </button>
+                {editingArticle && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingArticle(null);
+                      setArtTitle('');
+                      setArtCat('Ayurvedic Education');
+                      setArtExcerpt('');
+                      setArtBody('');
+                      setArtImageUrl('');
+                    }}
+                    className="min-h-[44px] px-4 py-2.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-[0.1em]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between pb-1">
+                <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                  Published Articles ({articles.length})
+                </h3>
+                <span className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                  Click Edit to add or change photos
+                </span>
+              </div>
+
+              {articles.map((a) => (
+                <div
+                  key={a.id}
+                  className={`sunrise-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all ${
+                    editingArticle?.id === a.id
+                      ? 'border-2 border-[#f2521b] ring-2 ring-[#f2521b]/20 bg-[#f2521b]/5'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    {a.imageUrl ? (
+                      <div className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl overflow-hidden border border-white/20 bg-black/20 shrink-0">
+                        <img
+                          src={a.imageUrl}
+                          alt={a.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-20 h-14 sm:w-24 sm:h-16 rounded-xl border border-dashed border-white/20 bg-white/5 shrink-0 flex flex-col items-center justify-center text-[#8a7768] dark:text-[#a89284]">
+                        <ImageIcon className="w-4 h-4 opacity-40 mb-0.5" />
+                        <span className="text-[9px] uppercase tracking-wider opacity-60">No photo</span>
+                      </div>
+                    )}
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                        {a.category} · {a.publishedDate} {a.imageUrl ? '· 📷 Photo attached' : ''}
+                      </p>
+                      <p className="font-display-admin text-base sm:text-lg text-[#1c1512] dark:text-[#faf3ed] font-medium leading-snug line-clamp-2">
+                        {a.title}
+                      </p>
+                      <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] line-clamp-1 opacity-80">
+                        {a.excerpt}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingArticle(a);
+                        setArtTitle(a.title);
+                        setArtCat(a.category);
+                        setArtExcerpt(a.excerpt);
+                        setArtBody(Array.isArray(a.content) ? a.content.join('\n\n') : a.excerpt);
+                        setArtImageUrl(a.imageUrl || '');
+                        window.scrollTo({ top: 400, behavior: 'smooth' });
+                      }}
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-[#f2521b]" />
+                      Edit / Photo
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!confirm(`Delete article "${a.title}"?`)) return;
+                        const resp = await fetch(`/api/admin/articles/${a.id}`, {
+                          method: 'DELETE',
+                          credentials: 'same-origin',
+                          headers: buildApiHeaders(adminToken),
+                        });
+                        if (resp.ok) {
+                          if (isVerifiedAdminSignedIn()) {
+                            await deleteArticleFromFirestore(a.id);
+                          }
+                          if (editingArticle?.id === a.id) {
+                            setEditingArticle(null);
+                            setArtTitle('');
+                            setArtExcerpt('');
+                            setArtBody('');
+                            setArtImageUrl('');
+                          }
+                          await loadDashboard();
+                          await refreshCatalog();
+                          showToast('Article deleted.');
+                        }
+                      }}
+                      className="min-h-[36px] px-3 py-1.5 rounded-xl text-xs text-red-700 dark:text-rose-400 hover:bg-red-500/10 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TEAM & ACCESS CONTROL TAB (ADMIN-ONLY) */}
+        {tab === 'team' && isAdmin && (
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Primary Admin ID & Password */}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAdminCredFeedback(null);
+                  const resp = await fetch('/api/admin/credentials', {
+                    method: 'PUT',
+                    credentials: 'same-origin',
+                    headers: buildApiHeaders(adminToken, {
+                      'Content-Type': 'application/json',
+                    }),
+                    body: JSON.stringify({
+                      adminId: adminIdInput,
+                      currentPassword: adminCurrentPass,
+                      newPassword: adminNewPass || undefined,
+                    }),
+                  });
+                  const d = await resp.json();
+                  if (resp.ok) {
+                    if (d.staffSession) {
+                      setStaffSession(adminToken, d.staffSession);
+                    }
+                    if (isVerifiedAdminSignedIn()) {
+                      const snapRes = await fetch('/api/admin/sync-snapshot', {
+                        credentials: 'same-origin',
+                        headers: buildApiHeaders(adminToken),
+                      });
+                      const snapJson = await snapRes.json().catch(() => ({}));
+                      if (snapJson.adminCredentials) {
+                        await saveAdminCredentialsToFirestore(snapJson.adminCredentials).catch(() => {});
+                      }
+                    }
+                    setCurrentAdminId(d.adminId);
+                    setAdminCurrentPass('');
+                    setAdminNewPass('');
+                    setAdminCredFeedback({
+                      ok: true,
+                      message: `Admin Login ID updated to "${d.adminId}". You can now sign in with it via normal user login (/account) or /admin.`,
+                    });
+                    showToast('Admin credentials updated.');
+                  } else {
+                    setAdminCredFeedback({
+                      ok: false,
+                      message: d.error || 'Could not update administrator credentials.',
+                    });
+                  }
+                }}
+                className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4"
+              >
+                <div className="space-y-1">
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-[#f2521b]" />
+                    Primary Admin Login ID &amp; Password
+                  </h2>
+                  <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                    Current Admin ID:{' '}
+                    <strong className="text-[#1c1512] dark:text-[#faf3ed]">
+                      {currentAdminId || 'Default ("admin" or "atmiyaayurveda@gmail.com")'}
+                    </strong>
+                    . Use this ID and your password to sign in directly from the normal Sign In page (
+                    <code>/account</code>) or <code>/admin</code>.
+                  </p>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                    Admin Login ID (Email or Username) *
+                  </span>
+                  <input
+                    required
+                    minLength={3}
+                    value={adminIdInput}
+                    onChange={(e) => setAdminIdInput(e.target.value)}
+                    placeholder="e.g. atmiyaayurveda@gmail.com or admin"
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                    Current Admin Password *
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    value={adminCurrentPass}
+                    onChange={(e) => setAdminCurrentPass(e.target.value)}
+                    placeholder="Enter current password to confirm"
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                    New Password (Optional, min 8 chars)
+                  </span>
+                  <input
+                    type="password"
+                    minLength={8}
+                    disabled={envPasscodeActive}
+                    value={adminNewPass}
+                    onChange={(e) => setAdminNewPass(e.target.value)}
+                    placeholder={
+                      envPasscodeActive
+                        ? 'Controlled by ADMIN_PASSCODE server secret'
+                        : 'Leave blank to keep current password'
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input disabled:opacity-50"
+                  />
+                </label>
+
+                {adminCredFeedback && (
+                  <p
+                    className={`text-xs font-medium ${
+                      adminCredFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {adminCredFeedback.message}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                >
+                  Save Admin Credentials
+                </button>
+              </form>
+
+              {/* Create Manager Account */}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setMgrFeedback(null);
+                  const resp = await fetch('/api/admin/managers', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: buildApiHeaders(adminToken, {
+                      'Content-Type': 'application/json',
+                    }),
+                    body: JSON.stringify({
+                      name: mgrName,
+                      username: mgrUsername,
+                      password: mgrPassword,
+                      permissions: mgrPermissions,
+                      active: true,
+                    }),
+                  });
+                  const d = await resp.json();
+                  if (resp.ok) {
+                    if (isVerifiedAdminSignedIn() && d.manager?.id) {
+                      const snapRes = await fetch('/api/admin/sync-snapshot', {
+                        credentials: 'same-origin',
+                        headers: buildApiHeaders(adminToken),
+                      });
+                      const snapJson = await snapRes.json().catch(() => ({}));
+                      const fullMgr = Array.isArray(snapJson.staffUsers)
+                        ? snapJson.staffUsers.find((s: { id: string }) => s.id === d.manager.id)
+                        : null;
+                      await saveStaffUserToFirestore(fullMgr || d.manager);
+                    }
+                    setMgrName('');
+                    setMgrUsername('');
+                    setMgrPassword('');
+                    await loadDashboard();
+                    setMgrFeedback({
+                      ok: true,
+                      message: `Manager "${d.manager.username}" created. They can sign in via /account or /admin.`,
+                    });
+                    showToast('Manager account created.');
+                  } else {
+                    setMgrFeedback({
+                      ok: false,
+                      message: d.error || 'Could not create manager account.',
+                    });
+                  }
+                }}
+                className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4"
+              >
+                <div className="space-y-1">
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                    <UserPlus className="w-5 h-5 text-[#f2521b]" />
+                    Create Manager ID &amp; Password
+                  </h2>
+                  <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                    Grant selected inventory or operational access to your clinic manager. Managers
+                    cannot view or modify Admin credentials, shipping/tax settings, or coupons.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                      Manager Name *
+                    </span>
+                    <input
+                      required
+                      value={mgrName}
+                      onChange={(e) => setMgrName(e.target.value)}
+                      placeholder="e.g. Store Manager"
+                      className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                      Manager Login ID *
+                    </span>
+                    <input
+                      required
+                      minLength={3}
+                      value={mgrUsername}
+                      onChange={(e) => setMgrUsername(e.target.value)}
+                      placeholder="e.g. manager1 or store@..."
+                      className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                    />
+                  </label>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                    Manager Password (min 8 chars) *
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={mgrPassword}
+                    onChange={(e) => setMgrPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                  />
+                </label>
+
+                <div className="space-y-2">
+                  <p className="text-xs uppercase tracking-[0.08em] text-[#8a7768] dark:text-[#a89284]">
+                    Allowed Panel Access
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sunrise-glass-soft rounded-2xl p-3.5 text-[#5c5049] dark:text-[#d6c2b6]">
+                    {PERMISSION_OPTIONS.map((opt) => (
+                      <label key={opt.key} className="inline-flex items-center gap-2.5 text-xs cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={mgrPermissions.includes(opt.key)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setMgrPermissions((prev) => Array.from(new Set([...prev, opt.key])));
+                            } else {
+                              setMgrPermissions((prev) => prev.filter((p) => p !== opt.key));
+                            }
+                          }}
+                          className="accent-[#f2521b]"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {mgrFeedback && (
+                  <p
+                    className={`text-xs font-medium ${
+                      mgrFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {mgrFeedback.message}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                >
+                  Create Manager Account
+                </button>
+              </form>
+            </div>
+
+            {/* Existing Managers List */}
+            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
+              <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#f2521b]" />
+                Manager Accounts ({managers.length})
+              </h2>
+
+              {managers.length === 0 ? (
+                <p className="text-sm text-[#8a7768] dark:text-[#a89284]">
+                  No manager accounts created yet. Create one using the form above.
+                </p>
+              ) : (
+                <div className="space-y-5">
+                  {managers.map((m) => {
+                    const draft = mgrEditDrafts[m.id] || {
+                      active: m.active,
+                      permissions: m.permissions,
+                      newPassword: '',
+                    };
+                    return (
+                      <div
+                        key={m.id}
+                        className="sunrise-glass-soft rounded-2xl p-5 space-y-4"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                              {m.name}{' '}
+                              <span className="text-xs font-normal text-[#8a7768] dark:text-[#a89284]">
+                                (Login ID: <strong>{m.username}</strong>)
+                              </span>
+                            </p>
+                            <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                              Status: {draft.active ? 'Active' : 'Suspended'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <label className="inline-flex items-center gap-2 text-xs text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={draft.active}
+                                onChange={(e) =>
+                                  setMgrEditDrafts((prev) => ({
+                                    ...prev,
+                                    [m.id]: { ...draft, active: e.target.checked },
+                                  }))
+                                }
+                                className="accent-[#f2521b]"
+                              />
+                              Active Account
+                            </label>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const resp = await fetch(`/api/admin/managers/${m.id}`, {
+                                  method: 'DELETE',
+                                  credentials: 'same-origin',
+                                  headers: buildApiHeaders(adminToken),
+                                });
+                                if (resp.ok && isVerifiedAdminSignedIn()) {
+                                  await deleteStaffUserFromFirestore(m.id);
+                                }
+                                await loadDashboard();
+                                showToast(`Removed manager ${m.username}.`);
+                              }}
+                              className="text-xs text-red-700 dark:text-rose-400 underline"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[#5c5049] dark:text-[#d6c2b6]">
+                          {PERMISSION_OPTIONS.map((opt) => (
+                            <label key={opt.key} className="inline-flex items-center gap-2 text-xs cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={draft.permissions.includes(opt.key)}
+                                onChange={(e) => {
+                                  const nextPerms = e.target.checked
+                                    ? Array.from(new Set([...draft.permissions, opt.key]))
+                                    : draft.permissions.filter((p) => p !== opt.key);
+                                  setMgrEditDrafts((prev) => ({
+                                    ...prev,
+                                    [m.id]: { ...draft, permissions: nextPerms },
+                                  }));
+                                }}
+                                className="accent-[#f2521b]"
+                              />
+                              <span>{opt.label}</span>
+                            </label>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-white/30 dark:border-white/10">
+                          <input
+                            type="password"
+                            minLength={8}
+                            value={draft.newPassword}
+                            onChange={(e) =>
+                              setMgrEditDrafts((prev) => ({
+                                ...prev,
+                                [m.id]: { ...draft, newPassword: e.target.value },
+                              }))
+                            }
+                            placeholder="Optional: New password (min 8 chars)"
+                            className="flex-1 min-h-[40px] px-3 rounded-xl sunrise-input text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const resp = await fetch(`/api/admin/managers/${m.id}`, {
+                                method: 'PUT',
+                                credentials: 'same-origin',
+                                headers: buildApiHeaders(adminToken, {
+                                  'Content-Type': 'application/json',
+                                }),
+                                body: JSON.stringify({
+                                  active: draft.active,
+                                  permissions: draft.permissions,
+                                  newPassword: draft.newPassword || undefined,
+                                }),
+                              });
+                              const d = await resp.json();
+                              if (resp.ok) {
+                                if (isVerifiedAdminSignedIn() && d.manager?.id) {
+                                  const snapRes = await fetch('/api/admin/sync-snapshot', {
+                                    credentials: 'same-origin',
+                                    headers: buildApiHeaders(adminToken),
+                                  });
+                                  const snapJson = await snapRes.json().catch(() => ({}));
+                                  const fullMgr = Array.isArray(snapJson.staffUsers)
+                                    ? snapJson.staffUsers.find((s: { id: string }) => s.id === d.manager.id)
+                                    : null;
+                                  await saveStaffUserToFirestore(fullMgr || d.manager);
+                                }
+                                await loadDashboard();
+                                showToast(`Updated access for ${m.username}.`);
+                              } else {
+                                showToast(d.error || 'Could not update manager.');
+                              }
+                            }}
+                            className="min-h-[40px] px-5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em]"
+                          >
+                            Save Manager Access
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Project & Chat Backup Export */}
+            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4">
+              <div className="space-y-1">
+                <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                  <Download className="w-5 h-5 text-[#f2521b]" />
+                  Project Backup &amp; Chat History Export
+                </h2>
+                <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
+                  Download a complete ZIP archive of all website source code and assets, or export your user prompt history as a plain-text (.txt) file to continue working on another account.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadBackup('/api/admin/export-project.zip', 'atmiya-ayurveda-project.zip')
+                  }
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-coral text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Download All Project Files (.zip)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleDownloadBackup('/api/admin/export-chat.txt', 'atmiya-ayurveda-user-chat.txt')
+                  }
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-soft text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  Download User Chat History (.txt)
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        </div>
+      </div>
+    </div>
+  );
+};

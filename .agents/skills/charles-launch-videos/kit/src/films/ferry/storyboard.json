@@ -1,0 +1,134 @@
+{
+  "film": "Ferry",
+  "bpm": 120,
+  "fps": 60,
+  "size": [
+    1920,
+    1080
+  ],
+  "bars": 8,
+  "ring": 1.0,
+  "song": {
+    "file": "click-120.wav",
+    "start": 0
+  },
+  "accent": "#FFB224",
+  "ground": "graphite",
+  "shots": [
+    {
+      "at": "1.1",
+      "kind": "claim",
+      "lines": [
+        "Ferry.",
+        "Copy on your iPhone.",
+        "Paste on your _Mac._"
+      ],
+      "why": "the name on the drop, then what it does at the claim size, a line a beat apart",
+      "ground": "graphite"
+    },
+    {
+      "at": "2.3",
+      "kind": "proof",
+      "shows": "Copy on the phone; the camera travels to the Mac; the text pastes on the beat with \u2318V",
+      "ground": "graphite"
+    },
+    {
+      "at": "4.1",
+      "kind": "claim",
+      "eyebrow": "Privacy",
+      "lines": [
+        "Phone to Mac, directly."
+      ],
+      "sub": [
+        "Nothing in between.",
+        "Only =your= =devices= see it."
+      ],
+      "subAt": [
+        "4.3",
+        "4.4"
+      ],
+      "why": "how it works, then why that matters: only your devices see what you copy",
+      "ground": "graphite"
+    },
+    {
+      "at": "5.3",
+      "kind": "diagram",
+      "shows": "iPhone to Mac over the local network, the lock in the middle, packets crossing",
+      "ground": "graphite"
+    },
+    {
+      "at": "6.3",
+      "kind": "captioned",
+      "lines": [
+        "Anything you _copy._"
+      ],
+      "shows": "text, photos, links and files land on eighth notes",
+      "ground": "graphite"
+    },
+    {
+      "at": "7.1",
+      "kind": "tagline",
+      "lines": [
+        "Your clipboard,",
+        "on every device."
+      ],
+      "shows": "the one full-bleed accent frame: ink on amber",
+      "ground": "accent"
+    },
+    {
+      "at": "8.1",
+      "kind": "end",
+      "lines": [
+        "Ferry"
+      ],
+      "shows": "the mark lands, the name types, the line and the address",
+      "ground": "graphite"
+    }
+  ],
+  "hits": [
+    {
+      "at": "1.3",
+      "what": "\"Copy on your iPhone.\" lands"
+    },
+    {
+      "at": "2.1",
+      "what": "\"Paste on your Mac.\" lands, \"Mac\" lights on the next beat"
+    },
+    {
+      "at": "2.4",
+      "what": "Copy tapped"
+    },
+    {
+      "at": "3.2",
+      "what": "\u2318V pastes; the camera has landed on the Mac"
+    },
+    {
+      "at": "4.3",
+      "what": "the fact lands"
+    },
+    {
+      "at": "4.4",
+      "what": "the reason lands"
+    },
+    {
+      "at": "5.1",
+      "what": "the underline draws under \"your devices\" on the phrase downbeat"
+    },
+    {
+      "at": "5.4",
+      "what": "lock pops on the line"
+    },
+    {
+      "at": "7.2",
+      "what": "the tagline's second line, one word per eighth to 7.3"
+    },
+    {
+      "at": "8.3",
+      "what": "the line under the name"
+    },
+    {
+      "at": "9.1",
+      "what": "the address lands with the crash; the ring-out"
+    }
+  ]
+}

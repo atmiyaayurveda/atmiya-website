@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- Wendel, a lookout tower on a ridge (an example built with this skill's kit): the clean page, then the weather (a
+     grainy sky and clouds), the tower coming off the page (3D parallax), then the sun breaking through (god rays), the
+     biggest change, last. From the skill's folder: bash scripts/install-canvas-ui.sh examples/wendel/vendor/canvas-ui
+     clouds-vanilla (the clouds), then node scripts/serve.mjs . and open /examples/wendel/. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wendel · Lookout tower</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../kit/hero.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=block">
+<style>
+  :root { --ink: #15191d; --paper: #f4f1ea; }
+  body { margin: 0; background: #0d1114; }
+  .hero { color: var(--ink); font-family: 'Archivo', sans-serif; font-stretch: 100%;
+    background: linear-gradient(180deg, #a7b6c1 0%, #c6d0d6 52%, #e2e5e5 100%); }
+  #grain { opacity: 0.12; }
+  #clouds { inset: -40px -90px 0 -90px; will-change: transform;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 70px, #000 170px, #000 52%, transparent 78%);
+    mask-image: linear-gradient(180deg, transparent 0, transparent 70px, #000 170px, #000 52%, transparent 78%); }
+  #clouds canvas { width: 100%; height: 100%; }
+  /* the layers that drift with the parallax run past the hero on every side, so their edges never show */
+  #paint, #rays { inset: -6%; will-change: transform; }
+  /* the shafts fall from a sun above the frame: full across the sky, gone by two thirds down, and held back from the
+     headline (the second gradient is a soft hole around it) */
+  #rays { mix-blend-mode: screen;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 30%, transparent 68%), radial-gradient(34% 30% at 18% 62%, transparent 0, transparent 40%, #000 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 30%, transparent 68%), radial-gradient(34% 30% at 18% 62%, transparent 0, transparent 40%, #000 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .nav { position: absolute; left: 4vw; right: 4vw; top: 30px; display: flex; gap: 34px; align-items: baseline;
+    font-size: 17px; font-weight: 500; letter-spacing: 0.01em; transition: color .6s; }
+  .nav .mark { margin-right: auto; font-size: 25px; font-weight: 800; font-stretch: 75%; letter-spacing: 0.02em; text-transform: uppercase; }
+  h1 { position: absolute; left: 4vw; bottom: 25svh; margin: 0; font-size: clamp(58px, 9.4vw, 150px); line-height: 0.86;
+    font-weight: 800; font-stretch: 68%; letter-spacing: -0.012em; text-transform: uppercase; }
+  .facts { position: absolute; left: 4vw; bottom: calc(25svh - 74px); display: flex; gap: 28px; font-size: 18px; font-weight: 500; }
+  .btn { position: absolute; left: 4vw; bottom: 7svh; height: 52px; padding: 0 24px; display: inline-flex; align-items: center; gap: 12px;
+    background: var(--ink); color: var(--paper); font-size: 18px; font-weight: 600; letter-spacing: 0.01em; }
+  .btn svg { width: 22px; height: 12px; }
+  @media (max-width: 700px) {
+    .nav { gap: 18px; font-size: 14px; top: 22px; } .nav span:not(.mark):nth-child(n+4) { display: none; }
+    h1 { bottom: auto; top: 84px; font-size: 64px; }
+    .facts { bottom: auto; top: 228px; flex-direction: column; gap: 2px; font-size: 16px; }
+    .btn { bottom: 28px; }
+    /* on a phone the headline sits at the top, right under the sun: the shafts open a soft hole around it */
+    #rays { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 40%, transparent 74%), radial-gradient(46% 11% at 32% 17%, rgb(0 0 0 / .35) 0, rgb(0 0 0 / .35) 30%, #000 100%);
+      mask-image: linear-gradient(180deg, #000 0, #000 40%, transparent 74%), radial-gradient(46% 11% at 32% 17%, rgb(0 0 0 / .35) 0, rgb(0 0 0 / .35) 30%, #000 100%); }
+  }
+</style>
+
+<section class="hero" id="hero">
+  <div class="fx" id="paint"></div>
+  <div class="fx" id="clouds"><canvas id="clouds-canvas"></canvas></div>
+  <div class="fx" id="rays"></div>
+  <div class="fx" id="subject"></div>
+  <div class="layer ui">
+    <nav class="nav"><span class="mark">Wendel</span><span>Visit</span><span>The climb</span><span>Tickets</span><span>Café</span></nav>
+    <h1>Above the<br>weather.</h1>
+    <div class="facts"><span>312 steps · 64 m</span><span>Open daily from 8</span></div>
+    <a class="btn">Book a climb <svg viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M0 6h20M15 1l5 5-5 5"/></svg></a>
+  </div>
+  <div class="fx" id="grain"></div>
+</section>
+
+<script type="module">
+import { createHero, ready, follower, loop, lerp, part, ease, bloom, reducedMotion } from '../../kit/hero.js';
+import { depthLayer } from '../../kit/depth.js';
+import { paper } from '../../kit/paper.js';
+import { grain } from '../../kit/grain.js';
+
+const $ = (id) => document.getElementById(id);
+const hero = $('hero');
+const q = new URLSearchParams(location.search);
+const over = (k, d) => ({ ...d, ...JSON.parse(q.get(k) || '{}') });
+grain($('grain'), { amount: 1, size: 320, scale: 1.5 });
+
+// the tower: a cut-out placed at the right of a layer that covers the hero, so it has room to move and grow
+const rect = (W, H) => {
+  const phone = W < 700, h = phone ? H * 0.7 : H * 1.06, w = h * 0.8;
+  return [(phone ? W - w * 0.8 : W * 0.97 - w) / W, (phone ? H * 0.37 : H * 0.17) / H, w / W, h / H];
+};
+const tower = await depthLayer($('subject'), { src: 'img/tower.webp', depth: 'img/tower-depth.png', edge: 'clear', rect });
+
+// 1. the weather: a grainy sky in the late sun's colours, and thin high cloud
+const SKY = over('sky', { colors: ['#f3dcb4', '#c9c7bd', '#7f9db6', '#3e6488'], colorBack: '#3e6488', shape: 'corners', softness: 1,
+  intensity: 0.25, noise: 0.25, scale: 1.25, rotation: 200, offsetX: 0.1, offsetY: 0.05 });
+await paper($('paint'), 'grain-gradient', { fit: 'cover', speed: 0, ...SKY });
+const CL = over('cl', { layer: 'foreground', scale: 1.5, speed: 0.25, direction: 200, cover: 0.3, density: 1.3, softness: 1, billow: 0.12,
+  shading: 0.3, color: [0.93, 0.92, 0.9], lightColor: [1, 0.97, 0.92], shadeColor: [0.62, 0.68, 0.76], opacity: 0.75, shadow: 0, wind: 0 });
+// Canvas UI's Clouds isn't shipped with the skill (its licence forbids passing it on): install it into this folder with
+//   bash ../../scripts/install-canvas-ui.sh vendor/canvas-ui clouds-vanilla
+// Without it the page still runs, with a grainy sky and no clouds.
+let clouds = null;
+try {
+  const { createClouds } = await import('./vendor/canvas-ui/clouds.js');
+  clouds = createClouds({ output: $('clouds-canvas') }, { ...CL, opacity: 0, cover: 0.2, ...(reducedMotion ? { speed: 0 } : {}) });
+} catch { console.warn('No Canvas UI Clouds: bash ../../scripts/install-canvas-ui.sh vendor/canvas-ui clouds-vanilla'); }
+
+// 2. the sun breaks through above the frame, its shafts falling across the sky behind the tower
+const RAYS = over('rays', { fit: 'cover', scale: 1, offsetX: -0.05, offsetY: -0.62, colorBack: '#00000000', colorBloom: '#ffd9a0',
+  colors: ['#ffe6b8cc', '#ffd59a99', '#fff4e080'], density: 0.35, spotty: 0.25, midSize: 0.2, midIntensity: 0.8, intensity: 1,
+  bloom: 0.6, speed: 0.4 });
+const rays = await paper($('rays'), 'god-rays', { ...RAYS, intensity: 0 }, { preset: 'Linear' });
+
+// 3. 3D parallax: the tower comes forward about its base and turns with the pointer; the sky drifts the other way
+const PAR = over('par', { shift: 0.06, zoom: 0.16, anchor: [0.72, 1.0], drift: 0.03 });
+let amount = 0;
+const ptr = follower(hero, { pose: [0.6, -0.3] });
+loop((now) => {
+  ptr.tick(now);
+  const w = hero.clientWidth, ax = -ptr.x * amount, ay = -ptr.y * amount;
+  tower.set({ shift: [ax * PAR.shift * w, ay * PAR.shift * w * 0.4], zoom: PAR.zoom * amount, anchor: PAR.anchor });
+  const drift = `translate(${-ax * PAR.drift * w}px, ${-ay * PAR.drift * w * 0.3}px)`;
+  for (const id of ['paint', 'clouds', 'rays']) $(id).style.transform = drift;
+});
+
+const nav = document.querySelector('.nav');
+const effects = [
+  { name: 'Grainy gradient + clouds', dur: 1.0, ease: ease.soft, apply(p) {
+    bloom($('paint'), 0.02, 0.45, p, 700);
+    $('clouds').style.opacity = part(p, 0.2, 0.7);
+    clouds && clouds.setOptions({ opacity: lerp(0, CL.opacity, p), cover: lerp(0.2, CL.cover, p) });
+  } },
+  { name: '3D parallax', dur: 0.8, ease: ease.swift, apply(p) { amount = p; } },
+  { name: 'God rays', dur: 1.2, ease: ease.soft, apply(p) {
+    $('rays').style.opacity = part(p, 0, 0.3);
+    rays.set({ intensity: lerp(0, RAYS.intensity, p) });
+  } },
+];
+const ladder = createHero(effects);
+await ready();
+ladder.play();   // the visitor's view: the clean page, then each step once, in order
+</script>

@@ -1,0 +1,691 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVE HELPERS ====================
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Pure auth-token check with zero DB reads (safe for allow list)
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email in ['qaah720@gmail.com', 'atmiyaayurveda@gmail.com'];
+    }
+
+    // Full admin verification including /admins registry lookup (use only in get/create/update/delete, NEVER inside allow list)
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'name', 'category', 'packSize', 'shortDescription',
+          'fullDescription', 'inStock', 'stockCount', 'galleryUrls', 'ingredients',
+          'usageInstructions', 'storageInstructions', 'precautions',
+          'requiresConsultation', 'labTestedHeavyMetals', 'noPreservatives',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'name', 'category', 'packSize', 'shortDescription',
+          'fullDescription', 'price', 'inStock', 'stockCount', 'imageUrl',
+          'model3dUrl', 'galleryUrls', 'ingredients', 'usageInstructions',
+          'storageInstructions', 'precautions', 'requiresConsultation',
+          'labTestedHeavyMetals', 'noPreservatives', 'featuredHerbId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 180 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.category in [
+          'Digestive Wellness',
+          'Mind & Emotional Well-being',
+          "Women's Wellness",
+          'Respiratory Wellness',
+          'Skin & Hair Care',
+          'Daily Wellness',
+          'Herbal Oils'
+        ] &&
+        data.packSize is string && data.packSize.size() <= 100 &&
+        data.shortDescription is string && data.shortDescription.size() <= 500 &&
+        data.fullDescription is string && data.fullDescription.size() <= 3000 &&
+        (!('price' in data) || data.price == null || (data.price is number && data.price >= 0)) &&
+        data.inStock is bool &&
+        data.stockCount is int && data.stockCount >= 0 &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('model3dUrl' in data) || data.model3dUrl == null || (data.model3dUrl is string && data.model3dUrl.size() <= 500)) &&
+        data.galleryUrls is list && data.galleryUrls.size() <= 10 &&
+        (data.galleryUrls.size() == 0 || (data.galleryUrls[0] is string && data.galleryUrls[0].size() <= 500)) &&
+        data.ingredients is string && data.ingredients.size() <= 1200 &&
+        data.usageInstructions is string && data.usageInstructions.size() <= 1200 &&
+        data.storageInstructions is string && data.storageInstructions.size() <= 600 &&
+        data.precautions is string && data.precautions.size() <= 800 &&
+        data.requiresConsultation is bool &&
+        data.labTestedHeavyMetals is bool &&
+        data.noPreservatives is bool &&
+        (!('featuredHerbId' in data) || data.featuredHerbId == null || (data.featuredHerbId is string && data.featuredHerbId.size() <= 100)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProductImage(data) {
+      return data.keys().hasAll(['id', 'mimeType', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'mimeType', 'dataUrl', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.mimeType in ['image/webp', 'image/jpeg', 'image/jpg', 'image/png'] &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 30 &&
+        data.dataUrl.size() <= 450000 &&
+        data.dataUrl.matches('^data:image/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'slug', 'title', 'category', 'readTime', 'publishedDate',
+          'excerpt', 'content', 'author', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'title', 'category', 'readTime', 'publishedDate',
+          'excerpt', 'content', 'author', 'imageUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 200 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.category is string && data.category.size() <= 80 &&
+        data.readTime is string && data.readTime.size() <= 40 &&
+        data.publishedDate is string && data.publishedDate.size() <= 60 &&
+        data.excerpt is string && data.excerpt.size() <= 600 &&
+        (!('imageUrl' in data) || data.imageUrl == null || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        data.content is list && data.content.size() >= 1 && data.content.size() <= 50 &&
+        data.content[0] is string && data.content[0].size() <= 4000 &&
+        data.author is string && data.author.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'shippingCharge', 'freeShippingThreshold', 'taxRatePercent', 'codEnabled',
+          'clinicHours', 'clinicAddress', 'googleMapsUrl', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'shippingCharge', 'freeShippingThreshold', 'taxRatePercent', 'codEnabled',
+          'clinicHours', 'clinicAddress', 'googleMapsUrl', 'impactStats', 'featuredProductIds', 'doctorSchedules', 'doctorPhotos', 'updatedAt'
+        ]) &&
+        data.shippingCharge is number && data.shippingCharge >= 0 &&
+        data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 &&
+        data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 100 &&
+        data.codEnabled is bool &&
+        data.clinicHours is string && data.clinicHours.size() <= 300 &&
+        data.clinicAddress is string && data.clinicAddress.size() <= 500 &&
+        data.googleMapsUrl is string && data.googleMapsUrl.size() <= 500 &&
+        (!('impactStats' in data) || (
+          data.impactStats is list &&
+          data.impactStats.size() >= 1 &&
+          data.impactStats.size() <= 6 &&
+          data.impactStats[0] is map &&
+          data.impactStats[0].keys().hasAll(['id', 'value', 'label']) &&
+          data.impactStats[0].keys().hasOnly(['id', 'value', 'label']) &&
+          data.impactStats[0].id is string && data.impactStats[0].id.size() >= 1 && data.impactStats[0].id.size() <= 40 &&
+          data.impactStats[0].value is string && data.impactStats[0].value.size() >= 1 && data.impactStats[0].value.size() <= 24 &&
+          data.impactStats[0].label is string && data.impactStats[0].label.size() >= 1 && data.impactStats[0].label.size() <= 60
+        )) &&
+        (!('featuredProductIds' in data) || (
+          data.featuredProductIds is list &&
+          data.featuredProductIds.size() <= 3 &&
+          (data.featuredProductIds.size() == 0 || (
+            data.featuredProductIds[0] is string && data.featuredProductIds[0].size() <= 128
+          ))
+        )) &&
+        (!('doctorSchedules' in data) || (
+          data.doctorSchedules is list &&
+          data.doctorSchedules.size() <= 4 &&
+          (data.doctorSchedules.size() == 0 || data.doctorSchedules[0] is map)
+        )) &&
+        (!('doctorPhotos' in data) || (
+          data.doctorPhotos is map &&
+          data.doctorPhotos.keys().hasOnly(['doc-sahaj', 'doc-pranita']) &&
+          (!('doc-sahaj' in data.doctorPhotos) || data.doctorPhotos['doc-sahaj'] == null || (data.doctorPhotos['doc-sahaj'] is string && data.doctorPhotos['doc-sahaj'].size() <= 500)) &&
+          (!('doc-pranita' in data.doctorPhotos) || data.doctorPhotos['doc-pranita'] == null || (data.doctorPhotos['doc-pranita'] is string && data.doctorPhotos['doc-pranita'].size() <= 500))
+        )) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCoupon(data) {
+      return data.keys().hasAll(['code', 'type', 'value', 'minSubtotal', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'type', 'value', 'minSubtotal', 'active', 'createdAt', 'updatedAt']) &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+        data.type in ['percent', 'flat'] &&
+        data.value is number && data.value >= 1 &&
+        data.minSubtotal is number && data.minSubtotal >= 0 &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['id', 'name', 'role', 'authProvider', 'wishlist', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'role', 'authProvider', 'wishlist', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.role == 'customer' &&
+        data.authProvider in ['google', 'password', 'admin_created'] &&
+        data.wishlist is list && data.wishlist.size() <= 100 &&
+        (data.wishlist.size() == 0 || (data.wishlist[0] is string && data.wishlist[0].size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['userId', 'email', 'phone', 'addresses', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'email', 'phone', 'addresses', 'passwordHash', 'passwordUpdatedAt', 'createdAt', 'updatedAt']) &&
+        data.userId == userId &&
+        isValidId(data.userId) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.phone is string && data.phone.size() <= 30 &&
+        data.addresses is list && data.addresses.size() <= 20 &&
+        (data.addresses.size() == 0 || data.addresses[0] is map) &&
+        (!('passwordHash' in data) || data.passwordHash == null || (data.passwordHash is string && data.passwordHash.size() <= 300)) &&
+        (!('passwordUpdatedAt' in data) || data.passwordUpdatedAt == null || (data.passwordUpdatedAt is string && data.passwordUpdatedAt.size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminConfig(data) {
+      return data.keys().hasAll(['id', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'adminId', 'adminPasswordHash', 'updatedAt']) &&
+        data.id == 'credentials' &&
+        (!('adminId' in data) || data.adminId == null || (data.adminId is string && data.adminId.size() <= 120)) &&
+        (!('adminPasswordHash' in data) || data.adminPasswordHash == null || (data.adminPasswordHash is string && data.adminPasswordHash.size() <= 300)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll(['id', 'username', 'name', 'active', 'permissions', 'passwordHash', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'username', 'name', 'active', 'permissions', 'passwordHash', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.username is string && data.username.size() >= 3 && data.username.size() <= 120 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.active is bool &&
+        data.permissions is list && data.permissions.size() <= 10 &&
+        data.permissions.hasOnly([
+          'products:create', 'products:edit', 'products:delete',
+          'orders:view', 'orders:status', 'enquiries:manage', 'journal:manage'
+        ]) &&
+        data.passwordHash is string && data.passwordHash.size() >= 10 && data.passwordHash.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderRecord(data) {
+      return data.keys().hasAll([
+          'id', 'reference', 'userId', 'customer', 'items', 'subtotal',
+          'discountAmount', 'shippingCharge', 'taxAmount', 'totalAmount',
+          'paymentMethod', 'paymentStatus', 'status', 'notificationStatus',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reference', 'userId', 'customer', 'items', 'subtotal',
+          'discountAmount', 'couponCode', 'shippingCharge', 'taxAmount', 'totalAmount',
+          'paymentMethod', 'paymentStatus', 'cashfreeOrderId', 'cashfreePaymentId',
+          'status', 'notificationStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 80 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customer is map &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.discountAmount is number && data.discountAmount >= 0 &&
+        (!('couponCode' in data) || data.couponCode == null || (data.couponCode is string && data.couponCode.size() <= 40)) &&
+        data.shippingCharge is number && data.shippingCharge >= 0 &&
+        data.taxAmount is number && data.taxAmount >= 0 &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        data.paymentMethod in ['cashfree', 'cod'] &&
+        data.paymentStatus in ['pending', 'paid', 'failed', 'cod_pending'] &&
+        (!('cashfreeOrderId' in data) || data.cashfreeOrderId == null || (data.cashfreeOrderId is string && data.cashfreeOrderId.size() <= 100)) &&
+        (!('cashfreePaymentId' in data) || data.cashfreePaymentId == null || (data.cashfreePaymentId is string && data.cashfreePaymentId.size() <= 100)) &&
+        data.status in ['Pending Payment', 'Confirmed', 'Preparing', 'Dispatched', 'Delivered', 'Cancelled', 'Payment Failed'] &&
+        data.notificationStatus is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidConsultation(data) {
+      return data.keys().hasAll([
+          'id', 'reference', 'userId', 'fullName', 'phone', 'email', 'city',
+          'consultationType', 'preferredDate', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reference', 'userId', 'fullName', 'phone', 'email', 'city',
+          'consultationType', 'consultationMode', 'isFollowUp', 'doctorId', 'doctorName',
+          'preferredDate', 'timeSlot', 'feeAmount', 'paymentMethod', 'paymentStatus',
+          'cashfreeOrderId', 'cashfreePaymentId', 'slotLockedUntil',
+          'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.reference is string && data.reference.size() >= 3 && data.reference.size() <= 80 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 30 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 120 &&
+        data.consultationType is string && data.consultationType.size() >= 1 && data.consultationType.size() <= 140 &&
+        (!('consultationMode' in data) || data.consultationMode in ['in-person', 'video']) &&
+        (!('isFollowUp' in data) || data.isFollowUp is bool) &&
+        (!('doctorId' in data) || data.doctorId in ['doc-sahaj', 'doc-pranita']) &&
+        (!('doctorName' in data) || (data.doctorName is string && data.doctorName.size() <= 120)) &&
+        data.preferredDate is string && data.preferredDate.size() <= 60 &&
+        (!('timeSlot' in data) || (data.timeSlot is string && data.timeSlot.size() <= 40)) &&
+        (!('feeAmount' in data) || (data.feeAmount is number && data.feeAmount >= 0)) &&
+        (!('paymentMethod' in data) || data.paymentMethod == 'cashfree') &&
+        (!('paymentStatus' in data) || data.paymentStatus in ['pending', 'paid', 'failed']) &&
+        (!('cashfreeOrderId' in data) || data.cashfreeOrderId == null || (data.cashfreeOrderId is string && data.cashfreeOrderId.size() <= 100)) &&
+        (!('cashfreePaymentId' in data) || data.cashfreePaymentId == null || (data.cashfreePaymentId is string && data.cashfreePaymentId.size() <= 100)) &&
+        (!('slotLockedUntil' in data) || (data.slotLockedUntil is string && data.slotLockedUntil.size() <= 60)) &&
+        data.message is string && data.message.size() <= 1500 &&
+        data.status in [
+          'Enquiry Received (Pending Clinic Review)',
+          'Pending Payment',
+          'Confirmed (Slot Booked)',
+          'Scheduled by Clinic',
+          'Completed',
+          'Cancelled',
+          'Payment Failed',
+          'Closed'
+        ] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBookedSlot(data) {
+      return data.keys().hasAll([
+          'id', 'doctorId', 'date', 'timeSlot', 'lockedUntilMs', 'enquiryReference', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'doctorId', 'date', 'timeSlot', 'lockedUntilMs', 'enquiryReference', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.doctorId in ['doc-sahaj', 'doc-pranita'] &&
+        data.date is string && data.date.size() >= 8 && data.date.size() <= 20 &&
+        data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 30 &&
+        data.lockedUntilMs is number && data.lockedUntilMs > 0 &&
+        data.enquiryReference is string && data.enquiryReference.size() <= 80 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminRegistry(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTION MATCH RULES ====================
+
+    // 1. Connection Test Document (Public get for client SDK connection test)
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // 2. Public Herbal Catalogue (Public read; Admin write)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == productId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'name', 'category', 'packSize', 'shortDescription',
+          'fullDescription', 'price', 'inStock', 'stockCount', 'imageUrl',
+          'galleryUrls', 'ingredients', 'usageInstructions', 'storageInstructions',
+          'precautions', 'requiresConsultation', 'labTestedHeavyMetals',
+          'noPreservatives', 'featuredHerbId', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 3. Compressed Product Photographs (Public read for /db-image/:id; Admin write)
+    match /product_images/{imageId} {
+      allow get: if isValidId(imageId);
+      allow list: if isBootstrapAdmin();
+      allow create: if isAdmin() &&
+        isValidId(imageId) &&
+        isValidProductImage(incoming()) &&
+        incoming().id == imageId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(imageId) &&
+        isValidProductImage(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['mimeType', 'dataUrl', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(imageId);
+    }
+
+    // 4. Botanical Journal Articles (Public read; Admin write)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        incoming().id == articleId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(articleId) &&
+        isValidArticle(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'title', 'category', 'readTime', 'publishedDate', 'excerpt', 'content', 'author', 'imageUrl', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    // 5. Store & Clinic Settings (Public read; Admin write)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'store';
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        settingId == 'store' &&
+        isValidStoreSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(settingId) &&
+        settingId == 'store' &&
+        isValidStoreSettings(incoming()) &&
+        isAdmin() &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'shippingCharge', 'freeShippingThreshold', 'taxRatePercent', 'codEnabled',
+          'clinicHours', 'clinicAddress', 'googleMapsUrl', 'impactStats', 'featuredProductIds', 'doctorSchedules', 'doctorPhotos', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 6. Coupons (Individual verified code lookup allowed; list/write Admin-only)
+    match /coupons/{couponId} {
+      allow get: if isValidId(couponId);
+      allow list: if isBootstrapAdmin();
+      allow create: if isAdmin() &&
+        isValidId(couponId) &&
+        isValidCoupon(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(couponId) &&
+        isValidCoupon(incoming()) &&
+        isAdmin() &&
+        incoming().code == existing().code &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['type', 'value', 'minSubtotal', 'active', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(couponId);
+    }
+
+    // 7. Split User Accounts (Non-PII core profile; strictly Owner or Admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().id == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isOwner(userId) || isAdmin());
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'authProvider', 'wishlist', 'updatedAt'])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'wishlist', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      // 7b. Isolated User PII Subcollection (/users/{userId}/private/info)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isBootstrapAdmin();
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (isAdmin() || (isOwner(userId) && !('passwordHash' in incoming()) && !('passwordUpdatedAt' in incoming())));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(docId) &&
+          docId == 'info' &&
+          isValidUserPrivateInfo(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'addresses', 'passwordHash', 'passwordUpdatedAt', 'updatedAt'])) ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'addresses', 'updatedAt']))
+          );
+        allow delete: if isAdmin() && isValidId(userId) && isValidId(docId);
+      }
+    }
+
+    // 7c. Primary Admin Credentials Config (Strictly Admin-only)
+    match /admin_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'credentials' && isAdmin();
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'credentials' &&
+        isValidAdminConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(configId) &&
+        configId == 'credentials' &&
+        isValidAdminConfig(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['adminId', 'adminPasswordHash', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 8. Staff & Manager Accounts (Admin-only)
+    match /staff_users/{staffId} {
+      allow get: if isValidId(staffId) && isAdmin();
+      allow list: if isBootstrapAdmin();
+      allow create: if isAdmin() &&
+        isValidId(staffId) &&
+        isValidStaffUser(incoming()) &&
+        incoming().id == staffId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(staffId) &&
+        isValidStaffUser(incoming()) &&
+        isAdmin() &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active', 'permissions', 'passwordHash', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(staffId);
+    }
+
+    // 9. Customer Orders (Owner or Admin only; query-enforced list)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrderRecord(incoming()) &&
+        incoming().id == orderId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid &&
+            incoming().status in ['Pending Payment', 'Confirmed'] &&
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidOrderRecord(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().reference == existing().reference &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'paymentStatus', 'cashfreeOrderId', 'cashfreePaymentId', 'status', 'notificationStatus', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(existing().userId) &&
+            !(existing().status in ['Delivered', 'Cancelled', 'Payment Failed']) &&
+            incoming().status == 'Cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 10. Consultation Enquiries (Owner or Admin only; query-enforced list)
+    match /consultations/{enquiryId} {
+      allow get: if isValidId(enquiryId) && (isAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid));
+      allow list: if isBootstrapAdmin() || (isVerifiedUser() && existing().userId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(enquiryId) &&
+        isValidConsultation(incoming()) &&
+        incoming().id == enquiryId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().userId == request.auth.uid &&
+            incoming().status in ['Enquiry Received (Pending Clinic Review)', 'Pending Payment', 'Confirmed (Slot Booked)'] &&
+            exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          )
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(enquiryId) &&
+        isValidConsultation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().reference == existing().reference &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'paymentStatus', 'cashfreeOrderId', 'cashfreePaymentId', 'slotLockedUntil',
+              'doctorId', 'doctorName', 'preferredDate', 'timeSlot', 'consultationMode',
+              'consultationType', 'feeAmount', 'isFollowUp', 'updatedAt'
+            ])
+          ) ||
+          (
+            isOwner(existing().userId) &&
+            !(existing().status in ['Completed', 'Closed', 'Cancelled']) &&
+            incoming().status in ['Closed', 'Cancelled', 'Confirmed (Slot Booked)', 'Payment Failed'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'paymentStatus', 'slotLockedUntil', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    // 10b. Public 24-Hour Booked Slot Locks (Zero PII)
+    match /booked_slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        isValidBookedSlot(incoming()) &&
+        incoming().id == slotId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(slotId) &&
+        isValidBookedSlot(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(slotId);
+    }
+
+    // 11. Admin Registry (Bootstrap & registered admins only)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isBootstrapAdmin() &&
+        isValidId(adminId) &&
+        isValidAdminRegistry(incoming()) &&
+        incoming().uid == adminId &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isBootstrapAdmin() && isValidId(adminId);
+    }
+  }
+}

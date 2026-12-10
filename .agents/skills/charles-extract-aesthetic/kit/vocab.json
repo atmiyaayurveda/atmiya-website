@@ -1,0 +1,282 @@
+{
+ "halftone": {
+  "name": "Halftone",
+  "def": "Tone made from a regular grid of dots that grow in the darks and shrink in the lights, like a photo printed in a newspaper.",
+  "test": "Zoom in: the dots sit on an even grid at one angle, and only their size changes."
+ },
+ "screentone": {
+  "name": "Screentone",
+  "def": "A flat grey made from same-size dots on a grid, like the grey areas in manga or the Ben-Day dots in Roy Lichtenstein's paintings.",
+  "test": "Every dot is the same size and the grid stays inside the outline."
+ },
+ "dither": {
+  "name": "Dithering",
+  "def": "Tone made from same-size pixels in two or three colours, like the 1-bit pictures on the first Macintosh (1984) or a Game Boy screen.",
+  "test": "Zoom in: only two or three colours, in a checker pattern (ordered) or a fine scatter (diffusion)."
+ },
+ "stipple": {
+  "name": "Stipple",
+  "def": "Dots placed by hand to model a form, like the Wall Street Journal's dot-drawn portraits (hedcuts).",
+  "test": "The dots follow the shape and crowd together in the shadows, with no grid."
+ },
+ "film-grain": {
+  "name": "Film grain",
+  "def": "Fine random speckle over a photograph, like a fast black-and-white film such as Kodak Tri-X.",
+  "test": "Zoom in: soft speckle with no pattern, and smooth tones still underneath."
+ },
+ "photocopy": {
+  "name": "Photocopy",
+  "def": "The xerox look of 1980s and 90s punk zines: crushed blacks, blown-out whites, toner speckle and streaks.",
+  "test": "Blacks merge into solid masses and the greys turn to speckle."
+ },
+ "threshold": {
+  "name": "Threshold",
+  "def": "A picture cut to pure ink and pure paper with no greys and no dot pattern, like a rubber stamp.",
+  "test": "Two tones only, with hard edges and no grid."
+ },
+ "posterize": {
+  "name": "Posterize",
+  "def": "Smooth tones cut into a few flat bands, like Andy Warhol's screen-printed portraits.",
+  "test": "A gradient that should be smooth steps in visible contours."
+ },
+ "risograph": {
+  "name": "Risograph",
+  "def": "The look of a riso-printed zine: grainy, mottled spot inks, slightly out of line.",
+  "test": "Grain inside the solids and one or two inks only."
+ },
+ "misregistration": {
+  "name": "Misregistration",
+  "def": "Colour layers printed slightly out of line, like a cheap comic where the red sits off the black.",
+  "test": "Slivers of paper or overlap along the edge of a colour."
+ },
+ "ink-texture": {
+  "name": "Ink texture",
+  "def": "Solid ink that isn't solid: starved patches, darker rims and specks of paper, like a letterpress print.",
+  "test": "Zoom into a big letter or a flat fill: it mottles and specks."
+ },
+ "paper-texture": {
+  "name": "Paper texture",
+  "def": "The paper's own mottle, tooth and flecks, so the piece reads as printed, not on a screen.",
+  "test": "Zoom into bare paper: soft blotches and dark flecks."
+ },
+ "distressed": {
+  "name": "Distressed",
+  "def": "Wear on purpose: scratches, scuffs, ink loss and worn edges, like a poster that's been handled for years.",
+  "test": "Damage marks that cross both the ink and the paper."
+ },
+ "foxing": {
+  "name": "Foxing",
+  "def": "The brown age spots in an old book.",
+  "test": "Warm brown spots or tide marks on the paper."
+ },
+ "monotone": {
+  "name": "Monotone",
+  "def": "The whole picture in one ink plus the paper, like a one-colour newspaper print.",
+  "test": "Every tone in the picture is a shade of the same colour."
+ },
+ "duotone": {
+  "name": "Duotone",
+  "def": "Two inks mapped to a picture's darks and lights, like Spotify's 2015 campaign photos.",
+  "test": "The shadows are one colour and the highlights another."
+ },
+ "colour-grade": {
+  "name": "Colour grade",
+  "def": "The whole picture pushed into one palette, like the teal-and-orange look of a Hollywood blockbuster.",
+  "test": "Every part of the photo, even the whites, leans the same way."
+ },
+ "selective-colour": {
+  "name": "Selective colour",
+  "def": "Black and white except one thing, like the girl in the red coat in Schindler's List (1993).",
+  "test": "One object holds all the colour."
+ },
+ "flat-colour": {
+  "name": "Flat colour",
+  "def": "Areas of one colour with no shading, like a screen-printed gig poster.",
+  "test": "Fills with no gradient inside them."
+ },
+ "grainy-gradient": {
+  "name": "Grainy gradient",
+  "def": "A soft blend of colours broken up by grain, so it reads as ink, not as a screen.",
+  "test": "Zoom into the blend: speckle where the colours meet."
+ },
+ "spectral-gradient": {
+  "name": "Spectral gradient",
+  "def": "A blend through the rainbow's order, like light through the prism on Pink Floyd's The Dark Side of the Moon (1973).",
+  "test": "Blue, red and white running in the order light splits."
+ },
+ "motion-blur": {
+  "name": "Motion blur",
+  "def": "Streaks along the direction of movement, like a sprinter shot on a slow shutter.",
+  "test": "Edges smear one way and stay sharp the other."
+ },
+ "lens-blur": {
+  "name": "Lens blur",
+  "def": "Out of focus, like the background in a phone's portrait mode.",
+  "test": "Soft everywhere, with no direction to the smear."
+ },
+ "bloom": {
+  "name": "Bloom",
+  "def": "Bright areas glowing past their edges, like a neon sign at night.",
+  "test": "Light leaks over the dark next to it."
+ },
+ "light-streaks": {
+  "name": "Light streaks",
+  "def": "Rays or streaks of light across the frame, like car lights in a long exposure.",
+  "test": "Thin bright lines that cross the subject."
+ },
+ "vignette": {
+  "name": "Vignette",
+  "def": "Edges darker than the centre, like an old camera photo.",
+  "test": "The corners fall off in tone."
+ },
+ "double-exposure": {
+  "name": "Double exposure",
+  "def": "Two pictures blended through each other, like the True Detective titles (2014).",
+  "test": "One picture shows inside the shape of another."
+ },
+ "tile-displacement": {
+  "name": "Tile displacement",
+  "def": "The picture cut into squares, some shifted, swapped or turned to flat colour, like a scrambled sliding puzzle.",
+  "test": "Straight seams where the picture jumps."
+ },
+ "pixelation": {
+  "name": "Pixelation",
+  "def": "Big visible square pixels, like an 8-bit game.",
+  "test": "Hard-edged squares of one colour each."
+ },
+ "scanlines": {
+  "name": "Scanlines",
+  "def": "Fine horizontal lines, like an old CRT television.",
+  "test": "Even dark lines across the whole picture."
+ },
+ "band-slice": {
+  "name": "Band slice",
+  "def": "The picture cut into strips that slide out of line, like a scan where the subject moved.",
+  "test": "Parallel strips with jumps between them."
+ },
+ "rgb-split": {
+  "name": "RGB split",
+  "def": "Colour channels pulled apart at the edges, like red-and-cyan 3D glasses.",
+  "test": "Red on one side of an edge, cyan on the other."
+ },
+ "slit-window": {
+  "name": "Slit window",
+  "def": "A tall, narrow crop of a much bigger picture, like looking through a letterbox.",
+  "test": "You see a sliver, and the eye fills in the rest."
+ },
+ "cut-out": {
+  "name": "Cut-out",
+  "def": "The subject cut away from its own background, like a sticker of a person.",
+  "test": "A clean silhouette edge with no background behind it."
+ },
+ "breaking-the-frame": {
+  "name": "Breaking the frame",
+  "def": "The subject crosses its own border, like the boy climbing out of the painting in Escaping Criticism (Pere Borrell del Caso, 1874).",
+  "test": "Something passes over an edge that should hold it."
+ },
+ "photomontage": {
+  "name": "Photomontage",
+  "def": "Photographs from different sources combined into one scene, like John Heartfield's 1930s anti-Nazi montages.",
+  "test": "Light, grain or scale don't match between the parts."
+ },
+ "collage": {
+  "name": "Collage",
+  "def": "Paper and print scraps layered on each other, like a scrapbook page.",
+  "test": "Torn or cut edges, and pieces at different sizes overlapping."
+ },
+ "geometric-overlay": {
+  "name": "Geometric overlay",
+  "def": "Flat circles, triangles or bars laid over or behind a picture, like a Bauhaus poster.",
+  "test": "Hard-edged flat shapes that ignore the picture's light."
+ },
+ "woven-type": {
+  "name": "Woven type",
+  "def": "Big type the picture passes in front of and behind, like a Vogue cover where the model's head covers part of the logo.",
+  "test": "The same word sits behind one part of the picture and in front of another."
+ },
+ "repetition": {
+  "name": "Repetition",
+  "def": "One figure repeated as a rhythm, like Warhol's Marilyn Diptych (1962).",
+  "test": "The same picture appears several times."
+ },
+ "anachronism": {
+  "name": "Anachronism",
+  "def": "Something from another time dropped into the picture, like a planet in a Romantic landscape.",
+  "test": "One thing in the picture couldn't exist when it was made."
+ },
+ "mockup-shadow": {
+  "name": "Mockup shadow",
+  "def": "The design shown as a real object lying on a backdrop, with a soft cast shadow.",
+  "test": "A shadow under the edge, so it reads as paper on a table."
+ },
+ "line-engraving": {
+  "name": "Line engraving",
+  "def": "Tone built from fine parallel and crossed lines, like the portrait on a dollar bill.",
+  "test": "Zoom into a shadow: lines, not dots or smooth tone."
+ },
+ "woodblock-line": {
+  "name": "Woodblock line",
+  "def": "A bold black outline with flat colour inside, as in Hokusai's Great Wave (about 1831).",
+  "test": "Every shape has a keyline and flat fills."
+ },
+ "cel-shading": {
+  "name": "Cel shading",
+  "def": "Anime colouring: flat colour with hard-edged shadow shapes, as in a Studio Ghibli frame.",
+  "test": "Shadows are shapes with crisp edges, not blends."
+ },
+ "painterly": {
+  "name": "Painterly",
+  "def": "Visible brushstrokes and splashes, like Van Gogh's thick paint.",
+  "test": "You can see the direction of every stroke."
+ },
+ "chromolithograph": {
+  "name": "Chromolithograph",
+  "def": "The soft, layered colour of a 19th-century printed plate, like a Victorian seed packet.",
+  "test": "Soft colour laid over a fine drawn line."
+ },
+ "craquelure": {
+  "name": "Craquelure",
+  "def": "The fine network of cracks in old varnish, as on the Mona Lisa.",
+  "test": "Zoom into the paint: a web of hairline cracks."
+ },
+ "sunburst": {
+  "name": "Sunburst",
+  "def": "Rays drawn out from one point, like an old Japanese poster.",
+  "test": "Straight bands that all meet behind the subject."
+ },
+ "airbrush": {
+  "name": "Airbrush",
+  "def": "Smooth sprayed gradients, the 1980s illustration look of Hajime Sorayama's chrome robots.",
+  "test": "Soft blends with a faint spray of dots."
+ },
+ "speed-lines": {
+  "name": "Speed lines",
+  "cat": "drawn",
+  "def": "Drawn lines that streak behind a moving thing, as in a manga action panel.",
+  "test": "Parallel strokes trailing one way from the subject."
+ },
+ "birds-eye-view": {
+  "name": "Bird's-eye view",
+  "cat": "cut",
+  "def": "The photo taken from straight above, so people become shapes and shadows.",
+  "test": "You see the tops of heads and long shadows on the ground."
+ },
+ "scrim": {
+  "name": "Scrim",
+  "cat": "cut",
+  "def": "A see-through panel laid over a photo so type can sit on it, like frosted glass.",
+  "test": "The photo shows through a lighter or darker block."
+ },
+ "overprint": {
+  "name": "Overprint",
+  "cat": "print",
+  "def": "One ink printed over another so both show, the way a red disc printed over a photo turns its darks red-black.",
+  "test": "Where the colour crosses the picture, the picture's darks show through it."
+ },
+ "embroidery": {
+  "name": "Embroidery",
+  "cat": "drawn",
+  "def": "The picture is stitched thread: shaded satin and long-and-short stitches, knots for flower centres.",
+  "test": "Zoom in: rows of thread with a sheen, not brushstrokes or print."
+ }
+}

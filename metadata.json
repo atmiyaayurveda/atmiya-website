@@ -1,0 +1,6 @@
+{
+  "name": "Atmiya Ayurveda",
+  "description": "Personalised Ayurvedic consultations, premium herbal formulations and holistic wellness guidance from Atmiya Ayurveda in Mumbai.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
