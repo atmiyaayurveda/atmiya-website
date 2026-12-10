@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import { Bell, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { safeJson } from '../utils/api.ts';
 import type { ComingSoonConfig } from '../types.ts';
 
 const DEFAULT_COMING_SOON: ComingSoonConfig = {
@@ -158,7 +159,7 @@ export const ComingSoonSection: React.FC = () => {
           consent: true,
         }),
       });
-      const data = await resp.json();
+      const data = await safeJson<{ error?: string; enquiry?: { reference?: string } }>(resp);
       if (!resp.ok) {
         setNotifyError(data.error || 'Please enter a valid email and phone number.');
       } else {

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { safeJson } from '../utils/api.ts';
 import {
   ArrowLeft,
   ArrowRight,
@@ -407,7 +408,7 @@ export const AssessmentsPage: React.FC = () => {
         }),
       });
       if (res.ok) {
-        const data = await res.json();
+        const data = await safeJson<{ result?: any; savedToAccount?: boolean }>(res, {});
         if (data.result) setSavedRecord(data.result);
         setSavedToAccount(Boolean(data.savedToAccount));
         showToast(

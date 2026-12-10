@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { safeJson } from '../utils/api.ts';
 import {
   auth,
   FIREBASE_PROJECT_ID,
@@ -401,7 +402,7 @@ export const AdminPage: React.FC = () => {
       credentials: 'same-origin',
       headers: buildApiHeaders(adminToken),
     })
-      .then((r) => r.json())
+      .then((r) => safeJson<{ requiresSetup?: boolean; authenticated?: boolean; staffSession?: StaffSessionInfo }>(r, {}))
       .then((d) => {
         setRequiresSetup(Boolean(d.requiresSetup));
         if (d.authenticated && d.staffSession) {
@@ -423,7 +424,7 @@ export const AdminPage: React.FC = () => {
       }
       return;
     }
-    const d = await resp.json();
+    const d = await safeJson<Record<string, any>>(resp, {});
     if (d.staffSession) {
       setStaffSession(adminToken, d.staffSession);
     }
@@ -594,7 +595,7 @@ export const AdminPage: React.FC = () => {
           headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
           body: JSON.stringify({ idToken, mode: 'admin' }),
         });
-        const d = await resp.json();
+        const d = await safeJson<{ error?: string; token?: string; staffSession?: StaffSessionInfo }>(resp);
         if (!resp.ok) {
           setAuthError(d.error || 'Could not sign in as Admin with Google.');
           return;
@@ -631,7 +632,7 @@ export const AdminPage: React.FC = () => {
         headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ idToken, mode: 'admin' }),
       });
-      const d = await resp.json();
+      const d = await safeJson<{ error?: string; token?: string; staffSession?: StaffSessionInfo }>(resp);
       if (!resp.ok) {
         setAuthError(d.error || 'Could not sign in as Admin with Google.');
         return;
@@ -663,7 +664,7 @@ export const AdminPage: React.FC = () => {
       headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ adminId: loginIdentifier, password: passcode }),
     });
-    const d = await resp.json();
+    const d = await safeJson<{ error?: string; token?: string; staffSession?: StaffSessionInfo }>(resp);
     if (!resp.ok) {
       setAuthError(d.error || 'Could not claim administrator credentials.');
       return;
@@ -683,7 +684,7 @@ export const AdminPage: React.FC = () => {
       headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ identifier: loginIdentifier, password: passcode }),
     });
-    const d = await resp.json();
+    const d = await safeJson<{ error?: string; token?: string; staffSession?: StaffSessionInfo }>(resp);
     if (!resp.ok) {
       setAuthError(d.error || 'Invalid credentials.');
       return;

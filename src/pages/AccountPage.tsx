@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { auth, googleProvider } from '../firebase.ts';
+import { safeJson } from '../utils/api.ts';
 import {
   fetchCustomerOwnConsultationsFromFirestore,
   fetchCustomerOwnOrdersFromFirestore,
@@ -201,7 +202,7 @@ export const AccountPage: React.FC = () => {
           setCustomerSession(null, null);
           return null;
         }
-        return r.json();
+        return safeJson(r, null);
       })
       .then(async (d) => {
         if (d?.user) {
@@ -277,7 +278,14 @@ export const AccountPage: React.FC = () => {
           headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
           body: JSON.stringify({ email, token: resetTokenParam, newPassword }),
         });
-        const data = await resp.json();
+        const data = await safeJson<{
+          error?: string;
+          message?: string;
+          role?: string;
+          token?: string;
+          user?: any;
+          staffSession?: any;
+        }>(resp);
         if (!resp.ok) {
           setAuthError(data.error || 'Could not reset password. Please request a new reset link.');
         } else {
@@ -325,7 +333,7 @@ export const AccountPage: React.FC = () => {
             clientOrigin: window.location.origin,
           }),
         });
-        const data = await resp.json();
+        const data = await safeJson<{ ok?: boolean; message?: string; error?: string }>(resp);
         setAuthMsg(data);
       } catch {
         setAuthError('Unable to send password reset request. Please check your connection.');
@@ -370,7 +378,13 @@ export const AccountPage: React.FC = () => {
             : { identifier: email, password },
         ),
       });
-      const data = await resp.json();
+      const data = await safeJson<{
+        error?: string;
+        role?: string;
+        token?: string;
+        user?: any;
+        staffSession?: any;
+      }>(resp);
       if (!resp.ok) {
         setAuthError(data.error || 'Authentication failed.');
         return;
@@ -406,7 +420,7 @@ export const AccountPage: React.FC = () => {
         headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
         body: JSON.stringify({ idToken, mode: 'customer' }),
       });
-      const data = await resp.json();
+      const data = await safeJson<{ error?: string; token?: string; user?: any }>(resp);
       if (!resp.ok || !data.user) {
         setAuthError(data.error || 'Could not complete Google sign-in.');
         return;
@@ -443,7 +457,7 @@ export const AccountPage: React.FC = () => {
       headers: buildApiHeaders(customerToken, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name: editName, phone: editPhone }),
     });
-    const data = await resp.json();
+    const data = await safeJson<{ user?: any }>(resp, {});
     if (resp.ok && data.user) {
       if (auth.currentUser && auth.currentUser.uid === data.user.id && auth.currentUser.emailVerified) {
         await saveCustomerToFirestore(data.user, 'google').catch(() => {});
@@ -517,7 +531,7 @@ export const AccountPage: React.FC = () => {
         country: 'India',
       }),
     });
-    const data = await resp.json();
+    const data = await safeJson<{ user?: any }>(resp, {});
     if (resp.ok && data.user) {
       if (auth.currentUser && auth.currentUser.uid === data.user.id && auth.currentUser.emailVerified) {
         await saveCustomerToFirestore(data.user, 'google').catch(() => {});
@@ -536,7 +550,7 @@ export const AccountPage: React.FC = () => {
       credentials: 'same-origin',
       headers: buildApiHeaders(customerToken),
     });
-    const data = await resp.json();
+    const data = await safeJson<{ user?: any }>(resp, {});
     if (resp.ok && data.user) {
       if (auth.currentUser && auth.currentUser.uid === data.user.id && auth.currentUser.emailVerified) {
         await saveCustomerToFirestore(data.user, 'google').catch(() => {});
@@ -554,7 +568,7 @@ export const AccountPage: React.FC = () => {
         trackContact,
       )}`,
     );
-    const data = await resp.json();
+    const data = await safeJson<{ error?: string; order?: OrderRecord }>(resp);
     if (!resp.ok) {
       setTrackErr(data.error || 'No order found.');
     } else {

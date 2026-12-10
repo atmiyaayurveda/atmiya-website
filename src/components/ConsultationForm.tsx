@@ -22,6 +22,7 @@ import {
   saveSlotLockToFirestore,
 } from '../services/firestoreSync.ts';
 import { buildApiHeaders } from '../utils/cookies.ts';
+import { safeJson } from '../utils/api.ts';
 import type {
   ConsultationEnquiry,
   ConsultationMode,
@@ -246,11 +247,11 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
         `/api/consultations/slots?doctorId=${encodeURIComponent(doctorId)}&date=${encodeURIComponent(selectedDate)}`,
       );
       if (resp.ok) {
-        const data = (await resp.json()) as {
+        const data = await safeJson<{
           doctorAvailable?: boolean;
           unavailableReason?: string | null;
           slots?: SlotStatus[];
-        };
+        }>(resp, {});
         setDoctorAvailable(data.doctorAvailable !== false);
         setUnavailableReason(data.unavailableReason || null);
         const nextSlots = Array.isArray(data.slots) ? data.slots : [];
@@ -274,7 +275,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   useEffect(() => {
     let cancelled = false;
     fetch('/api/coupons/active?scope=consultation', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : { coupons: [] }))
+      .then((r) => (r.ok ? safeJson<{ coupons?: CouponCode[] }>(r, { coupons: [] }) : { coupons: [] }))
       .then((d) => {
         if (!cancelled && Array.isArray(d.coupons)) {
           setActiveCoupons(d.coupons);
@@ -308,7 +309,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           phone,
         }),
       });
-      const data = await resp.json();
+      const data = await safeJson<{ error?: string; coupon?: CouponCode; discountAmount?: number }>(resp);
       if (!resp.ok) {
         setAppliedCoupon(null);
         setCouponError(data.error || 'Coupon code is not valid.');
@@ -352,11 +353,11 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           { credentials: 'same-origin', headers },
         );
         if (resp.ok) {
-          const data = (await resp.json()) as {
+          const data = await safeJson<{
             feeAmount: number;
             isFollowUp: boolean;
             label: string;
-          };
+          }>(resp);
           setFeeInfo(data);
         }
       } catch {

@@ -17,6 +17,7 @@ import { saveCustomerToFirestore, saveOrderToFirestore } from '../services/fires
 import type { CouponCode, OrderRecord, PaymentMethod } from '../types.ts';
 import { ProductVisualFrame } from '../components/BotanicalArt.tsx';
 import { buildApiHeaders } from '../utils/cookies.ts';
+import { safeJson } from '../utils/api.ts';
 import { formatProductPrice } from '../utils/display.ts';
 
 function useActiveCoupons(scope: 'checkout' | 'consultation' = 'checkout'): CouponCode[] {
@@ -24,7 +25,7 @@ function useActiveCoupons(scope: 'checkout' | 'consultation' = 'checkout'): Coup
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/coupons/active?scope=${encodeURIComponent(scope)}`, { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : { coupons: [] }))
+      .then((r) => (r.ok ? safeJson<{ coupons?: CouponCode[] }>(r, { coupons: [] }) : { coupons: [] }))
       .then((d) => {
         if (!cancelled && Array.isArray(d.coupons)) {
           setCoupons(d.coupons);
@@ -193,7 +194,7 @@ export const CartPage: React.FC = () => {
           phone: customerUser?.phone || '',
         }),
       });
-      const data = await resp.json();
+      const data = await safeJson<{ error?: string; coupon?: CouponCode; discountAmount?: number }>(resp);
       if (!resp.ok) {
         setAppliedCoupon(null);
         setCouponError(data.error || 'Coupon code is not valid.');
@@ -572,7 +573,7 @@ export const CheckoutPage: React.FC = () => {
           phone,
         }),
       });
-      const data = await resp.json();
+      const data = await safeJson<{ error?: string; coupon?: CouponCode; discountAmount?: number }>(resp);
       if (!resp.ok) {
         setAppliedCoupon(null);
         setCouponError(data.error || 'Coupon code is not valid.');
@@ -1215,7 +1216,7 @@ export const OrderConfirmationPage: React.FC = () => {
       headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ orderReference: orderRef }),
     })
-      .then((r) => r.json())
+      .then((r) => safeJson<{ order?: OrderRecord }>(r, {}))
       .then((d) => {
         if (cancelled) return;
         if (d.order) {

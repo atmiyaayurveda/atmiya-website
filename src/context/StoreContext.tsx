@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { onAuthStateChanged, signOut as firebaseSignOut, type User as FirebaseUser } from 'firebase/auth';
 import { auth, isBootstrapAdminEmail } from '../firebase.ts';
 import { fetchPublicCatalogFromFirestore } from '../services/firestoreSync.ts';
+import { safeJson } from '../utils/api.ts';
+import { INITIAL_DOCTORS, INITIAL_HERBS } from '../../server/seedData.ts';
 import type {
   CartItem,
   CustomerUser,
@@ -207,14 +209,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshCatalog = useCallback(async () => {
     try {
       const [bootResp, cloudData] = await Promise.all([
-        fetch('/api/bootstrap', { credentials: 'same-origin' }),
+        fetch('/api/bootstrap', { credentials: 'same-origin' }).catch(() => null),
         fetchPublicCatalogFromFirestore().catch(() => ({
           products: [] as Product[],
           articles: [] as JournalArticle[],
           settings: null as StoreSettings | null,
         })),
       ]);
-      const data = bootResp.ok ? await bootResp.json() : {};
+      const data =
+        bootResp && bootResp.ok
+          ? await safeJson<{
+              products?: Product[];
+              herbs?: HerbSpecimen[];
+              doctors?: DoctorProfile[];
+              articles?: JournalArticle[];
+              settings?: StoreSettings;
+              cashfreeConfigured?: boolean;
+              cashfreeEnv?: string;
+            }>(bootResp, {})
+          : {};
       const serverProds: Product[] = data.products || [];
       if (cloudData.products.length > 0) {
         const mergedMap = new Map<string, Product>();
@@ -249,8 +262,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...(cloudData.settings?.doctorProfiles || {}),
         ...(data.settings?.doctorProfiles || {}),
       };
-      const rawDoctors: DoctorProfile[] = data.doctors || [];
-      setHerbs(data.herbs || []);
+      const rawDoctors: DoctorProfile[] =
+        Array.isArray(data.doctors) && data.doctors.length > 0 ? data.doctors : INITIAL_DOCTORS;
+      setHerbs(Array.isArray(data.herbs) && data.herbs.length > 0 ? data.herbs : INITIAL_HERBS);
       setDoctors(
         rawDoctors.map((doc) => {
           const docId = doc.id as 'doc-sahaj' | 'doc-pranita';
@@ -344,7 +358,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     refreshCatalog();
     fetch('/api/auth/session', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? safeJson(r, null) : null))
       .then((d) => {
         if (!d) return;
         if (d.customer) {
@@ -382,7 +396,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
           body: JSON.stringify({ idToken, mode: 'customer' }),
         });
-        const data = await resp.json().catch(() => ({}));
+        const data = await safeJson<{ token?: string; user?: CustomerUser }>(resp, {});
         if (!cancelled && resp.ok && data.user) {
           setCustomerToken(data.token || null);
           setCustomerUser(data.user);
@@ -424,7 +438,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
           body: JSON.stringify({ idToken, mode: 'admin' }),
         });
-        const data = await resp.json().catch(() => ({}));
+        const data = await safeJson<{ token?: string; staffSession?: StaffSessionInfo }>(resp, {});
         if (!cancelled && resp.ok && data.staffSession) {
           setAdminTokenState(data.token || null);
           setStaffSessionState(data.staffSession);
