@@ -13,6 +13,7 @@ import type {
 } from '../src/types.ts';
 
 export interface Env {
+  ASSETS?: { fetch: (request: Request | string) => Promise<Response> };
   APP_URL?: string;
   PUBLIC_URL?: string;
   SESSION_SECRET?: string;
