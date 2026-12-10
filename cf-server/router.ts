@@ -22,6 +22,7 @@ import {
   hashPassword,
   randomHex,
   signToken,
+  timingSafeEqualStrings,
   verifyFirebaseIdToken,
   verifyHmacSha256Base64,
   verifyPassword,
@@ -65,6 +66,37 @@ const CUSTOMER_COOKIE = 'atmiya_cust_session';
 const STAFF_COOKIE = 'atmiya_staff_session';
 const RECEIPT_COOKIE = 'atmiya_order_receipt';
 const SESSION_TTL = 60 * 60 * 24 * 7;
+
+const loginRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkAdminRateLimit(req: Request, identifier: string): boolean {
+  const ip =
+    req.headers.get('cf-connecting-ip') ||
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+  const key = `admin-login:${ip}:${identifier}`;
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const bucket = loginRateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    loginRateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (bucket.count >= 10) {
+    return false;
+  }
+  bucket.count += 1;
+  return true;
+}
+
+function getBinding(env: Env, key: keyof Env): string | undefined {
+  const direct = env[key];
+  if (typeof direct === 'string' && direct.length > 0) return direct;
+  if (typeof process !== 'undefined' && process.env && typeof process.env[key as string] === 'string') {
+    return process.env[key as string];
+  }
+  return undefined;
+}
 
 function jsonRes(
   body: unknown,
@@ -1416,11 +1448,26 @@ export async function handleApiRequest(
       const saToken = await getServiceAccountAccessToken(env);
 
       if (method === 'GET' && route === '/admin/status') {
+        const envAdminId = cleanEnv(getBinding(env, 'ADMIN_ID')).toLowerCase();
+        const envAdminPass = (getBinding(env, 'ADMIN_PASSCODE') || '').trim();
         const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
         const staffUsers = saToken ? await loadAllStaffUsers(saToken) : [];
         const session = resolveStaffSessionFromPayload(staffPayload, adminCfg.adminId, staffUsers, env);
+        const envConfigured = Boolean(envAdminId && envAdminPass);
+        const cloudConfigured = Boolean(adminCfg.adminId && adminCfg.adminPasswordHash);
+        console.info(
+          '[ADMIN_STATUS]',
+          JSON.stringify({
+            hasAdminIdBinding: Boolean(envAdminId),
+            hasAdminPasscodeBinding: Boolean(envAdminPass),
+            hasServiceAccount: Boolean(saToken),
+            cloudConfigured,
+          }),
+        );
         return jsonRes({
-          adminConfigured: Boolean(adminCfg.adminId || cleanEnv(env.ADMIN_ID)),
+          requiresSetup: !envConfigured && !cloudConfigured,
+          adminConfigured: envConfigured || cloudConfigured,
+          envPasscodeActive: Boolean(envAdminPass),
           authenticated: Boolean(session),
           staffSession: session,
         });
@@ -1428,18 +1475,41 @@ export async function handleApiRequest(
 
       if (method === 'POST' && route === '/admin/login') {
         const body = await readJsonBody(req);
-        const identifier = sanitizeText(body.adminId || body.identifier, 120).toLowerCase();
+        const identifier = sanitizeText(body.adminId || body.identifier || body.email, 120).toLowerCase();
         const password = typeof body.password === 'string' ? body.password : '';
         if (!identifier || !password) {
           return jsonRes({ error: 'Admin ID and password are required.' }, 400);
         }
+        if (!checkAdminRateLimit(req, identifier)) {
+          return jsonRes({ error: 'Too many login attempts. Please try again in 15 minutes.' }, 429);
+        }
 
-        const envAdminId = cleanEnv(env.ADMIN_ID).toLowerCase();
-        const envAdminPass = cleanEnv(env.ADMIN_PASSCODE);
+        const envAdminId = cleanEnv(getBinding(env, 'ADMIN_ID')).toLowerCase();
+        const envAdminPass = (getBinding(env, 'ADMIN_PASSCODE') || '').trim();
         const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
         const staffUsers = saToken ? await loadAllStaffUsers(saToken) : [];
 
-        const isEnvAdmin = Boolean(envAdminId && envAdminPass && identifier === envAdminId && password === envAdminPass);
+        console.info(
+          '[ADMIN_LOGIN_ATTEMPT]',
+          JSON.stringify({
+            hasAdminIdBinding: Boolean(envAdminId),
+            hasAdminPasscodeBinding: Boolean(envAdminPass),
+            hasServiceAccount: Boolean(saToken),
+            hasCloudAdminId: Boolean(adminCfg.adminId),
+            hasCloudAdminHash: Boolean(adminCfg.adminPasswordHash),
+            staffCount: staffUsers.length,
+          }),
+        );
+
+        const allowedEnvIds = new Set<string>();
+        if (envAdminId) allowedEnvIds.add(envAdminId);
+
+        const isEnvAdmin = Boolean(
+          envAdminId &&
+            envAdminPass &&
+            allowedEnvIds.has(identifier) &&
+            timingSafeEqualStrings(password, envAdminPass),
+        );
         const isCloudAdmin = Boolean(
           adminCfg.adminId &&
             adminCfg.adminPasswordHash &&
@@ -1538,6 +1608,7 @@ export async function handleApiRequest(
           staffUsers: staffUsers.map(sanitizeStaff),
           assessmentResults,
           staffSession,
+          envPasscodeActive: Boolean((getBinding(env, 'ADMIN_PASSCODE') || '').trim()),
           cloudSyncConfigured: Boolean(saToken),
         });
       }
@@ -1805,6 +1876,12 @@ export async function handleApiRequest(
 
       if (method === 'PUT' && route === '/admin/credentials') {
         if (!isAdmin) return jsonRes({ error: 'Admin access required.' }, 403);
+        if ((getBinding(env, 'ADMIN_PASSCODE') || '').trim()) {
+          return jsonRes(
+            { error: 'Password cannot be changed here while ADMIN_PASSCODE secret overrides it on the server.' },
+            400,
+          );
+        }
         const body = await readJsonBody(req);
         const adminId = sanitizeText(body.adminId, 120);
         const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
