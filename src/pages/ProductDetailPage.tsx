@@ -70,7 +70,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   }
 
   const hasVerifiedPrice = typeof product.price === 'number' && product.price > 0;
-  const canPurchase = hasVerifiedPrice && product.inStock;
+  const effectivelyInStock = product.inStock && product.stockCount > 1;
+  const isLowStock = effectivelyInStock && product.stockCount <= 10;
+  const canPurchase = hasVerifiedPrice && effectivelyInStock;
   const isWishlisted = wishlist.includes(product.id);
   const images = [product.imageUrl, ...product.galleryUrls].filter(Boolean) as string[];
   const displayImage = images[activeImageIdx] || product.imageUrl;
@@ -151,7 +153,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <p className="text-xs font-nav text-[#D6D1E0] font-medium">
                   {product.category} ·{' '}
                   <span className="text-[#E7D3A1]">
-                    {product.inStock ? 'Available' : 'Out of Stock'}
+                    {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
                   </span>
                 </p>
                 <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#FFFFFF] mt-1">
@@ -269,7 +271,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               ) : (
                 <div className="space-y-3 pt-2">
                   <p className="text-xs text-[#FFE69A] bg-[#D4AF37]/15 border border-[#D4AF37]/40 rounded-xl p-3">
-                    {!product.inStock
+                    {!effectivelyInStock
                       ? 'This formulation is currently out of stock.'
                       : 'Checkout is disabled because the verified INR price has not yet been entered in the official catalogue.'}
                   </p>

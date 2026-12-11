@@ -565,7 +565,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       const product = products.find((p) => p.id === productId);
       if (!product) return { ok: false, reason: 'Product not found.' };
-      if (!product.inStock) {
+      if (!product.inStock || product.stockCount <= 1) {
         return { ok: false, reason: `${product.name} is currently out of stock.` };
       }
       if (product.price === null || product.price <= 0) {
@@ -610,6 +610,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, reason: 'Maximum 20 units allowed per formulation.' };
       }
       const product = products.find((p) => p.id === productId);
+      if (product && (!product.inStock || product.stockCount <= 1)) {
+        return { ok: false, reason: `${product.name} is currently out of stock.` };
+      }
       if (product && product.stockCount > 0 && safeQty > product.stockCount) {
         return { ok: false, reason: `Only ${product.stockCount} unit(s) available.` };
       }

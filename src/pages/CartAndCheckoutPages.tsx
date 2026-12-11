@@ -449,6 +449,7 @@ export const CheckoutPage: React.FC = () => {
     customerToken,
     customerUser,
     clearCart,
+    refreshCatalog,
     navigate,
   } = useStore();
 
@@ -737,6 +738,7 @@ export const CheckoutPage: React.FC = () => {
       }
 
       clearCart();
+      void refreshCatalog();
       window.sessionStorage.setItem('atmiya_last_order', JSON.stringify(createdOrder));
       navigate(`/order-confirmation?order_ref=${encodeURIComponent(createdOrder.reference)}`);
     } catch (err) {
@@ -1167,7 +1169,7 @@ export const CheckoutPage: React.FC = () => {
 };
 
 export const OrderConfirmationPage: React.FC = () => {
-  const { navigate, clearCart } = useStore();
+  const { navigate, clearCart, refreshCatalog } = useStore();
   const orderRef = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     return params.get('order_ref')?.trim() || '';
@@ -1220,7 +1222,10 @@ export const OrderConfirmationPage: React.FC = () => {
           } catch {
             // ignore storage errors
           }
-          if (d.order.paymentStatus === 'paid') clearCart();
+          if (d.order.paymentStatus === 'paid') {
+            clearCart();
+            void refreshCatalog();
+          }
         }
       })
       .catch(() => {})

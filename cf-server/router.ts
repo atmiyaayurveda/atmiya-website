@@ -344,7 +344,7 @@ function computeTotals(
   for (const item of items) {
     const prod = products.find((p) => p.id === item.productId);
     if (!prod) return { error: `Product not found: ${item.productId}` };
-    if (!prod.inStock || prod.stockCount <= 0) {
+    if (!prod.inStock || prod.stockCount <= 1) {
       return { error: `${prod.name} is currently out of stock.` };
     }
     if (prod.price === null || prod.price <= 0) {
@@ -399,6 +399,39 @@ function computeTotals(
     taxAmount,
     totalAmount,
   };
+}
+
+async function deductOrderInventory(
+  items: OrderItemSnapshot[],
+  products: Product[],
+  saToken: string | null,
+): Promise<void> {
+  if (!saToken || !Array.isArray(items) || items.length === 0) return;
+  const nowIso = new Date().toISOString();
+  for (const snap of items) {
+    const safeId = toSafeId(snap.productId);
+    const seedProd = products.find((p) => p.id === snap.productId);
+    const existingDoc = await fsGetDoc(`/products/${encodeURIComponent(safeId)}`, saToken);
+    const currentStock =
+      typeof existingDoc?.stockCount === 'number'
+        ? existingDoc.stockCount
+        : seedProd?.stockCount ?? 0;
+    const nextStock = Math.max(0, currentStock - Math.max(1, Math.round(Number(snap.quantity || 1))));
+    const nextInStock = nextStock > 1;
+    if (existingDoc) {
+      await fsPatchDoc(
+        `/products/${encodeURIComponent(safeId)}`,
+        { stockCount: nextStock, inStock: nextInStock, updatedAt: nowIso },
+        saToken,
+      );
+    } else if (seedProd) {
+      await fsSetDoc(
+        `/products/${encodeURIComponent(safeId)}`,
+        { ...seedProd, id: safeId, stockCount: nextStock, inStock: nextInStock, createdAt: nowIso, updatedAt: nowIso },
+        saToken,
+      );
+    }
+  }
 }
 
 export async function handleApiRequest(
@@ -1351,6 +1384,7 @@ export async function handleApiRequest(
         }
         cashfree = { paymentSessionId: cfData.payment_session_id, environment: cf.env };
       } else {
+        await deductOrderInventory(order.items, catalog.products, saToken);
         order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
         if (saToken) {
           await fsPatchDoc(`/orders/${order.id}`, { notificationStatus: order.notificationStatus }, saToken);
@@ -1410,6 +1444,8 @@ export async function handleApiRequest(
         order.paymentStatus = 'paid';
         order.status = 'Confirmed';
         order.updatedAt = new Date().toISOString();
+        const catalogForDeduct = await loadPublicCatalog(env);
+        await deductOrderInventory(order.items, catalogForDeduct.products, saToken);
         order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
         await fsPatchDoc(
           `/orders/${matches[0].id}`,
@@ -1463,6 +1499,8 @@ export async function handleApiRequest(
           const pStatus = payload.data?.payment?.payment_status || payload.data?.order?.order_status;
           const isPaid = payload.type === 'PAYMENT_SUCCESS_WEBHOOK' || pStatus === 'SUCCESS' || pStatus === 'PAID';
           if (isPaid && order.paymentStatus !== 'paid' && Number(payload.data?.order?.order_amount) === order.totalAmount) {
+            const catalogForDeduct = await loadPublicCatalog(env);
+            await deductOrderInventory(order.items || [], catalogForDeduct.products, saToken);
             await fsPatchDoc(
               `/orders/${matches[0].id}`,
               {

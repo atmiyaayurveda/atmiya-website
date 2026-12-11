@@ -57,7 +57,7 @@ export const Overlays: React.FC = () => {
   }, [cart, products]);
 
   const unverifiedInCart = cartLines.some(
-    (l) => l.product.price === null || l.product.price <= 0 || !l.product.inStock,
+    (l) => l.product.price === null || l.product.price <= 0 || !l.product.inStock || l.product.stockCount <= 1,
   );
   const subtotal = cartLines.reduce(
     (sum, line) => sum + (line.product.price || 0) * line.quantity,
@@ -479,7 +479,7 @@ export const Overlays: React.FC = () => {
 
               <div className="space-y-3 pt-4 border-t border-white/15">
                 <div className="flex items-center gap-2.5">
-                  {quickViewProduct.price !== null && quickViewProduct.inStock ? (
+                  {quickViewProduct.price !== null && quickViewProduct.inStock && quickViewProduct.stockCount > 1 ? (
                     <button
                       type="button"
                       onClick={() => {

@@ -10,7 +10,9 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const [addError, setAddError] = useState<string | null>(null);
   const isWishlisted = wishlist.includes(product.id);
   const hasVerifiedPrice = typeof product.price === 'number' && product.price > 0;
-  const canPurchase = hasVerifiedPrice && product.inStock;
+  const effectivelyInStock = product.inStock && product.stockCount > 1;
+  const isLowStock = effectivelyInStock && product.stockCount <= 10;
+  const canPurchase = hasVerifiedPrice && effectivelyInStock;
 
   return (
     <article className="obsidian-glass obsidian-glass-interactive group flex flex-col rounded-[24px] border border-white/20 hover:border-[#D4AF37]/60 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden lavender-shadow">
@@ -68,7 +70,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             <span className="truncate">{product.category}</span>
             <span aria-hidden="true">·</span>
             <span className="shrink-0 font-medium text-[#E7D3A1]">
-              {product.inStock ? 'Available' : 'Out of Stock'}
+              {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
             </span>
           </div>
 
@@ -118,7 +120,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
                 className="flex-1 min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold plum-pill-btn inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[filter,transform] duration-200"
               >
                 <MessageCircle className="w-3.5 h-3.5 text-[#FFE69A]" strokeWidth={1.5} />
-                {product.inStock ? 'Enquire / Consult' : 'Out of Stock'}
+                {effectivelyInStock ? 'Enquire / Consult' : 'Out of Stock'}
               </button>
             )}
 
