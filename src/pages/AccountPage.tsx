@@ -80,6 +80,8 @@ export const AccountPage: React.FC = () => {
   const [dob, setDob] = useState('');
   const [password, setPassword] = useState('');
   const [website, setWebsite] = useState('');
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtp, setResetOtp] = useState('');
   const [authMsg, setAuthMsg] = useState<string | { message: string; resetUrl?: string; emailSent?: boolean } | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -327,25 +329,86 @@ export const AccountPage: React.FC = () => {
         setAuthError('Please enter the email address registered with your account.');
         return;
       }
+
+      if (!resetOtpSent) {
+        setIsSubmittingAuth(true);
+        try {
+          const resp = await fetch('/api/auth/request-reset', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              email: email.trim(),
+              clientOrigin: window.location.origin,
+            }),
+          });
+          const data = await safeJson<{ ok?: boolean; message?: string; error?: string }>(resp);
+          if (!resp.ok) {
+            setAuthError(data.error || 'Unable to send password reset OTP.');
+          } else {
+            setResetOtpSent(true);
+            setAuthMsg({
+              message:
+                data.message ||
+                'A 6-digit verification OTP has been sent to your email address.',
+            });
+          }
+        } catch {
+          setAuthError('Unable to send password reset request. Please check your connection.');
+        } finally {
+          setIsSubmittingAuth(false);
+        }
+        return;
+      }
+
+      const cleanOtp = resetOtp.trim();
+      if (!/^\d{6}$/.test(cleanOtp)) {
+        setAuthError('Please enter the 6-digit OTP sent to your email.');
+        return;
+      }
+      if (newPassword.length < 8) {
+        setAuthError('New password must be at least 8 characters long.');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setAuthError('Passwords do not match. Please ensure both fields are identical.');
+        return;
+      }
+
       setIsSubmittingAuth(true);
       try {
-        const resp = await fetch('/api/auth/request-reset', {
+        const resp = await fetch('/api/auth/reset-password', {
           method: 'POST',
           credentials: 'same-origin',
           headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            email: email.trim(),
-            clientOrigin: window.location.origin,
-          }),
+          body: JSON.stringify({ email: email.trim(), otp: cleanOtp, newPassword }),
         });
-        const data = await safeJson<{ ok?: boolean; message?: string; error?: string }>(resp);
+        const data = await safeJson<{
+          error?: string;
+          message?: string;
+          role?: string;
+          token?: string;
+          user?: any;
+          staffSession?: any;
+        }>(resp);
         if (!resp.ok) {
-          setAuthError(data.error || 'Unable to send password reset request.');
+          setAuthError(data.error || 'Invalid or expired OTP. Please try again.');
         } else {
-          setAuthMsg({ message: data.message || 'If an account exists, a password reset email has been sent.' });
+          showToast(data.message || 'Password successfully updated.');
+          setResetOtpSent(false);
+          setResetOtp('');
+          setPassword('');
+          setNewPassword('');
+          setConfirmPassword('');
+          if (data.token && data.user) {
+            setCustomerSession(data.token, data.user);
+            navigate('/');
+            return;
+          }
+          setAuthMode('login');
         }
       } catch {
-        setAuthError('Unable to send password reset request. Please check your connection.');
+        setAuthError('Unable to connect to server. Please check your internet connection.');
       } finally {
         setIsSubmittingAuth(false);
       }
@@ -978,6 +1041,8 @@ export const AccountPage: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setAuthMode('reset');
+                  setResetOtpSent(false);
+                  setResetOtp('');
                   setAuthError(null);
                   setAuthMsg(null);
                 }}
@@ -1202,6 +1267,100 @@ export const AccountPage: React.FC = () => {
                 </>
               )}
 
+              {authMode === 'reset' && resetOtpSent && (
+                <div className="space-y-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      6-Digit Email OTP
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      required
+                      value={resetOtp}
+                      onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input tracking-[0.25em] font-numeric"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      New Password
+                    </span>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimum 8 characters"
+                        className="w-full min-h-[44px] pl-3.5 pr-11 py-2 rounded-xl ivory-input"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#D6D1E0] hover:text-[#FFFFFF] z-10 p-1"
+                        aria-label="Toggle password visibility"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      Confirm New Password
+                    </span>
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input"
+                    />
+                  </label>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      disabled={isSubmittingAuth}
+                      onClick={async () => {
+                        setAuthError(null);
+                        setIsSubmittingAuth(true);
+                        try {
+                          const r = await fetch('/api/auth/request-reset', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+                            body: JSON.stringify({ email: email.trim() }),
+                          });
+                          const d = await safeJson<{ message?: string; error?: string }>(r);
+                          if (!r.ok) setAuthError(d.error || 'Could not resend OTP.');
+                          else setAuthMsg({ message: d.message || 'A new 6-digit OTP has been sent.' });
+                        } finally {
+                          setIsSubmittingAuth(false);
+                        }
+                      }}
+                      className="text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                    >
+                      Resend OTP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetOtpSent(false);
+                        setResetOtp('');
+                        setAuthError(null);
+                        setAuthMsg(null);
+                      }}
+                      className="text-[#D6D1E0] hover:text-[#FFFFFF] underline"
+                    >
+                      Change Email
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                 <button
                   type="submit"
@@ -1214,7 +1373,9 @@ export const AccountPage: React.FC = () => {
                     ? 'Sign In'
                     : authMode === 'register'
                     ? 'Create Account'
-                    : 'Send Reset Link'}
+                    : resetOtpSent
+                    ? 'Verify OTP & Update Password'
+                    : 'Send OTP to Email'}
                 </button>
                 {authError && (
                   <p

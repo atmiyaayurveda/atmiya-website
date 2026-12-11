@@ -52,7 +52,7 @@ import {
 import {
   dispatchConsultationNotificationCf,
   dispatchOrderNotificationsCf,
-  sendPasswordResetEmailCf,
+  sendPasswordResetOtpEmailCf,
   sendTestEmailCf,
 } from './notifications.ts';
 import { INITIAL_PRODUCTS } from '../server/seedData.ts';
@@ -89,6 +89,39 @@ function checkAdminRateLimit(req: Request, identifier: string): boolean {
   if (bucket.count >= 10) {
     return false;
   }
+  bucket.count += 1;
+  return true;
+}
+
+function generate6DigitOtp(): string {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return String(100000 + (arr[0] % 900000));
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  const bytes = new Uint8Array(digest);
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, '0');
+  return out;
+}
+
+const otpRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkOtpRateLimit(req: Request, scope: string, email: string): boolean {
+  const ip =
+    req.headers.get('cf-connecting-ip') ||
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    'unknown';
+  const key = `${scope}:${ip}:${email}`;
+  const now = Date.now();
+  const bucket = otpRateBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    otpRateBuckets.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    return true;
+  }
+  if (bucket.count >= 5) return false;
   bucket.count += 1;
   return true;
 }
@@ -817,31 +850,8 @@ export async function handleApiRequest(
       if (!isValidEmail(email)) {
         return jsonRes({ error: 'Please provide a valid email address.' }, 400);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        const users = await loadAllUsers(saToken);
-        const user = users.find((u) => u.email.toLowerCase() === email);
-        if (user) {
-          user.resetToken = randomHex(32);
-          user.resetExpiresAt = Date.now() + 30 * 60 * 1000;
-          await saveCustomerSplit(user, saToken);
-          await sendPasswordResetEmailCf(env, email, user.resetToken, resolvePublicOrigin(req, env));
-        }
-      }
-      return jsonRes({
-        ok: true,
-        message:
-          'If an account exists for that email, a secure password reset link has been sent to your email address. Please check your inbox and spam folder.',
-      });
-    }
-
-    if (method === 'POST' && route === '/auth/reset-password') {
-      const body = await readJsonBody(req);
-      const email = sanitizeText(body.email, 160).toLowerCase();
-      const token = sanitizeText(body.token, 128);
-      const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
-      if (!isValidEmail(email) || !token || newPassword.length < 8) {
-        return jsonRes({ error: 'Valid reset token and password (8+ characters) are required.' }, 400);
+      if (!checkOtpRateLimit(req, 'otp-req', email)) {
+        return jsonRes({ error: 'Too many OTP requests. Please try again in 15 minutes.' }, 429);
       }
       const saToken = await getServiceAccountAccessToken(env);
       if (!saToken) {
@@ -849,8 +859,55 @@ export async function handleApiRequest(
       }
       const users = await loadAllUsers(saToken);
       const user = users.find((u) => u.email.toLowerCase() === email);
-      if (!user || !user.resetToken || user.resetToken !== token || !user.resetExpiresAt || user.resetExpiresAt < Date.now()) {
-        return jsonRes({ error: 'Invalid or expired password reset link.' }, 400);
+      if (user) {
+        const otp = generate6DigitOtp();
+        user.resetToken = await sha256Hex(`${email}:${otp}`);
+        user.resetExpiresAt = Date.now() + 15 * 60 * 1000;
+        await saveCustomerSplit(user, saToken);
+        const mailRes = await sendPasswordResetOtpEmailCf(env, email, otp);
+        if (mailRes.status === 'not_configured') {
+          return jsonRes(
+            { error: 'Email service (RESEND_API_KEY) is not configured on the server. Please configure it to send OTP emails.' },
+            503,
+          );
+        }
+        if (mailRes.status === 'failed') {
+          return jsonRes({ error: 'Unable to send OTP email right now. Please try again shortly.' }, 502);
+        }
+      }
+      return jsonRes({
+        ok: true,
+        otpSent: true,
+        message:
+          'If an account exists for that email, a 6-digit verification OTP has been sent to your email address (valid for 15 minutes).',
+      });
+    }
+
+    if (method === 'POST' && route === '/auth/reset-password') {
+      const body = await readJsonBody(req);
+      const email = sanitizeText(body.email, 160).toLowerCase();
+      const otpOrToken = sanitizeText(body.otp || body.token, 128);
+      const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+      if (!isValidEmail(email) || !otpOrToken || newPassword.length < 8) {
+        return jsonRes({ error: 'Valid email, 6-digit OTP, and password (8+ characters) are required.' }, 400);
+      }
+      if (!checkOtpRateLimit(req, 'otp-verify', email)) {
+        return jsonRes({ error: 'Too many incorrect OTP attempts. Please request a new OTP after 15 minutes.' }, 429);
+      }
+      const saToken = await getServiceAccountAccessToken(env);
+      if (!saToken) {
+        return jsonRes({ error: 'Database service account not configured.' }, 503);
+      }
+      const users = await loadAllUsers(saToken);
+      const user = users.find((u) => u.email.toLowerCase() === email);
+      const expectedHash = await sha256Hex(`${email}:${otpOrToken}`);
+      const otpMatches = Boolean(
+        user?.resetToken &&
+          (timingSafeEqualStrings(user.resetToken, expectedHash) ||
+            timingSafeEqualStrings(user.resetToken, otpOrToken)),
+      );
+      if (!user || !otpMatches || !user.resetExpiresAt || user.resetExpiresAt < Date.now()) {
+        return jsonRes({ error: 'Invalid or expired OTP. Please check the code or request a new one.' }, 400);
       }
       user.passwordHash = await hashPassword(newPassword);
       user.passwordUpdatedAt = new Date().toISOString();

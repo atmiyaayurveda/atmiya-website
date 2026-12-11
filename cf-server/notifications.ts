@@ -57,28 +57,38 @@ async function sendEmailViaResendOrWebhook(
   return { status: 'not_configured' };
 }
 
-export async function sendPasswordResetEmailCf(
+export async function sendPasswordResetOtpEmailCf(
   env: Env,
   email: string,
-  resetToken: string,
-  origin: string,
+  otp: string,
 ): Promise<{ ok: boolean; status: 'sent' | 'failed' | 'not_configured' }> {
-  const resetUrl = `${origin.replace(/\/$/, '')}/account?reset=${encodeURIComponent(
-    resetToken,
-  )}&email=${encodeURIComponent(email)}`;
-  const subject = 'Atmiya Ayurveda — Password Reset Request';
+  const subject = 'Atmiya Ayurveda — Password Reset OTP';
   const text = [
     'Namaste,',
     '',
     'We received a request to reset the password for your Atmiya Ayurveda account.',
-    'Use the link below within 30 minutes to set a new password:',
+    `Your 6-digit verification OTP is: ${otp}`,
     '',
-    resetUrl,
+    'This OTP is valid for 15 minutes. Do not share this code with anyone.',
     '',
     'If you did not request this, you can safely ignore this email.',
   ].join('\n');
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#1A1124;color:#F7F3EA;border-radius:16px;">
+      <h2 style="margin:0 0 12px;color:#E7D3A1;font-weight:600;">Atmiya Ayurveda — Password Reset</h2>
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#E2DFEB;">
+        Use the 6-digit verification OTP below to reset your account password. This code is valid for <strong>15 minutes</strong>.
+      </p>
+      <div style="padding:16px;text-align:center;background:#2A1C3A;border:1px solid #D4AF37;border-radius:12px;margin:0 0 16px;">
+        <span style="font-size:28px;letter-spacing:8px;font-weight:700;color:#FFE69A;">${otp}</span>
+      </div>
+      <p style="margin:0;font-size:12px;color:#D6D1E0;">
+        Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email.
+      </p>
+    </div>
+  `;
 
-  const res = await sendEmailViaResendOrWebhook(env, email, subject, text);
+  const res = await sendEmailViaResendOrWebhook(env, email, subject, text, html);
   return { ok: res.status === 'sent', status: res.status };
 }
 
