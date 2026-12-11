@@ -56,6 +56,7 @@ import {
   sendTestEmailCf,
 } from './notifications.ts';
 import { INITIAL_PRODUCTS } from '../server/seedData.ts';
+import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
   ALL_STAFF_PERMISSIONS,
   BOOTSTRAP_ADMIN_EMAILS,
@@ -323,6 +324,7 @@ function computeTotals(
   coupons: CouponCode[],
   settings: StoreSettings,
   couponCode?: string | null,
+  paymentMethod: 'cashfree' | 'cod' = 'cod',
 ):
   | { error: string }
   | {
@@ -379,8 +381,12 @@ function computeTotals(
   }
 
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
-  const shippingCharge =
-    discountedSubtotal >= settings.freeShippingThreshold ? 0 : Math.max(0, settings.shippingCharge);
+  const totalQuantity = snapshots.reduce((sum, s) => sum + s.quantity, 0);
+  const shippingCharge = calculateShippingForQty(
+    totalQuantity,
+    paymentMethod === 'cod',
+    settings.shippingTiers,
+  );
   const taxAmount = Math.round((discountedSubtotal * Math.max(0, settings.taxRatePercent)) / 100);
   const totalAmount = Math.max(1, discountedSubtotal + shippingCharge + taxAmount);
 
@@ -1250,7 +1256,7 @@ export async function handleApiRequest(
         );
       }
 
-      const computed = computeTotals(items, catalog.products, coupons, catalog.settings, couponCode);
+      const computed = computeTotals(items, catalog.products, coupons, catalog.settings, couponCode, paymentMethod);
       if ('error' in computed) {
         return jsonRes({ error: computed.error }, 400);
       }
@@ -1861,7 +1867,12 @@ export async function handleApiRequest(
         if (!isAdmin && !hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const body = await readJsonBody(req);
         const existing = (await fsGetDoc('/settings/store', saToken)) || {};
-        let nextSettings: Record<string, unknown> = { ...existing, ...body, updatedAt: new Date().toISOString() };
+        let nextSettings: Record<string, unknown> = {
+          ...existing,
+          ...body,
+          ...(Array.isArray(body.shippingTiers) ? { shippingTiers: sanitizeShippingTiers(body.shippingTiers) } : {}),
+          updatedAt: new Date().toISOString(),
+        };
         if (route === '/admin/doctor-schedules' && Array.isArray(body.doctorSchedules)) {
           nextSettings = { ...existing, doctorSchedules: body.doctorSchedules, updatedAt: new Date().toISOString() };
         } else if (route === '/admin/doctor-photos' && body.doctorPhotos) {

@@ -22,6 +22,7 @@ import type {
   StoreSettings,
 } from '../src/types.ts';
 import { getServiceAccountAccessToken } from './crypto.ts';
+import { DEFAULT_SHIPPING_TIERS, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import type { AdminConfigRecord, Env, StoredStaffUser, StoredUser } from './types.ts';
 
 const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
@@ -403,6 +404,9 @@ export async function loadPublicCatalog(env: Env): Promise<{
           : INITIAL_SETTINGS.showProductsOnWebsite ?? true,
       shippingCharge: Number(d.shippingCharge ?? INITIAL_SETTINGS.shippingCharge),
       freeShippingThreshold: Number(d.freeShippingThreshold ?? INITIAL_SETTINGS.freeShippingThreshold),
+      shippingTiers: Array.isArray(d.shippingTiers) && d.shippingTiers.length > 0
+        ? sanitizeShippingTiers(d.shippingTiers)
+        : DEFAULT_SHIPPING_TIERS,
       taxRatePercent: Number(d.taxRatePercent ?? INITIAL_SETTINGS.taxRatePercent),
       codEnabled: Boolean(d.codEnabled ?? INITIAL_SETTINGS.codEnabled),
       clinicHours: String(d.clinicHours || INITIAL_SETTINGS.clinicHours),

@@ -8,6 +8,7 @@ import http from 'http';
 import path from 'path';
 import { z } from 'zod';
 import { ATMIYA_SYSTEM_INSTRUCTION } from './server/atmiyaPrompt.ts';
+import { calculateShippingForQty, sanitizeShippingTiers } from './src/utils/shipping.ts';
 import type {
   ConsultationEnquiry,
   ConsultationMode,
@@ -709,7 +710,11 @@ function computeTotals(
 
   const netSubtotal = Math.max(0, subtotal - discountAmount);
   const totalQuantity = snapshots.reduce((sum, s) => sum + s.quantity, 0);
-  const shippingCharge = getShippingForQty(totalQuantity, paymentMethod === 'cod');
+  const shippingCharge = calculateShippingForQty(
+    totalQuantity,
+    paymentMethod === 'cod',
+    db.settings.shippingTiers,
+  );
   const taxAmount = Math.round(((netSubtotal * db.settings.taxRatePercent) / 100) * 100) / 100;
   const totalAmount = Math.round((netSubtotal + shippingCharge + taxAmount) * 100) / 100;
 
@@ -5198,6 +5203,9 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         0,
         Number(req.body?.freeShippingThreshold ?? db.settings.freeShippingThreshold),
       ),
+      shippingTiers: Array.isArray(req.body?.shippingTiers)
+        ? sanitizeShippingTiers(req.body.shippingTiers)
+        : db.settings.shippingTiers,
       taxRatePercent: Math.max(0, Number(req.body?.taxRatePercent ?? db.settings.taxRatePercent)),
       codEnabled: Boolean(req.body?.codEnabled ?? db.settings.codEnabled),
       clinicHours: sanitizeText(req.body?.clinicHours || db.settings.clinicHours, 200),

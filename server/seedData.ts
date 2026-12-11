@@ -7,6 +7,7 @@ import type {
   Product,
   StoreSettings,
 } from '../src/types.ts';
+import { DEFAULT_SHIPPING_TIERS } from '../src/utils/shipping.ts';
 
 const NOW = '2026-12-03T00:00:00.000Z';
 
@@ -51,8 +52,9 @@ export const DEFAULT_DOCTOR_SCHEDULES: DoctorScheduleConfig[] = [
 
 export const INITIAL_SETTINGS: StoreSettings = {
   showProductsOnWebsite: true,
-  shippingCharge: 80,
+  shippingCharge: 125,
   freeShippingThreshold: 1500,
+  shippingTiers: DEFAULT_SHIPPING_TIERS,
   taxRatePercent: 0,
   codEnabled: true,
   clinicHours: '[ADD CONFIRMED CONSULTATION HOURS]',

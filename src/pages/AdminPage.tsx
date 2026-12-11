@@ -60,6 +60,7 @@ import {
 import { buildApiHeaders } from '../utils/cookies.ts';
 import { compressImageToDataUrl } from '../utils/imageCompress.ts';
 import { downloadAssessmentPdf } from '../utils/assessmentPdf.ts';
+import { DEFAULT_SHIPPING_TIERS } from '../utils/shipping.ts';
 import { AdminOverview } from '../components/admin/AdminOverview.tsx';
 import {
   DEFAULT_ABOUT_US_CONFIG,
@@ -4644,7 +4645,11 @@ export const AdminPage: React.FC = () => {
                   body: JSON.stringify(settings),
                 });
                 const d = await resp.json().catch(() => ({}));
-                if (resp.ok && isVerifiedAdminSignedIn()) {
+                if (!resp.ok) {
+                  showToast(d.error || 'Could not save clinic and shipping settings.');
+                  return;
+                }
+                if (isVerifiedAdminSignedIn()) {
                   await saveSettingsToFirestore(d.settings || settings);
                 }
                 await refreshCatalog();
@@ -4653,29 +4658,116 @@ export const AdminPage: React.FC = () => {
               className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4"
             >
               <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">Shipping, Tax &amp; Clinic Details</h2>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block space-y-1">
-                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Shipping Charge (₹)</span>
-                  <input
-                    type="number"
-                    value={settings.shippingCharge}
-                    onChange={(e) =>
-                      setSettings({ ...settings, shippingCharge: Number(e.target.value) })
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
-                  />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Free Shipping Threshold (₹)</span>
-                  <input
-                    type="number"
-                    value={settings.freeShippingThreshold}
-                    onChange={(e) =>
-                      setSettings({ ...settings, freeShippingThreshold: Number(e.target.value) })
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
-                  />
-                </label>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-semibold">
+                    Quantity-Based Shipping Tiers (Prepaid &amp; COD)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const currentTiers =
+                        settings.shippingTiers && settings.shippingTiers.length > 0
+                          ? settings.shippingTiers
+                          : DEFAULT_SHIPPING_TIERS;
+                      const lastTier = currentTiers[currentTiers.length - 1] || {
+                        maxProducts: 0,
+                        prepaidCharge: 125,
+                        codCharge: 175,
+                      };
+                      setSettings({
+                        ...settings,
+                        shippingTiers: [
+                          ...currentTiers,
+                          {
+                            maxProducts: lastTier.maxProducts + 4,
+                            prepaidCharge: lastTier.prepaidCharge + 50,
+                            codCharge: lastTier.codCharge + 50,
+                          },
+                        ],
+                      });
+                    }}
+                    className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[#f2521b]/10 text-[#f2521b] hover:bg-[#f2521b]/20"
+                  >
+                    + Add Tier
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {(settings.shippingTiers && settings.shippingTiers.length > 0
+                    ? settings.shippingTiers
+                    : DEFAULT_SHIPPING_TIERS
+                  ).map((tier, idx, arr) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10"
+                    >
+                      <label className="block space-y-1">
+                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                          Max Products
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          value={tier.maxProducts}
+                          onChange={(e) => {
+                            const updated = arr.map((t, i) =>
+                              i === idx ? { ...t, maxProducts: Math.max(1, Number(e.target.value)) } : t,
+                            );
+                            setSettings({ ...settings, shippingTiers: updated });
+                          }}
+                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                          Prepaid (₹)
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={tier.prepaidCharge}
+                          onChange={(e) => {
+                            const updated = arr.map((t, i) =>
+                              i === idx ? { ...t, prepaidCharge: Math.max(0, Number(e.target.value)) } : t,
+                            );
+                            setSettings({ ...settings, shippingTiers: updated });
+                          }}
+                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
+                        />
+                      </label>
+                      <label className="block space-y-1">
+                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                          COD (₹)
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={tier.codCharge}
+                          onChange={(e) => {
+                            const updated = arr.map((t, i) =>
+                              i === idx ? { ...t, codCharge: Math.max(0, Number(e.target.value)) } : t,
+                            );
+                            setSettings({ ...settings, shippingTiers: updated });
+                          }}
+                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
+                        />
+                      </label>
+                      {arr.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = arr.filter((_, i) => i !== idx);
+                            setSettings({ ...settings, shippingTiers: updated });
+                          }}
+                          className="min-h-[40px] px-2.5 rounded-lg text-xs text-rose-500 hover:bg-rose-500/10"
+                          title="Remove tier"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
               <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
                 <input

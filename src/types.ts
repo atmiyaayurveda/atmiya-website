@@ -323,10 +323,17 @@ export type PolicyPageKey =
 
 export type PoliciesContentConfig = Partial<Record<PolicyPageKey, string>>;
 
+export interface ShippingTier {
+  maxProducts: number;
+  prepaidCharge: number;
+  codCharge: number;
+}
+
 export interface StoreSettings {
   showProductsOnWebsite?: boolean;
   shippingCharge: number;
   freeShippingThreshold: number;
+  shippingTiers?: ShippingTier[];
   taxRatePercent: number;
   codEnabled: boolean;
   clinicHours: string;

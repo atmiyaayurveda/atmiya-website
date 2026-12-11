@@ -19,6 +19,7 @@ import { ProductVisualFrame } from '../components/BotanicalArt.tsx';
 import { buildApiHeaders } from '../utils/cookies.ts';
 import { safeJson } from '../utils/api.ts';
 import { formatProductPrice } from '../utils/display.ts';
+import { calculateShippingForQty } from '../utils/shipping.ts';
 
 function useActiveCoupons(scope: 'checkout' | 'consultation' = 'checkout'): CouponCode[] {
   const [coupons, setCoupons] = useState<CouponCode[]>([]);
@@ -158,21 +159,7 @@ export const CartPage: React.FC = () => {
   const discount = appliedCoupon?.discountAmount || 0;
   const netSubtotal = Math.max(0, subtotal - discount);
 
-  // Automated Shipping Calculation:
-  // - Max 4 qty: Prepaid ₹125, COD ₹175
-  // - Max 8 qty: Prepaid ₹175, COD ₹250
-  // - Max 12 qty: Prepaid ₹250, COD ₹325
-  // - Above 12 qty: Prepaid ₹275, COD ₹400
-  const isCodSelected = window.location.pathname.includes('/checkout'); // or evaluated in checkout
-  const getShippingForQty = (qty: number, isCod: boolean) => {
-    if (qty <= 0) return 0;
-    if (qty <= 4) return isCod ? 175 : 125;
-    if (qty <= 8) return isCod ? 250 : 175;
-    if (qty <= 12) return isCod ? 325 : 250;
-    return isCod ? 400 : 275;
-  };
-
-  const shipping = getShippingForQty(totalQuantity, false);
+  const shipping = calculateShippingForQty(totalQuantity, false, settings.shippingTiers);
   const tax = Math.round(((netSubtotal * settings.taxRatePercent) / 100) * 100) / 100;
   const total = Math.round((netSubtotal + shipping + tax) * 100) / 100;
 
@@ -539,15 +526,9 @@ export const CheckoutPage: React.FC = () => {
   const discount = appliedCoupon?.discountAmount || 0;
   const netSubtotal = Math.max(0, subtotal - discount);
 
-  const getShippingForQty = (qty: number, isCod: boolean) => {
-    if (qty <= 0) return 0;
-    if (qty <= 4) return isCod ? 175 : 125;
-    if (qty <= 8) return isCod ? 250 : 175;
-    if (qty <= 12) return isCod ? 325 : 250;
-    return isCod ? 400 : 275;
-  };
-
-  const shipping = getShippingForQty(totalQuantity, paymentMethod === 'cod');
+  const prepaidShipping = calculateShippingForQty(totalQuantity, false, settings.shippingTiers);
+  const codShipping = calculateShippingForQty(totalQuantity, true, settings.shippingTiers);
+  const shipping = paymentMethod === 'cod' ? codShipping : prepaidShipping;
   const tax = Math.round(((netSubtotal * settings.taxRatePercent) / 100) * 100) / 100;
   const total = Math.round((netSubtotal + shipping + tax) * 100) / 100;
 
@@ -990,9 +971,14 @@ export const CheckoutPage: React.FC = () => {
                       className="mt-1 accent-[#D4AF37]"
                     />
                     <div>
-                      <div className="flex items-center gap-2 font-medium text-sm">
-                        <CreditCard className="w-4 h-4 text-[#D4AF37]" />
-                        Cashfree Online Payment ({cashfreeEnv})
+                      <div className="flex items-center justify-between gap-2 font-medium text-sm">
+                        <span className="flex items-center gap-2">
+                          <CreditCard className="w-4 h-4 text-[#D4AF37]" />
+                          Cashfree Online Payment ({cashfreeEnv})
+                        </span>
+                        <span className="text-xs font-numeric text-[#E7D3A1]">
+                          Shipping ₹{prepaidShipping.toLocaleString('en-IN')}
+                        </span>
                       </div>
                       <p className="text-xs mt-1 text-[#D6D1E0]">
                         UPI, Debit &amp; Credit Cards, and Net Banking via Cashfree server-verified
@@ -1024,9 +1010,14 @@ export const CheckoutPage: React.FC = () => {
                         className="mt-1 accent-[#D4AF37]"
                       />
                       <div>
-                        <div className="flex items-center gap-2 font-medium text-sm">
-                          <Truck className="w-4 h-4 text-[#D4AF37]" />
-                          Cash on Delivery (COD)
+                        <div className="flex items-center justify-between gap-2 font-medium text-sm">
+                          <span className="flex items-center gap-2">
+                            <Truck className="w-4 h-4 text-[#D4AF37]" />
+                            Cash on Delivery (COD)
+                          </span>
+                          <span className="text-xs font-numeric text-[#E7D3A1]">
+                            Shipping ₹{codShipping.toLocaleString('en-IN')}
+                          </span>
                         </div>
                         <p className="text-xs mt-1 text-[#D6D1E0]">
                           Pay ₹{total.toLocaleString('en-IN')} upon delivery.
@@ -1104,7 +1095,10 @@ export const CheckoutPage: React.FC = () => {
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-[#D6D1E0]">Shipping</span>
+                  <span className="text-[#D6D1E0]">
+                    Shipping ({totalQuantity} {totalQuantity === 1 ? 'item' : 'items'} •{' '}
+                    {paymentMethod === 'cod' ? 'COD' : 'Prepaid'})
+                  </span>
                   <span className="font-numeric text-[#FFFFFF]">
                     {shipping === 0 ? 'Complimentary' : `₹${shipping.toLocaleString('en-IN')}`}
                   </span>
