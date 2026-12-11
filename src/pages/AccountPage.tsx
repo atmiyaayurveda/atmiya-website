@@ -80,7 +80,13 @@ export const AccountPage: React.FC = () => {
   const [dob, setDob] = useState('');
   const [password, setPassword] = useState('');
   const [website, setWebsite] = useState('');
-  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtpSent, setResetOtpSent] = useState(() => {
+    try {
+      return Boolean(window.sessionStorage.getItem('atmiya_reset_otp_email'));
+    } catch {
+      return false;
+    }
+  });
   const [resetOtp, setResetOtp] = useState('');
   const [authMsg, setAuthMsg] = useState<string | { message: string; resetUrl?: string; emailSent?: boolean } | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -347,6 +353,11 @@ export const AccountPage: React.FC = () => {
             setAuthError(data.error || 'Unable to send password reset OTP.');
           } else {
             setResetOtpSent(true);
+            try {
+              window.sessionStorage.setItem('atmiya_reset_otp_email', email.trim());
+            } catch {
+              // ignore storage errors
+            }
             setAuthMsg({
               message:
                 data.message ||
@@ -396,6 +407,11 @@ export const AccountPage: React.FC = () => {
         } else {
           showToast(data.message || 'Password successfully updated.');
           setResetOtpSent(false);
+          try {
+            window.sessionStorage.removeItem('atmiya_reset_otp_email');
+          } catch {
+            // ignore storage errors
+          }
           setResetOtp('');
           setPassword('');
           setNewPassword('');
@@ -1265,6 +1281,21 @@ export const AccountPage: React.FC = () => {
                     .
                   </p>
                 </>
+              )}
+
+              {authMode === 'reset' && !resetOtpSent && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetOtpSent(true);
+                      setAuthError(null);
+                    }}
+                    className="text-xs text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                  >
+                    Already have a 6-digit OTP? Enter OTP
+                  </button>
+                </div>
               )}
 
               {authMode === 'reset' && resetOtpSent && (
