@@ -4658,115 +4658,69 @@ export const AdminPage: React.FC = () => {
               className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4"
             >
               <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">Shipping, Tax &amp; Clinic Details</h2>
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-semibold">
-                    Quantity-Based Shipping Tiers (Prepaid &amp; COD)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const currentTiers =
-                        settings.shippingTiers && settings.shippingTiers.length > 0
-                          ? settings.shippingTiers
-                          : DEFAULT_SHIPPING_TIERS;
-                      const lastTier = currentTiers[currentTiers.length - 1] || {
-                        maxProducts: 0,
-                        prepaidCharge: 125,
-                        codCharge: 175,
-                      };
-                      setSettings({
-                        ...settings,
-                        shippingTiers: [
-                          ...currentTiers,
-                          {
-                            maxProducts: lastTier.maxProducts + 4,
-                            prepaidCharge: lastTier.prepaidCharge + 50,
-                            codCharge: lastTier.codCharge + 50,
-                          },
-                        ],
+              <div className="space-y-3">
+                <span className="block text-xs uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-semibold">
+                  Shipping Charges by Product Quantity (3 Sets)
+                </span>
+                <div className="space-y-2.5">
+                  {[0, 1, 2].map((idx) => {
+                    const baseTiers =
+                      settings.shippingTiers && settings.shippingTiers.length >= 3
+                        ? settings.shippingTiers
+                        : DEFAULT_SHIPPING_TIERS;
+                    const tier = baseTiers[idx] || DEFAULT_SHIPPING_TIERS[idx];
+                    const updateTier = (patch: Partial<{ maxProducts: number; prepaidCharge: number }>) => {
+                      const next = [0, 1, 2].map((i) => {
+                        const existing = baseTiers[i] || DEFAULT_SHIPPING_TIERS[i];
+                        if (i !== idx) return existing;
+                        const maxProducts = patch.maxProducts ?? existing.maxProducts;
+                        const prepaidCharge = patch.prepaidCharge ?? existing.prepaidCharge;
+                        return {
+                          maxProducts,
+                          prepaidCharge,
+                          codCharge: prepaidCharge + 50,
+                        };
                       });
-                    }}
-                    className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[#f2521b]/10 text-[#f2521b] hover:bg-[#f2521b]/20"
-                  >
-                    + Add Tier
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {(settings.shippingTiers && settings.shippingTiers.length > 0
-                    ? settings.shippingTiers
-                    : DEFAULT_SHIPPING_TIERS
-                  ).map((tier, idx, arr) => (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-[1fr_1fr_1fr_auto] gap-2 items-end p-2.5 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/5 dark:border-white/10"
-                    >
-                      <label className="block space-y-1">
-                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
-                          Max Products
-                        </span>
-                        <input
-                          type="number"
-                          min={1}
-                          value={tier.maxProducts}
-                          onChange={(e) => {
-                            const updated = arr.map((t, i) =>
-                              i === idx ? { ...t, maxProducts: Math.max(1, Number(e.target.value)) } : t,
-                            );
-                            setSettings({ ...settings, shippingTiers: updated });
-                          }}
-                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
-                          Prepaid (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={tier.prepaidCharge}
-                          onChange={(e) => {
-                            const updated = arr.map((t, i) =>
-                              i === idx ? { ...t, prepaidCharge: Math.max(0, Number(e.target.value)) } : t,
-                            );
-                            setSettings({ ...settings, shippingTiers: updated });
-                          }}
-                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
-                        />
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
-                          COD (₹)
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={tier.codCharge}
-                          onChange={(e) => {
-                            const updated = arr.map((t, i) =>
-                              i === idx ? { ...t, codCharge: Math.max(0, Number(e.target.value)) } : t,
-                            );
-                            setSettings({ ...settings, shippingTiers: updated });
-                          }}
-                          className="w-full min-h-[40px] px-2.5 rounded-lg sunrise-input"
-                        />
-                      </label>
-                      {arr.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const updated = arr.filter((_, i) => i !== idx);
-                            setSettings({ ...settings, shippingTiers: updated });
-                          }}
-                          className="min-h-[40px] px-2.5 rounded-lg text-xs text-rose-500 hover:bg-rose-500/10"
-                          title="Remove tier"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                      setSettings({ ...settings, shippingTiers: next });
+                    };
+                    return (
+                      <div key={idx} className="space-y-1">
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                              Tier {idx + 1} — Product Quantity
+                            </span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={tier.maxProducts}
+                              onChange={(e) =>
+                                updateTier({ maxProducts: Math.max(1, Number(e.target.value) || 1) })
+                              }
+                              className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                            />
+                          </label>
+                          <label className="block space-y-1">
+                            <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                              Tier {idx + 1} — Shipping Charges (₹)
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              value={tier.prepaidCharge}
+                              onChange={(e) =>
+                                updateTier({ prepaidCharge: Math.max(0, Number(e.target.value) || 0) })
+                              }
+                              className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                            />
+                          </label>
+                        </div>
+                        <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">
+                          Up to {tier.maxProducts} products: Prepaid ₹{tier.prepaidCharge} · COD ₹{tier.prepaidCharge + 50}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
               <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
