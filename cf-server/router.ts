@@ -55,6 +55,7 @@ import {
   sendPasswordResetEmailCf,
   sendTestEmailCf,
 } from './notifications.ts';
+import { INITIAL_PRODUCTS } from '../server/seedData.ts';
 import {
   ALL_STAFF_PERMISSIONS,
   BOOTSTRAP_ADMIN_EMAILS,
@@ -1789,12 +1790,17 @@ export async function handleApiRequest(
         if (!hasPerm('products:edit')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/products/', ''));
         const body = await readJsonBody(req);
-        await fsSetDoc(
-          `/products/${id}`,
-          { ...body, id, updatedAt: new Date().toISOString() },
-          saToken,
-        );
-        return jsonRes({ product: { ...body, id } });
+        const existingDoc = await fsGetDoc(`/products/${id}`, saToken);
+        const seedProd = INITIAL_PRODUCTS.find((p) => p.id === id) || {};
+        const merged = {
+          ...seedProd,
+          ...(existingDoc || {}),
+          ...body,
+          id,
+          updatedAt: new Date().toISOString(),
+        };
+        await fsSetDoc(`/products/${id}`, merged, saToken);
+        return jsonRes({ product: merged });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/products/')) {

@@ -904,13 +904,16 @@ export const AdminPage: React.FC = () => {
     });
     const d = await resp.json().catch(() => ({}));
     if (resp.ok) {
-      if (isVerifiedAdminSignedIn() && d.product) {
-        await saveProductToFirestore(d.product);
-      }
+      const updatedProd: Product = d.product || editingProduct;
+      setProducts((prev) => prev.map((p) => (p.id === updatedProd.id ? updatedProd : p)));
       setEditingProduct(null);
-      await loadDashboard();
-      await refreshCatalog();
       showToast('Product updated.');
+      if (isVerifiedAdminSignedIn() && d.product) {
+        void saveProductToFirestore(d.product).catch(() => {});
+      }
+      void refreshCatalog();
+    } else {
+      showToast(d.error || 'Could not update product.');
     }
   };
 
@@ -967,12 +970,14 @@ export const AdminPage: React.FC = () => {
       });
       const d = await resp.json().catch(() => ({}));
       if (resp.ok) {
-        if (isVerifiedAdminSignedIn() && d.product) {
-          await saveProductToFirestore(d.product);
+        if (d.product) {
+          setProducts((prev) => prev.map((p) => (p.id === d.product.id ? d.product : p)));
         }
-        await loadDashboard();
-        await refreshCatalog();
         showToast(`${product.name} price & stock updated.`);
+        if (isVerifiedAdminSignedIn() && d.product) {
+          void saveProductToFirestore(d.product).catch(() => {});
+        }
+        void refreshCatalog();
       } else {
         showToast(d.error || 'Could not update product.');
       }
