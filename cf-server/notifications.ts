@@ -8,10 +8,11 @@ async function sendEmailViaResendOrWebhook(
   subject: string,
   text: string,
   html?: string,
-): Promise<'sent' | 'failed' | 'not_configured'> {
+): Promise<{ status: 'sent' | 'failed' | 'not_configured'; detail?: string }> {
   const resendKey = cleanEnv(env.RESEND_API_KEY);
   const webhookUrl = cleanEnv(env.EMAIL_NOTIFICATION_WEBHOOK_URL);
   const from = cleanEnv(env.SMTP_FROM) || 'Atmiya Ayurveda <onboarding@resend.dev>';
+  let lastError = '';
 
   if (resendKey) {
     try {
@@ -23,9 +24,13 @@ async function sendEmailViaResendOrWebhook(
         },
         body: JSON.stringify({ from, to: [to], subject, text, ...(html ? { html } : {}) }),
       });
-      return resp.ok ? 'sent' : 'failed';
-    } catch {
-      return 'failed';
+      if (resp.ok) return { status: 'sent' };
+      const errBody = await resp.text().catch(() => '');
+      lastError = `Resend HTTP ${resp.status}: ${errBody.slice(0, 200)}`;
+      console.error('Resend email failed:', lastError);
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : 'Resend network error';
+      console.error('Resend email exception:', lastError);
     }
   }
 
@@ -36,13 +41,20 @@ async function sendEmailViaResendOrWebhook(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, subject, text, html }),
       });
-      return resp.ok ? 'sent' : 'failed';
-    } catch {
-      return 'failed';
+      if (resp.ok) return { status: 'sent' };
+      const errBody = await resp.text().catch(() => '');
+      lastError = `Webhook HTTP ${resp.status}: ${errBody.slice(0, 200)}`;
+      console.error('Webhook email failed:', lastError);
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : 'Webhook network error';
+      console.error('Webhook email exception:', lastError);
     }
   }
 
-  return 'not_configured';
+  if (resendKey || webhookUrl) {
+    return { status: 'failed', detail: lastError };
+  }
+  return { status: 'not_configured' };
 }
 
 export async function sendPasswordResetEmailCf(
@@ -66,8 +78,8 @@ export async function sendPasswordResetEmailCf(
     'If you did not request this, you can safely ignore this email.',
   ].join('\n');
 
-  const status = await sendEmailViaResendOrWebhook(env, email, subject, text);
-  return { ok: status === 'sent', status };
+  const res = await sendEmailViaResendOrWebhook(env, email, subject, text);
+  return { ok: res.status === 'sent', status: res.status };
 }
 
 export async function dispatchOrderNotificationsCf(
@@ -112,8 +124,8 @@ export async function dispatchOrderNotificationsCf(
   ]);
 
   return {
-    businessEmail: bizStatus === 'sent' ? 'sent' : 'not_configured',
-    customerEmail: custStatus === 'sent' ? 'sent' : 'not_configured',
+    businessEmail: bizStatus.status === 'sent' ? 'sent' : 'not_configured',
+    customerEmail: custStatus.status === 'sent' ? 'sent' : 'not_configured',
     whatsapp: 'not_configured',
   };
 }
@@ -140,26 +152,49 @@ export async function dispatchConsultationNotificationCf(
     .join('\n');
 
   await sendEmailViaResendOrWebhook(env, businessEmail, subject, text);
+  if (enq.email) {
+    const patientText = [
+      `Namaste ${enq.fullName},`,
+      '',
+      `We have received your consultation request (${enq.reference}).`,
+      enq.doctorName ? `Doctor: ${enq.doctorName}` : '',
+      enq.preferredDate ? `Date: ${enq.preferredDate} ${enq.timeSlot || ''}` : '',
+      `Status: ${enq.status}`,
+      '',
+      'For any assistance, contact us on WhatsApp at +91 97693 65699 or contact@atmiyaayurveda.com.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    await sendEmailViaResendOrWebhook(
+      env,
+      enq.email,
+      `Consultation Request ${enq.reference} — Atmiya Ayurveda`,
+      patientText,
+    );
+  }
 }
 
 export async function sendTestEmailCf(
   env: Env,
 ): Promise<{ ok: boolean; message: string }> {
   const to = cleanEnv(env.ORDER_NOTIFICATION_EMAIL) || 'atmiyaayurveda@gmail.com';
-  const status = await sendEmailViaResendOrWebhook(
+  const res = await sendEmailViaResendOrWebhook(
     env,
     to,
     'Atmiya Ayurveda — Test Notification Email',
     'Your Atmiya Ayurveda Cloudflare email notification configuration is working.',
   );
-  if (status === 'sent') {
+  if (res.status === 'sent') {
     return { ok: true, message: `Test email sent to ${to}.` };
   }
-  if (status === 'not_configured') {
+  if (res.status === 'not_configured') {
     return {
       ok: false,
       message: 'Email provider not configured. Add RESEND_API_KEY or EMAIL_NOTIFICATION_WEBHOOK_URL in Cloudflare.',
     };
   }
-  return { ok: false, message: 'Failed to send test email. Check RESEND_API_KEY / SMTP_FROM.' };
+  return {
+    ok: false,
+    message: `Failed to send test email (${res.detail || 'check RESEND_API_KEY / SMTP_FROM / webhook'}).`,
+  };
 }
