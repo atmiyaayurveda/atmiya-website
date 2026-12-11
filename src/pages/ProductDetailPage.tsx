@@ -98,6 +98,19 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           {/* Left: Gallery */}
           <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
             <div className="relative obsidian-glass rounded-[24px] aspect-[4/4] overflow-hidden p-6">
+              {(isLowStock || !effectivelyInStock) && (
+                <div className="absolute top-4 left-4 z-10 pointer-events-none">
+                  <span
+                    className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-nav font-semibold tracking-wide backdrop-blur-md border ${
+                      !effectivelyInStock
+                        ? 'bg-[#9F1239]/90 border-[#FDA4AF]/50 text-[#FFFFFF]'
+                        : 'bg-[#D97706]/95 border-[#FFE69A]/75 text-[#FFFFFF] shadow-[0_4px_14px_rgba(217,119,6,0.45)]'
+                    }`}
+                  >
+                    {!effectivelyInStock ? 'Out of Stock' : 'Few products left'}
+                  </span>
+                </div>
+              )}
               <div
                 onClick={() => displayImage && setZoomed((z) => !z)}
                 className={`w-full h-full transition-transform duration-300 ${
@@ -152,7 +165,15 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <div>
                 <p className="text-xs font-nav text-[#D6D1E0] font-medium">
                   {product.category} ·{' '}
-                  <span className="text-[#E7D3A1]">
+                  <span
+                    className={
+                      !effectivelyInStock
+                        ? 'text-[#FDA4AF] font-semibold'
+                        : isLowStock
+                        ? 'text-[#FBBF24] font-semibold'
+                        : 'text-[#E7D3A1]'
+                    }
+                  >
                     {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
                   </span>
                 </p>

@@ -32,6 +32,21 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           />
         </button>
 
+        {/* Top-Left Stock Highlight Badge */}
+        {(isLowStock || !effectivelyInStock) && (
+          <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-nav font-semibold tracking-wide backdrop-blur-md border ${
+                !effectivelyInStock
+                  ? 'bg-[#9F1239]/90 border-[#FDA4AF]/50 text-[#FFFFFF]'
+                  : 'bg-[#D97706]/95 border-[#FFE69A]/75 text-[#FFFFFF] shadow-[0_4px_14px_rgba(217,119,6,0.45)]'
+              }`}
+            >
+              {!effectivelyInStock ? 'Out of Stock' : 'Few products left'}
+            </span>
+          </div>
+        )}
+
         {/* Top Corner Luxury Controls */}
         <div className="absolute top-3.5 right-3.5 flex flex-col gap-1.5 z-10">
           <button
@@ -69,7 +84,15 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           <div className="flex items-center gap-2 text-xs font-nav text-[#D6D1E0]">
             <span className="truncate">{product.category}</span>
             <span aria-hidden="true">·</span>
-            <span className="shrink-0 font-medium text-[#E7D3A1]">
+            <span
+              className={`shrink-0 font-medium ${
+                !effectivelyInStock
+                  ? 'text-[#FDA4AF]'
+                  : isLowStock
+                  ? 'text-[#FBBF24]'
+                  : 'text-[#E7D3A1]'
+              }`}
+            >
               {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
             </span>
           </div>
