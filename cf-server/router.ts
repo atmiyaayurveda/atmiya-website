@@ -93,6 +93,16 @@ function checkAdminRateLimit(req: Request, identifier: string): boolean {
   return true;
 }
 
+function isStrongPassword(password: string): boolean {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 128) return false;
+  return (
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9\s]/.test(password)
+  );
+}
+
 function generate6DigitOtp(): string {
   const arr = new Uint32Array(1);
   crypto.getRandomValues(arr);
@@ -918,8 +928,14 @@ export async function handleApiRequest(
       const email = sanitizeText(body.email, 160).toLowerCase();
       const otpOrToken = sanitizeText(body.otp || body.token, 128);
       const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
-      if (!isValidEmail(email) || !otpOrToken || newPassword.length < 8) {
-        return jsonRes({ error: 'Valid email, 6-digit OTP, and password (8+ characters) are required.' }, 400);
+      if (!isValidEmail(email) || !otpOrToken || !isStrongPassword(newPassword)) {
+        return jsonRes(
+          {
+            error:
+              'Password must be 8+ characters and include uppercase, lowercase, a number, and a special character.',
+          },
+          400,
+        );
       }
       if (!checkOtpRateLimit(req, 'otp-verify', email)) {
         return jsonRes({ error: 'Too many incorrect OTP attempts. Please request a new OTP after 15 minutes.' }, 429);
@@ -1016,8 +1032,14 @@ export async function handleApiRequest(
         const body = await readJsonBody(req);
         const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
         const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
-        if (newPassword.length < 8) {
-          return jsonRes({ error: 'New password must be at least 8 characters.' }, 400);
+        if (!isStrongPassword(newPassword)) {
+          return jsonRes(
+            {
+              error:
+                'New password must be 8+ characters and include uppercase, lowercase, a number, and a special character.',
+            },
+            400,
+          );
         }
         if (user.passwordHash && !(await verifyPassword(currentPassword, user.passwordHash))) {
           return jsonRes({ error: 'Current password is incorrect.' }, 400);

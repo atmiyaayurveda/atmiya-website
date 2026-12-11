@@ -276,8 +276,16 @@ export const AccountPage: React.FC = () => {
         setAuthError('Password reset token is missing. Please use the link sent to your email.');
         return;
       }
-      if (newPassword.length < 8) {
-        setAuthError('New password must be at least 8 characters long.');
+      if (
+        newPassword.length < 8 ||
+        !/[A-Z]/.test(newPassword) ||
+        !/[a-z]/.test(newPassword) ||
+        !/[0-9]/.test(newPassword) ||
+        !/[^A-Za-z0-9\s]/.test(newPassword)
+      ) {
+        setAuthError(
+          'Password must be 8+ characters and include uppercase, lowercase, a number, and a special character.',
+        );
         return;
       }
       if (confirmPassword && newPassword !== confirmPassword) {
@@ -403,8 +411,16 @@ export const AccountPage: React.FC = () => {
         return;
       }
 
-      if (newPassword.length < 8) {
-        setAuthError('New password must be at least 8 characters long.');
+      if (
+        newPassword.length < 8 ||
+        !/[A-Z]/.test(newPassword) ||
+        !/[a-z]/.test(newPassword) ||
+        !/[0-9]/.test(newPassword) ||
+        !/[^A-Za-z0-9\s]/.test(newPassword)
+      ) {
+        setAuthError(
+          'Password must be 8+ characters and include uppercase, lowercase, a number, and a special character.',
+        );
         return;
       }
       if (newPassword !== confirmPassword) {
@@ -1414,6 +1430,9 @@ export const AccountPage: React.FC = () => {
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
+                    <p className="text-[11px] text-[#D6D1E0]/90 pt-0.5">
+                      Use 8+ characters with uppercase, lowercase, a number, and a special character.
+                    </p>
                   </label>
                   <label className="block space-y-1">
                     <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
