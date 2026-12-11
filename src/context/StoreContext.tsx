@@ -325,6 +325,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               ? data.settings.featuredProductIds
               : DEFAULT_SETTINGS.featuredProductIds,
           comingSoon: data.settings?.comingSoon || mergedSettings.comingSoon,
+          shippingTiers:
+            Array.isArray(data.settings?.shippingTiers) && data.settings.shippingTiers.length > 0
+              ? data.settings.shippingTiers
+              : Array.isArray(mergedSettings.shippingTiers) && mergedSettings.shippingTiers.length > 0
+              ? mergedSettings.shippingTiers
+              : DEFAULT_SETTINGS.shippingTiers,
           aboutUs: data.settings?.aboutUs || mergedSettings.aboutUs,
           termsContent: data.settings?.termsContent || mergedSettings.termsContent,
           policiesContent:

@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, handleFirestoreError, isBootstrapAdminEmail, OperationType } from '../firebase.ts';
 import { compressImageToDataUrl } from '../utils/imageCompress.ts';
+import { sanitizeShippingTiers } from '../utils/shipping.ts';
 import type {
   ConsultationEnquiry,
   CouponCode,
@@ -210,6 +211,9 @@ export async function fetchPublicCatalogFromFirestore(): Promise<{
           : {}),
         shippingCharge: Number(d.shippingCharge ?? 80),
         freeShippingThreshold: Number(d.freeShippingThreshold ?? 1500),
+        ...(Array.isArray(d.shippingTiers) && d.shippingTiers.length > 0
+          ? { shippingTiers: sanitizeShippingTiers(d.shippingTiers) }
+          : {}),
         taxRatePercent: Number(d.taxRatePercent ?? 0),
         codEnabled: Boolean(d.codEnabled ?? true),
         clinicHours: String(d.clinicHours || ''),
@@ -446,6 +450,9 @@ export async function saveSettingsToFirestore(settings: StoreSettings): Promise<
     const basePayload = {
       shippingCharge: Math.max(0, Number(settings.shippingCharge || 0)),
       freeShippingThreshold: Math.max(0, Number(settings.freeShippingThreshold || 0)),
+      ...(Array.isArray(settings.shippingTiers) && settings.shippingTiers.length > 0
+        ? { shippingTiers: sanitizeShippingTiers(settings.shippingTiers) }
+        : {}),
       taxRatePercent: Math.min(100, Math.max(0, Number(settings.taxRatePercent || 0))),
       codEnabled: Boolean(settings.codEnabled),
       clinicHours: String(settings.clinicHours || '').slice(0, 300),
