@@ -99,14 +99,19 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
             <div className="relative obsidian-glass rounded-[24px] aspect-[4/4] overflow-hidden p-6">
               {(isLowStock || !effectivelyInStock) && (
-                <div className="absolute top-4 left-4 z-10 pointer-events-none">
+                <div className="absolute top-4 left-4 z-20 pointer-events-none">
                   <span
-                    className={`inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-nav font-semibold tracking-wide backdrop-blur-md border ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-nav font-bold uppercase tracking-wider backdrop-blur-md border ${
                       !effectivelyInStock
-                        ? 'bg-[#9F1239]/90 border-[#FDA4AF]/50 text-[#FFFFFF]'
-                        : 'bg-[#D97706]/95 border-[#FFE69A]/75 text-[#FFFFFF] shadow-[0_4px_14px_rgba(217,119,6,0.45)]'
+                        ? 'bg-[#DC2626] border-[#FCA5A5] text-[#FFFFFF] shadow-[0_4px_16px_rgba(220,38,38,0.55)]'
+                        : 'bg-gradient-to-r from-[#EA580C] to-[#D97706] border-[#FDE68A] text-[#FFFFFF] shadow-[0_4px_18px_rgba(234,88,12,0.65)]'
                     }`}
                   >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        !effectivelyInStock ? 'bg-[#FECACA]' : 'bg-[#FEF08A] animate-pulse'
+                      }`}
+                    />
                     {!effectivelyInStock ? 'Out of Stock' : 'Few products left'}
                   </span>
                 </div>
@@ -168,9 +173,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <span
                     className={
                       !effectivelyInStock
-                        ? 'text-[#FDA4AF] font-semibold'
+                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#DC2626]/25 border border-[#FCA5A5]/50 text-[#FECACA] font-semibold'
                         : isLowStock
-                        ? 'text-[#FBBF24] font-semibold'
+                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#EA580C]/30 border border-[#FDE68A]/60 text-[#FEF08A] font-semibold'
                         : 'text-[#E7D3A1]'
                     }
                   >

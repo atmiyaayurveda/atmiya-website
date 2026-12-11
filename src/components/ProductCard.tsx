@@ -34,14 +34,19 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
 
         {/* Top-Left Stock Highlight Badge */}
         {(isLowStock || !effectivelyInStock) && (
-          <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
+          <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none">
             <span
-              className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-nav font-semibold tracking-wide backdrop-blur-md border ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-nav font-bold uppercase tracking-wider backdrop-blur-md border ${
                 !effectivelyInStock
-                  ? 'bg-[#9F1239]/90 border-[#FDA4AF]/50 text-[#FFFFFF]'
-                  : 'bg-[#D97706]/95 border-[#FFE69A]/75 text-[#FFFFFF] shadow-[0_4px_14px_rgba(217,119,6,0.45)]'
+                  ? 'bg-[#DC2626] border-[#FCA5A5] text-[#FFFFFF] shadow-[0_4px_16px_rgba(220,38,38,0.55)]'
+                  : 'bg-gradient-to-r from-[#EA580C] to-[#D97706] border-[#FDE68A] text-[#FFFFFF] shadow-[0_4px_18px_rgba(234,88,12,0.65)]'
               }`}
             >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  !effectivelyInStock ? 'bg-[#FECACA]' : 'bg-[#FEF08A] animate-pulse'
+                }`}
+              />
               {!effectivelyInStock ? 'Out of Stock' : 'Few products left'}
             </span>
           </div>
@@ -85,12 +90,12 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             <span className="truncate">{product.category}</span>
             <span aria-hidden="true">·</span>
             <span
-              className={`shrink-0 font-medium ${
+              className={`shrink-0 ${
                 !effectivelyInStock
-                  ? 'text-[#FDA4AF]'
+                  ? 'px-2 py-0.5 rounded-full bg-[#DC2626]/25 border border-[#FCA5A5]/50 text-[#FECACA] font-semibold'
                   : isLowStock
-                  ? 'text-[#FBBF24]'
-                  : 'text-[#E7D3A1]'
+                  ? 'px-2 py-0.5 rounded-full bg-[#EA580C]/30 border border-[#FDE68A]/60 text-[#FEF08A] font-semibold'
+                  : 'font-medium text-[#E7D3A1]'
               }`}
             >
               {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
