@@ -342,6 +342,20 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
 // ==================== FIREBASE SERVICE ACCOUNT OAUTH2 ====================
 
 let cachedSaToken: { token: string; expiresAt: number; cacheKey: string } | null = null;
+let lastSaError: string | null = null;
+
+export function getLastServiceAccountError(): string | null {
+  return lastSaError;
+}
+
+function readEnvVal(env: Env, key: keyof Env): string {
+  const direct = env[key];
+  if (typeof direct === 'string' && direct.length > 0) return cleanEnv(direct);
+  if (typeof process !== 'undefined' && process.env && typeof process.env[key as string] === 'string') {
+    return cleanEnv(process.env[key as string]);
+  }
+  return '';
+}
 
 function pemToArrayBuffer(pem: string): ArrayBuffer {
   const normalized = pem.replace(/\\n/g, '\n');
@@ -358,26 +372,36 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
 }
 
 export function hasServiceAccountConfig(env: Env): boolean {
-  if (cleanEnv(env.FIREBASE_SERVICE_ACCOUNT_JSON)) return true;
-  return Boolean(cleanEnv(env.FIREBASE_CLIENT_EMAIL) && cleanEnv(env.FIREBASE_PRIVATE_KEY));
+  if (readEnvVal(env, 'FIREBASE_SERVICE_ACCOUNT_JSON')) return true;
+  return Boolean(readEnvVal(env, 'FIREBASE_CLIENT_EMAIL') && readEnvVal(env, 'FIREBASE_PRIVATE_KEY'));
 }
 
 export async function getServiceAccountAccessToken(env: Env): Promise<string | null> {
-  let clientEmail = cleanEnv(env.FIREBASE_CLIENT_EMAIL);
-  let privateKey = cleanEnv(env.FIREBASE_PRIVATE_KEY);
+  let clientEmail = readEnvVal(env, 'FIREBASE_CLIENT_EMAIL');
+  let privateKey = readEnvVal(env, 'FIREBASE_PRIVATE_KEY');
 
-  const rawJson = cleanEnv(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const rawJson = readEnvVal(env, 'FIREBASE_SERVICE_ACCOUNT_JSON');
   if (rawJson) {
     try {
       const parsed = JSON.parse(rawJson) as { client_email?: string; private_key?: string };
       if (parsed.client_email) clientEmail = parsed.client_email;
       if (parsed.private_key) privateKey = parsed.private_key;
     } catch {
-      return null;
+      const emailMatch = /"client_email"\s*:\s*"([^"]+)"/.exec(rawJson);
+      const keyMatch = /"private_key"\s*:\s*"([\s\S]*?-----END [A-Z ]+-----[\\n\r\n]*)"/.exec(rawJson);
+      if (emailMatch?.[1]) clientEmail = emailMatch[1];
+      if (keyMatch?.[1]) privateKey = keyMatch[1];
+      if (!clientEmail || !privateKey) {
+        lastSaError = 'invalid_json';
+        return null;
+      }
     }
   }
 
-  if (!clientEmail || !privateKey) return null;
+  if (!clientEmail || !privateKey) {
+    lastSaError = 'missing';
+    return null;
+  }
 
   const cacheKey = `${clientEmail}:${privateKey.slice(0, 32)}`;
   const now = Date.now();

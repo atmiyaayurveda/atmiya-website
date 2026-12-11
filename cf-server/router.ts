@@ -17,9 +17,11 @@ import type {
 } from '../src/types.ts';
 import {
   cleanEnv,
+  getLastServiceAccountError,
   getServiceAccountAccessToken,
   getSessionSecret,
   hashPassword,
+  hasServiceAccountConfig,
   randomHex,
   signToken,
   timingSafeEqualStrings,
@@ -1290,9 +1292,16 @@ export async function handleApiRequest(
       };
 
       const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        await fsSetDoc(`/orders/${order.id}`, { ...order, userId: order.userId || 'guest' }, saToken);
+      if (!saToken) {
+        return jsonRes(
+          {
+            error:
+              'Server database credentials (FIREBASE_SERVICE_ACCOUNT_JSON) are not configured on Cloudflare yet. Please add it in Cloudflare Worker Runtime variables and secrets.',
+          },
+          503,
+        );
       }
+      await fsSetDoc(`/orders/${order.id}`, { ...order, userId: order.userId || 'guest' }, saToken);
 
       let cashfree: { paymentSessionId: string; environment: string } | undefined;
       if (paymentMethod === 'cashfree') {
@@ -1505,6 +1514,9 @@ export async function handleApiRequest(
           requiresSetup: !envConfigured && !cloudConfigured,
           adminConfigured: envConfigured || cloudConfigured,
           envPasscodeActive: Boolean(envAdminPass),
+          serviceAccountConfigured: hasServiceAccountConfig(env),
+          serviceAccountReady: Boolean(saToken),
+          serviceAccountError: saToken ? null : getLastServiceAccountError(),
           authenticated: Boolean(session),
           staffSession: session,
         });
