@@ -82,6 +82,7 @@ import type {
   SavedAssessmentResult,
   SlotLockRecord,
   StaffMember,
+  StaffSessionInfo,
   PoliciesContentConfig,
   StaffPermission,
   StoreSettings,
@@ -600,7 +601,7 @@ export const AdminPage: React.FC = () => {
           setAuthError(d.error || 'Could not sign in as Admin with Google.');
           return;
         }
-        setStaffSession(d.token, d.staffSession || null);
+        setStaffSession(d.token || null, d.staffSession || null);
         setRequiresSetup(false);
       }
       autoSyncedUidRef.current = cred.user.uid;
@@ -643,7 +644,7 @@ export const AdminPage: React.FC = () => {
       } catch {
         // ignore storage errors
       }
-      setStaffSession(d.token, d.staffSession || null);
+      setStaffSession(d.token || null, d.staffSession || null);
       setRequiresSetup(false);
       autoSyncedUidRef.current = auth.currentUser.uid;
       showToast(`Signed in as Admin (${auth.currentUser.email}).`);
@@ -669,7 +670,7 @@ export const AdminPage: React.FC = () => {
       setAuthError(d.error || 'Could not claim administrator credentials.');
       return;
     }
-    setStaffSession(d.token, d.staffSession || null);
+    setStaffSession(d.token || null, d.staffSession || null);
     setRequiresSetup(false);
     setPasscode('');
     setLoginIdentifier('');
@@ -689,7 +690,7 @@ export const AdminPage: React.FC = () => {
       setAuthError(d.error || 'Invalid credentials.');
       return;
     }
-    setStaffSession(d.token, d.staffSession || null);
+    setStaffSession(d.token || null, d.staffSession || null);
     setPasscode('');
     setLoginIdentifier('');
   };

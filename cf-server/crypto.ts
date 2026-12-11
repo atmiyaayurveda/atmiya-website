@@ -304,7 +304,7 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
   const validSig = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     cryptoKey,
-    sigBytes,
+    sigBytes as unknown as BufferSource,
     encoder.encode(`${headerB64}.${payloadB64}`),
   );
   if (!validSig) {

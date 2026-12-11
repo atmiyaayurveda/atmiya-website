@@ -358,13 +358,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     refreshCatalog();
     fetch('/api/auth/session', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? safeJson(r, null) : null))
+      .then((r) =>
+        r.ok
+          ? safeJson<{ customer?: CustomerUser | null; staffSession?: StaffSessionInfo | null } | null>(r, null)
+          : null,
+      )
       .then((d) => {
         if (!d) return;
         if (d.customer) {
           setCustomerUser(d.customer);
           if (Array.isArray(d.customer.wishlist) && d.customer.wishlist.length > 0) {
-            setWishlist((prev) => Array.from(new Set([...prev, ...d.customer.wishlist])));
+            const cw = d.customer.wishlist;
+            setWishlist((prev) => Array.from(new Set([...prev, ...cw])));
           }
         }
         if (d.staffSession) {
@@ -401,7 +406,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setCustomerToken(data.token || null);
           setCustomerUser(data.user);
           if (Array.isArray(data.user.wishlist) && data.user.wishlist.length > 0) {
-            setWishlist((prev) => Array.from(new Set([...prev, ...data.user.wishlist])));
+            const uw = data.user.wishlist;
+            setWishlist((prev) => Array.from(new Set([...prev, ...uw])));
           }
         }
       } catch {

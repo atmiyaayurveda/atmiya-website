@@ -467,13 +467,34 @@ export async function handleApiRequest(
     // ==================== AI CHAT ====================
     if (method === 'POST' && route === '/chat') {
       const body = await readJsonBody(req);
-      const message = sanitizeText(body.message, 1000);
-      if (!message) return jsonRes({ error: 'Message is required.' }, 400);
+      const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+      const parsedMessages = rawMessages
+        .slice(-12)
+        .map((m) => {
+          const rec = (m && typeof m === 'object' ? m : {}) as { role?: unknown; content?: unknown };
+          const role: 'user' | 'model' = rec.role === 'assistant' || rec.role === 'model' ? 'model' : 'user';
+          const text = sanitizeText(rec.content, 512);
+          return text ? { role, parts: [{ text }] } : null;
+        })
+        .filter((x): x is { role: 'user' | 'model'; parts: Array<{ text: string }> } => Boolean(x));
+
+      const singleMessage = sanitizeText(body.message, 512);
+      const contents =
+        parsedMessages.length > 0
+          ? parsedMessages
+          : singleMessage
+            ? [{ role: 'user' as const, parts: [{ text: singleMessage }] }]
+            : [];
+
+      if (contents.length === 0) {
+        return jsonRes({ error: 'Message is required.' }, 400);
+      }
+
       const geminiKey = cleanEnv(env.GEMINI_API_KEY);
       if (!geminiKey) {
         return jsonRes({
           reply:
-            'Our AI wellness assistant is currently offline. Please message Atmiya Ayurveda on WhatsApp at +91 97693 65699 or book a consultation with our doctors.',
+            "Sorry, I'm having trouble responding right now. You can message the Atmiya Ayurveda team on WhatsApp at +91 97693 65699: https://wa.me/919769365699",
         });
       }
       const catalog = await loadPublicCatalog(env);
@@ -486,10 +507,10 @@ export async function handleApiRequest(
             } | ${p.shortDescription}`,
         )
         .join('\n');
-      const systemPrompt = `You are Atmiya AI, the warm, clinical Ayurvedic wellness assistant for Atmiya Ayurveda (Mumbai, India, atmiyaayurveda.com). Never diagnose disease or prescribe replace doctor care. Recommend consulting Dr. Sahaj or Dr. Pranita for personalized treatment.\n\nAvailable Formulations:\n${prodLines}`;
+      const systemPrompt = `You are "Atmiya", the warm, caring virtual Ayurveda assistant for Atmiya Ayurveda (https://atmiyaayurveda.com), led by Dr. Sahaj Shah and Dr. Pranita Shah (15+ years experience). Never diagnose or prescribe; gently suggest a consultation. Official contact: WhatsApp/phone +91 97693 65699 (https://wa.me/919769365699) and email contact@atmiyaayurveda.com. Clinics in Mumbai: Andheri West (Amboli) and Malad West (by prior appointment, 10:00 am–2:00 pm & 4:00 pm–8:00 pm). Online video consultations across India & globally. Fees: in-person with pulse reading ₹1,500; online first consultation ₹1,000; follow-up ₹750.\n\nAvailable Formulations:\n${prodLines}`;
 
       const gemResp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(
           geminiKey,
         )}`,
         {
@@ -497,7 +518,8 @@ export async function handleApiRequest(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: message }] }],
+            contents,
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
           }),
         },
       );
@@ -506,7 +528,7 @@ export async function handleApiRequest(
       };
       const reply =
         gemData.candidates?.[0]?.content?.parts?.[0]?.text ||
-        "I'm having trouble responding right now. Please message us on WhatsApp at +91 97693 65699.";
+        "Sorry, I'm having trouble responding right now. You can message the Atmiya Ayurveda team on WhatsApp at +91 97693 65699: https://wa.me/919769365699";
       return jsonRes({ reply });
     }
 
@@ -882,6 +904,8 @@ export async function handleApiRequest(
         const addr = {
           id: `addr-${randomHex(6)}`,
           label: sanitizeText(body.label || 'Home', 40),
+          fullName: sanitizeText(body.fullName || user.name, 120),
+          phone: sanitizeText(body.phone || user.phone, 24),
           houseNo: sanitizeText(body.houseNo, 100),
           street: sanitizeText(body.street, 200),
           landmark: sanitizeText(body.landmark, 160),
@@ -927,19 +951,31 @@ export async function handleApiRequest(
       const user = await loadUserById(customerPayload.sub, saToken);
       const body = await readJsonBody(req);
       const id = `asmt-${randomHex(8)}`;
+      const scoringMode =
+        body.scoringMode === 'ayurvedic' || body.scoringMode === 'inverse' || body.scoringMode === 'direct_with_reverse'
+          ? body.scoringMode
+          : 'ayurvedic';
+      const participant =
+        body.participant && typeof body.participant === 'object'
+          ? (body.participant as SavedAssessmentResult['participant'])
+          : { name: user?.name || customerPayload.name || 'Customer' };
       const record: SavedAssessmentResult = {
         id,
         userId: customerPayload.sub,
         userName: user?.name || customerPayload.name || 'Customer',
         userEmail: user?.email || customerPayload.email || '',
-        userPhone: user?.phone || '',
         assessmentId: sanitizeText(body.assessmentId, 80),
         assessmentTitle: sanitizeText(body.assessmentTitle, 160),
-        primaryLabel: sanitizeText(body.primaryLabel, 120),
-        secondaryLabel: sanitizeText(body.secondaryLabel, 120) || undefined,
-        summary: sanitizeText(body.summary, 1500),
-        scores: (body.scores as Record<string, number>) || {},
-        answers: Array.isArray(body.answers) ? (body.answers as SavedAssessmentResult['answers']) : [],
+        scoringMode,
+        participant,
+        summaryText: sanitizeText(body.summaryText || body.summary, 1500),
+        standardScores: Array.isArray(body.standardScores)
+          ? (body.standardScores as SavedAssessmentResult['standardScores'])
+          : undefined,
+        ayurvedicReport:
+          body.ayurvedicReport && typeof body.ayurvedicReport === 'object'
+            ? (body.ayurvedicReport as SavedAssessmentResult['ayurvedicReport'])
+            : undefined,
         createdAt: new Date().toISOString(),
       };
       await fsSetDoc(`/assessment_results/${id}`, record as unknown as Record<string, unknown>, saToken);
@@ -1027,8 +1063,9 @@ export async function handleApiRequest(
       const timeSlot = sanitizeText(body.timeSlot, 40);
       const doctorId = body.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
       const doctorName = sanitizeText(body.doctorName, 120);
-      const paymentMethod = body.paymentMethod === 'cashfree' ? 'cashfree' : 'clinic';
-      const feeAmount = typeof body.feeAmount === 'number' && body.feeAmount > 0 ? Math.round(body.feeAmount) : 500;
+      const paymentMethod = body.paymentMethod === 'clinic' ? 'clinic' : 'cashfree';
+      const defaultFee = body.consultationMode === 'video' ? 1000 : 1500;
+      const feeAmount = typeof body.feeAmount === 'number' && body.feeAmount > 0 ? Math.round(body.feeAmount) : defaultFee;
 
       if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
         return jsonRes({ error: 'Please provide valid patient name, phone, and email.' }, 400);
@@ -1241,7 +1278,7 @@ export async function handleApiRequest(
         taxAmount: computed.taxAmount,
         totalAmount: computed.totalAmount,
         paymentMethod,
-        paymentStatus: paymentMethod === 'cod' ? 'cod' : 'pending',
+        paymentStatus: paymentMethod === 'cod' ? 'cod_pending' : 'pending',
         status: paymentMethod === 'cod' ? 'Confirmed' : 'Pending Payment',
         notificationStatus: {
           businessEmail: 'not_configured',

@@ -118,6 +118,12 @@ export type OrderStatus =
 
 export type PaymentMethod = 'cashfree' | 'cod';
 
+export type NotificationDeliveryStatus = {
+  businessEmail: 'sent' | 'not_configured';
+  customerEmail: 'sent' | 'not_configured';
+  whatsapp: 'sent' | 'not_configured';
+};
+
 export interface OrderRecord {
   id: string;
   reference: string;

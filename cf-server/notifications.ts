@@ -112,8 +112,8 @@ export async function dispatchOrderNotificationsCf(
   ]);
 
   return {
-    businessEmail: bizStatus,
-    customerEmail: custStatus,
+    businessEmail: bizStatus === 'sent' ? 'sent' : 'not_configured',
+    customerEmail: custStatus === 'sent' ? 'sent' : 'not_configured',
     whatsapp: 'not_configured',
   };
 }

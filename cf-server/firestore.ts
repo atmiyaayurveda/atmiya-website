@@ -665,7 +665,7 @@ export async function loadAllOrders(accessToken: string): Promise<OrderRecord[]>
       shippingCharge: Number(d.shippingCharge || 0),
       taxAmount: Number(d.taxAmount || 0),
       totalAmount: Number(d.totalAmount || 0),
-      paymentMethod: d.paymentMethod === 'cashfree' ? 'cashfree' : 'cod',
+      paymentMethod: (d.paymentMethod === 'cashfree' ? 'cashfree' : 'cod') as OrderRecord['paymentMethod'],
       paymentStatus: (d.paymentStatus as OrderRecord['paymentStatus']) || 'pending',
       cashfreeOrderId: typeof d.cashfreeOrderId === 'string' ? d.cashfreeOrderId : undefined,
       cashfreePaymentId: typeof d.cashfreePaymentId === 'string' ? d.cashfreePaymentId : undefined,
@@ -722,17 +722,24 @@ export async function loadAssessmentResults(
   return docs
     .map(({ id, data: d }) => ({
       id: String(d.id || id),
-      userId: String(d.userId || ''),
+      userId: d.userId ? String(d.userId) : null,
       userName: String(d.userName || ''),
-      userEmail: String(d.userEmail || ''),
-      userPhone: String(d.userPhone || ''),
+      userEmail: typeof d.userEmail === 'string' ? d.userEmail : undefined,
       assessmentId: String(d.assessmentId || ''),
       assessmentTitle: String(d.assessmentTitle || ''),
-      primaryLabel: String(d.primaryLabel || ''),
-      secondaryLabel: typeof d.secondaryLabel === 'string' ? d.secondaryLabel : undefined,
-      summary: String(d.summary || ''),
-      scores: (d.scores as Record<string, number>) || {},
-      answers: Array.isArray(d.answers) ? (d.answers as SavedAssessmentResult['answers']) : [],
+      scoringMode: (
+        d.scoringMode === 'ayurvedic' || d.scoringMode === 'inverse' || d.scoringMode === 'direct_with_reverse'
+          ? d.scoringMode
+          : 'ayurvedic'
+      ) as SavedAssessmentResult['scoringMode'],
+      participant: (d.participant as SavedAssessmentResult['participant']) || {
+        name: String(d.userName || ''),
+      },
+      summaryText: String(d.summaryText || d.summary || ''),
+      standardScores: Array.isArray(d.standardScores)
+        ? (d.standardScores as SavedAssessmentResult['standardScores'])
+        : undefined,
+      ayurvedicReport: (d.ayurvedicReport as SavedAssessmentResult['ayurvedicReport']) || undefined,
       createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
     }))
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());

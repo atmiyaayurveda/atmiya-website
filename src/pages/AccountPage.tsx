@@ -27,7 +27,7 @@ import {
   fetchCustomerOwnOrdersFromFirestore,
   saveCustomerToFirestore,
 } from '../services/firestoreSync.ts';
-import type { ConsultationEnquiry, OrderRecord, SavedAssessmentResult } from '../types.ts';
+import type { ConsultationEnquiry, CustomerUser, OrderRecord, SavedAssessmentResult } from '../types.ts';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { buildApiHeaders } from '../utils/cookies.ts';
 import { downloadAssessmentPdf } from '../utils/assessmentPdf.ts';
@@ -202,7 +202,12 @@ export const AccountPage: React.FC = () => {
           setCustomerSession(null, null);
           return null;
         }
-        return safeJson(r, null);
+        return safeJson<{
+          user?: CustomerUser;
+          orders?: OrderRecord[];
+          enquiries?: ConsultationEnquiry[];
+          assessmentResults?: SavedAssessmentResult[];
+        } | null>(r, null);
       })
       .then(async (d) => {
         if (d?.user) {
@@ -334,7 +339,11 @@ export const AccountPage: React.FC = () => {
           }),
         });
         const data = await safeJson<{ ok?: boolean; message?: string; error?: string }>(resp);
-        setAuthMsg(data);
+        if (!resp.ok) {
+          setAuthError(data.error || 'Unable to send password reset request.');
+        } else {
+          setAuthMsg({ message: data.message || 'If an account exists, a password reset email has been sent.' });
+        }
       } catch {
         setAuthError('Unable to send password reset request. Please check your connection.');
       } finally {
@@ -391,13 +400,13 @@ export const AccountPage: React.FC = () => {
       }
 
       if ((data.role === 'admin' || data.role === 'manager') && data.staffSession) {
-        setStaffSession(data.token, data.staffSession);
+        setStaffSession(data.token || null, data.staffSession);
         showToast(`Signed in as ${data.staffSession.name}.`);
         navigate('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114');
         return;
       }
 
-      setCustomerSession(data.token, data.user);
+      setCustomerSession(data.token || null, data.user);
       showToast(`Welcome, ${data.user.name}.`);
       navigate('/');
     } catch {
@@ -435,7 +444,7 @@ export const AccountPage: React.FC = () => {
       } catch {
         // ignore storage errors
       }
-      setCustomerSession(data.token, data.user);
+      setCustomerSession(data.token || null, data.user);
       showToast(`Signed in as ${data.user.name}.`);
       navigate('/');
     } catch (err) {
@@ -572,7 +581,7 @@ export const AccountPage: React.FC = () => {
     if (!resp.ok) {
       setTrackErr(data.error || 'No order found.');
     } else {
-      setTrackedOrder(data.order);
+      setTrackedOrder(data.order || null);
     }
   };
 

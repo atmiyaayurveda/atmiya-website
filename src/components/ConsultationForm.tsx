@@ -310,7 +310,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
         }),
       });
       const data = await safeJson<{ error?: string; coupon?: CouponCode; discountAmount?: number }>(resp);
-      if (!resp.ok) {
+      if (!resp.ok || !data.coupon) {
         setAppliedCoupon(null);
         setCouponError(data.error || 'Coupon code is not valid.');
       } else {
