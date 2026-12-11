@@ -883,6 +883,36 @@ export async function handleApiRequest(
       });
     }
 
+    if (method === 'POST' && route === '/auth/verify-reset-otp') {
+      const body = await readJsonBody(req);
+      const email = sanitizeText(body.email, 160).toLowerCase();
+      const otp = sanitizeText(body.otp, 32);
+      if (!isValidEmail(email) || !/^\d{6}$/.test(otp)) {
+        return jsonRes({ error: 'Valid email and 6-digit OTP are required.' }, 400);
+      }
+      if (!checkOtpRateLimit(req, 'otp-verify', email)) {
+        return jsonRes({ error: 'Too many incorrect OTP attempts. Please request a new OTP after 15 minutes.' }, 429);
+      }
+      const saToken = await getServiceAccountAccessToken(env);
+      if (!saToken) {
+        return jsonRes({ error: 'Database service account not configured.' }, 503);
+      }
+      const users = await loadAllUsers(saToken);
+      const user = users.find((u) => u.email.toLowerCase() === email);
+      const expectedHash = await sha256Hex(`${email}:${otp}`);
+      const otpMatches = Boolean(
+        user?.resetToken && timingSafeEqualStrings(user.resetToken, expectedHash),
+      );
+      if (!user || !otpMatches || !user.resetExpiresAt || user.resetExpiresAt < Date.now()) {
+        return jsonRes({ error: 'Invalid or expired OTP. Please check the code or request a new one.' }, 400);
+      }
+      return jsonRes({
+        ok: true,
+        verified: true,
+        message: 'OTP verified. Please enter your new password.',
+      });
+    }
+
     if (method === 'POST' && route === '/auth/reset-password') {
       const body = await readJsonBody(req);
       const email = sanitizeText(body.email, 160).toLowerCase();

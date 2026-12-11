@@ -88,6 +88,7 @@ export const AccountPage: React.FC = () => {
     }
   });
   const [resetOtp, setResetOtp] = useState('');
+  const [resetOtpVerified, setResetOtpVerified] = useState(false);
   const [authMsg, setAuthMsg] = useState<string | { message: string; resetUrl?: string; emailSent?: boolean } | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -377,6 +378,31 @@ export const AccountPage: React.FC = () => {
         setAuthError('Please enter the 6-digit OTP sent to your email.');
         return;
       }
+
+      if (!resetOtpVerified) {
+        setIsSubmittingAuth(true);
+        try {
+          const resp = await fetch('/api/auth/verify-reset-otp', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ email: email.trim(), otp: cleanOtp }),
+          });
+          const data = await safeJson<{ ok?: boolean; verified?: boolean; message?: string; error?: string }>(resp);
+          if (!resp.ok || !data.verified) {
+            setAuthError(data.error || 'Invalid or expired OTP. Please try again.');
+          } else {
+            setResetOtpVerified(true);
+            setAuthMsg({ message: data.message || 'OTP verified. Please set your new password.' });
+          }
+        } catch {
+          setAuthError('Unable to verify OTP. Please check your internet connection.');
+        } finally {
+          setIsSubmittingAuth(false);
+        }
+        return;
+      }
+
       if (newPassword.length < 8) {
         setAuthError('New password must be at least 8 characters long.');
         return;
@@ -407,6 +433,7 @@ export const AccountPage: React.FC = () => {
         } else {
           showToast(data.message || 'Password successfully updated.');
           setResetOtpSent(false);
+          setResetOtpVerified(false);
           try {
             window.sessionStorage.removeItem('atmiya_reset_otp_email');
           } catch {
@@ -1058,6 +1085,7 @@ export const AccountPage: React.FC = () => {
                 onClick={() => {
                   setAuthMode('reset');
                   setResetOtpSent(false);
+                  setResetOtpVerified(false);
                   setResetOtp('');
                   setAuthError(null);
                   setAuthMsg(null);
@@ -1298,7 +1326,7 @@ export const AccountPage: React.FC = () => {
                 </div>
               )}
 
-              {authMode === 'reset' && resetOtpSent && (
+              {authMode === 'reset' && resetOtpSent && !resetOtpVerified && (
                 <div className="space-y-4">
                   <label className="block space-y-1">
                     <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
@@ -1315,6 +1343,55 @@ export const AccountPage: React.FC = () => {
                       className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input tracking-[0.25em] font-numeric"
                     />
                   </label>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      disabled={isSubmittingAuth}
+                      onClick={async () => {
+                        setAuthError(null);
+                        setIsSubmittingAuth(true);
+                        try {
+                          const r = await fetch('/api/auth/request-reset', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
+                            body: JSON.stringify({ email: email.trim() }),
+                          });
+                          const d = await safeJson<{ message?: string; error?: string }>(r);
+                          if (!r.ok) setAuthError(d.error || 'Could not resend OTP.');
+                          else setAuthMsg({ message: d.message || 'A new 6-digit OTP has been sent.' });
+                        } finally {
+                          setIsSubmittingAuth(false);
+                        }
+                      }}
+                      className="text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                    >
+                      Resend OTP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetOtpSent(false);
+                        setResetOtpVerified(false);
+                        setResetOtp('');
+                        try {
+                          window.sessionStorage.removeItem('atmiya_reset_otp_email');
+                        } catch {
+                          // ignore storage errors
+                        }
+                        setAuthError(null);
+                        setAuthMsg(null);
+                      }}
+                      className="text-[#D6D1E0] hover:text-[#FFFFFF] underline"
+                    >
+                      Change Email
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {authMode === 'reset' && resetOtpSent && resetOtpVerified && (
+                <div className="space-y-4">
                   <label className="block space-y-1">
                     <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
                       New Password
@@ -1351,44 +1428,6 @@ export const AccountPage: React.FC = () => {
                       className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input"
                     />
                   </label>
-                  <div className="flex items-center justify-between text-xs">
-                    <button
-                      type="button"
-                      disabled={isSubmittingAuth}
-                      onClick={async () => {
-                        setAuthError(null);
-                        setIsSubmittingAuth(true);
-                        try {
-                          const r = await fetch('/api/auth/request-reset', {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            headers: buildApiHeaders(null, { 'Content-Type': 'application/json' }),
-                            body: JSON.stringify({ email: email.trim() }),
-                          });
-                          const d = await safeJson<{ message?: string; error?: string }>(r);
-                          if (!r.ok) setAuthError(d.error || 'Could not resend OTP.');
-                          else setAuthMsg({ message: d.message || 'A new 6-digit OTP has been sent.' });
-                        } finally {
-                          setIsSubmittingAuth(false);
-                        }
-                      }}
-                      className="text-[#E7D3A1] hover:text-[#FFFFFF] underline"
-                    >
-                      Resend OTP
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setResetOtpSent(false);
-                        setResetOtp('');
-                        setAuthError(null);
-                        setAuthMsg(null);
-                      }}
-                      className="text-[#D6D1E0] hover:text-[#FFFFFF] underline"
-                    >
-                      Change Email
-                    </button>
-                  </div>
                 </div>
               )}
 
@@ -1404,9 +1443,11 @@ export const AccountPage: React.FC = () => {
                     ? 'Sign In'
                     : authMode === 'register'
                     ? 'Create Account'
-                    : resetOtpSent
-                    ? 'Verify OTP & Update Password'
-                    : 'Send OTP to Email'}
+                    : !resetOtpSent
+                    ? 'Send OTP to Email'
+                    : !resetOtpVerified
+                    ? 'Verify OTP'
+                    : 'Update Password'}
                 </button>
                 {authError && (
                   <p
