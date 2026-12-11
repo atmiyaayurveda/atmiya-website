@@ -4660,7 +4660,7 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">Shipping, Tax &amp; Clinic Details</h2>
               <div className="space-y-3">
                 <span className="block text-xs uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] font-semibold">
-                  Shipping Charges by Product Quantity (3 Sets)
+                  Shipping Charges by Product Quantity (3 Tiers)
                 </span>
                 <div className="space-y-2.5">
                   {[0, 1, 2].map((idx) => {
@@ -4669,55 +4669,64 @@ export const AdminPage: React.FC = () => {
                         ? settings.shippingTiers
                         : DEFAULT_SHIPPING_TIERS;
                     const tier = baseTiers[idx] || DEFAULT_SHIPPING_TIERS[idx];
-                    const updateTier = (patch: Partial<{ maxProducts: number; prepaidCharge: number }>) => {
+                    const updateTier = (
+                      patch: Partial<{ maxProducts: number; prepaidCharge: number; codCharge: number }>,
+                    ) => {
                       const next = [0, 1, 2].map((i) => {
                         const existing = baseTiers[i] || DEFAULT_SHIPPING_TIERS[i];
                         if (i !== idx) return existing;
-                        const maxProducts = patch.maxProducts ?? existing.maxProducts;
-                        const prepaidCharge = patch.prepaidCharge ?? existing.prepaidCharge;
                         return {
-                          maxProducts,
-                          prepaidCharge,
-                          codCharge: prepaidCharge + 50,
+                          maxProducts: patch.maxProducts ?? existing.maxProducts,
+                          prepaidCharge: patch.prepaidCharge ?? existing.prepaidCharge,
+                          codCharge: patch.codCharge ?? existing.codCharge,
                         };
                       });
                       setSettings({ ...settings, shippingTiers: next });
                     };
                     return (
-                      <div key={idx} className="space-y-1">
-                        <div className="grid grid-cols-2 gap-3">
-                          <label className="block space-y-1">
-                            <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
-                              Tier {idx + 1} — Product Quantity
-                            </span>
-                            <input
-                              type="number"
-                              min={1}
-                              value={tier.maxProducts}
-                              onChange={(e) =>
-                                updateTier({ maxProducts: Math.max(1, Number(e.target.value) || 1) })
-                              }
-                              className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
-                            />
-                          </label>
-                          <label className="block space-y-1">
-                            <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
-                              Tier {idx + 1} — Shipping Charges (₹)
-                            </span>
-                            <input
-                              type="number"
-                              min={0}
-                              value={tier.prepaidCharge}
-                              onChange={(e) =>
-                                updateTier({ prepaidCharge: Math.max(0, Number(e.target.value) || 0) })
-                              }
-                              className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
-                            />
-                          </label>
-                        </div>
-                        <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">
-                          Up to {tier.maxProducts} products: Prepaid ₹{tier.prepaidCharge} · COD ₹{tier.prepaidCharge + 50}
-                        </p>
+                      <div key={idx} className="grid grid-cols-3 gap-2.5">
+                        <label className="block space-y-1">
+                          <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                            Tier {idx + 1} — Quantity
+                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={tier.maxProducts}
+                            onChange={(e) =>
+                              updateTier({ maxProducts: Math.max(1, Number(e.target.value) || 1) })
+                            }
+                            className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                            Tier {idx + 1} — Prepaid (₹)
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={tier.prepaidCharge}
+                            onChange={(e) =>
+                              updateTier({ prepaidCharge: Math.max(0, Number(e.target.value) || 0) })
+                            }
+                            className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-[11px] uppercase text-[#8a7768] dark:text-[#a89284]">
+                            Tier {idx + 1} — COD (₹)
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={tier.codCharge}
+                            onChange={(e) =>
+                              updateTier({ codCharge: Math.max(0, Number(e.target.value) || 0) })
+                            }
+                            className="w-full min-h-[44px] px-3 rounded-xl sunrise-input"
+                          />
+                        </label>
                       </div>
                     );
                   })}
