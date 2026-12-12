@@ -47,6 +47,8 @@ function formatIstOrderDate(iso: string): string {
   return `${map.year}-${map.month}-${map.day} ${map.hour}:${map.minute}`;
 }
 
+const tokenCache = new Map<string, { token: string; expiresAt: number }>();
+
 export async function createShiprocketAdhocOrder(
   input: ShiprocketCreateInput,
 ): Promise<ShiprocketCreateResult> {
@@ -62,39 +64,48 @@ export async function createShiprocketAdhocOrder(
   }
 
   let token = '';
-  try {
-    const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'User-Agent': 'AtmiyaAyurveda/1.0',
-      },
-      body: JSON.stringify({ email, password }),
-      signal: AbortSignal.timeout(12000),
-    });
-    const rawText = await authResp.text().catch(() => '');
-    let authData: { token?: string; message?: string } = {};
+  const cached = tokenCache.get(email);
+  if (cached && cached.expiresAt > Date.now()) {
+    token = cached.token;
+  }
+
+  if (!token) {
     try {
-      authData = rawText ? (JSON.parse(rawText) as { token?: string; message?: string }) : {};
-    } catch {
-      authData = {};
-    }
-    if (!authResp.ok || !authData.token) {
-      const detail = authData.message || (rawText && !rawText.trim().startsWith('<') ? rawText.slice(0, 180) : '');
+      const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'AtmiyaAyurveda/1.0',
+        },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(12000),
+      });
+      const rawText = await authResp.text().catch(() => '');
+      let authData: { token?: string; message?: string } = {};
+      try {
+        authData = rawText ? (JSON.parse(rawText) as { token?: string; message?: string }) : {};
+      } catch {
+        authData = {};
+      }
+      if (!authResp.ok || !authData.token) {
+        tokenCache.delete(email);
+        const detail = authData.message || (rawText && !rawText.trim().startsWith('<') ? rawText.slice(0, 180) : '');
+        return {
+          ok: false,
+          error: detail
+            ? `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`
+            : `Shiprocket login failed (HTTP ${authResp.status}). Make sure SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD are from an API User (not your main Shiprocket dashboard password).`,
+        };
+      }
+      token = authData.token;
+      tokenCache.set(email, { token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+    } catch (err) {
       return {
         ok: false,
-        error: detail
-          ? `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`
-          : `Shiprocket login failed (HTTP ${authResp.status}). Make sure SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD are from an API User (not your main Shiprocket dashboard password).`,
+        error: `Could not reach Shiprocket auth API: ${err instanceof Error ? err.message : String(err)}`,
       };
     }
-    token = authData.token;
-  } catch (err) {
-    return {
-      ok: false,
-      error: `Could not reach Shiprocket auth API: ${err instanceof Error ? err.message : String(err)}`,
-    };
   }
 
   const { order } = input;
