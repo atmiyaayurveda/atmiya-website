@@ -119,6 +119,8 @@ export const AccountPage: React.FC = () => {
   const [trackedOrder, setTrackedOrder] = useState<Partial<OrderRecord> | null>(null);
   const [trackedCourier, setTrackedCourier] = useState<{
     currentStatus?: string;
+    shiprocketOrderId?: number | string;
+    shipmentId?: number | string;
     courierName?: string;
     awbCode?: string;
     etd?: string;
@@ -718,6 +720,8 @@ export const AccountPage: React.FC = () => {
         order?: OrderRecord;
         tracking?: {
           currentStatus?: string;
+          shiprocketOrderId?: number | string;
+          shipmentId?: number | string;
           courierName?: string;
           awbCode?: string;
           etd?: string;
@@ -2292,19 +2296,29 @@ export const AccountPage: React.FC = () => {
                     <p className="font-semibold text-[#FFFFFF] text-base tabular-nums">
                       {trackedOrder.reference}
                     </p>
+                    {trackedOrder.createdAt && (
+                      <p className="text-[11px] text-[#D6D1E0]/80 mt-0.5">
+                        Placed on{' '}
+                        {new Date(trackedOrder.createdAt).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </p>
+                    )}
                   </div>
                   <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#E7D3A1]">
-                    {trackedCourier?.currentStatus || trackedOrder.status}
+                    {trackedCourier?.currentStatus || trackedOrder.shiprocket?.status || trackedOrder.status}
                   </span>
                 </div>
 
                 {(() => {
                   const steps = ['Confirmed', 'Preparing', 'Dispatched', 'Delivered'];
-                  const st = (trackedCourier?.currentStatus || trackedOrder.status || '').toLowerCase();
+                  const st = (trackedCourier?.currentStatus || trackedOrder.shiprocket?.status || trackedOrder.status || '').toLowerCase();
                   let activeIdx = 0;
                   if (st.includes('deliver')) activeIdx = 3;
-                  else if (st.includes('dispatch') || st.includes('transit') || st.includes('shipped') || st.includes('out for')) activeIdx = 2;
-                  else if (st.includes('prepar') || st.includes('ready') || st.includes('manifest')) activeIdx = 1;
+                  else if (st.includes('dispatch') || st.includes('transit') || st.includes('shipped') || st.includes('out for') || st.includes('pickup')) activeIdx = 2;
+                  else if (st.includes('prepar') || st.includes('ready') || st.includes('manifest') || st.includes('new')) activeIdx = 1;
                   return (
                     <div className="grid grid-cols-4 gap-1.5 pt-1">
                       {steps.map((label, idx) => (
@@ -2327,36 +2341,101 @@ export const AccountPage: React.FC = () => {
                   );
                 })()}
 
-                <p className="text-xs text-[#D6D1E0]">
-                  Payment:{' '}
-                  <strong className="text-[#FFFFFF]">
-                    {trackedOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Prepaid'}
-                  </strong>{' '}
-                  ({trackedOrder.paymentStatus}) · Total:{' '}
-                  <strong className="text-[#FFFFFF] tabular-nums">
-                    ₹{trackedOrder.totalAmount?.toLocaleString('en-IN')}
-                  </strong>
-                </p>
-
                 {Array.isArray(trackedOrder.items) && trackedOrder.items.length > 0 && (
-                  <div className="border-t border-white/10 pt-3 space-y-1.5">
+                  <div className="border-t border-white/10 pt-3 space-y-2.5">
                     <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
-                      Items Ordered
+                      Products Ordered ({trackedOrder.items.length})
                     </p>
-                    {trackedOrder.items.map((item) => (
-                      <div
-                        key={`${item.productId}-${item.packSize}`}
-                        className="flex justify-between gap-2 text-xs text-[#D6D1E0]"
-                      >
-                        <span>
-                          {item.name}
-                          {item.packSize ? ` (${item.packSize})` : ''} × {item.quantity}
-                        </span>
-                        <span className="tabular-nums text-[#FFFFFF]">
-                          ₹{item.lineTotal.toLocaleString('en-IN')}
-                        </span>
+                    <div className="space-y-2">
+                      {trackedOrder.items.map((item) => (
+                        <div
+                          key={`${item.productId}-${item.packSize}`}
+                          className="flex items-center justify-between gap-3 text-xs text-[#D6D1E0]"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {item.imageUrl ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="w-10 h-10 rounded-lg object-cover border border-white/15 shrink-0 bg-white/5"
+                              />
+                            ) : (
+                              <div className="w-10 h-10 rounded-lg border border-white/15 bg-white/5 flex items-center justify-center shrink-0 text-[11px] font-semibold text-[#E7D3A1]">
+                                {item.name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-[#FFFFFF] font-medium truncate">{item.name}</p>
+                              <p className="text-[11px] text-[#D6D1E0]/80">
+                                {item.packSize ? `${item.packSize} · ` : ''}₹
+                                {item.unitPrice.toLocaleString('en-IN')} × {item.quantity}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="tabular-nums text-[#FFFFFF] font-semibold shrink-0">
+                            ₹{item.lineTotal.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="border-t border-white/10 pt-2.5 space-y-1 text-xs text-[#D6D1E0]">
+                      {typeof trackedOrder.subtotal === 'number' && (
+                        <div className="flex justify-between">
+                          <span>Subtotal</span>
+                          <span className="tabular-nums">₹{trackedOrder.subtotal.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                      {typeof trackedOrder.discountAmount === 'number' && trackedOrder.discountAmount > 0 && (
+                        <div className="flex justify-between text-emerald-300">
+                          <span>Discount{trackedOrder.couponCode ? ` (${trackedOrder.couponCode})` : ''}</span>
+                          <span className="tabular-nums">-₹{trackedOrder.discountAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                      {typeof trackedOrder.shippingCharge === 'number' && (
+                        <div className="flex justify-between">
+                          <span>Shipping</span>
+                          <span className="tabular-nums">₹{trackedOrder.shippingCharge.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                      {typeof trackedOrder.taxAmount === 'number' && trackedOrder.taxAmount > 0 && (
+                        <div className="flex justify-between">
+                          <span>Tax</span>
+                          <span className="tabular-nums">₹{trackedOrder.taxAmount.toLocaleString('en-IN')}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between text-sm font-semibold text-[#FFFFFF] pt-1 border-t border-white/10">
+                        <span>Total ({trackedOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Prepaid'})</span>
+                        <span className="tabular-nums">₹{trackedOrder.totalAmount?.toLocaleString('en-IN')}</span>
                       </div>
-                    ))}
+                    </div>
+                  </div>
+                )}
+
+                {trackedOrder.customer && (
+                  <div className="border-t border-white/10 pt-3 space-y-1 text-xs text-[#D6D1E0]">
+                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                      Delivery &amp; Payment Details
+                    </p>
+                    <p>
+                      <strong className="text-[#FFFFFF]">{trackedOrder.customer.fullName}</strong> ·{' '}
+                      {trackedOrder.customer.phone}
+                    </p>
+                    {trackedOrder.customer.shippingAddress && (
+                      <p className="text-[#D6D1E0]/85 leading-relaxed">
+                        {trackedOrder.customer.shippingAddress.houseNo},{' '}
+                        {trackedOrder.customer.shippingAddress.street}
+                        {trackedOrder.customer.shippingAddress.landmark
+                          ? `, ${trackedOrder.customer.shippingAddress.landmark}`
+                          : ''}
+                        , {trackedOrder.customer.shippingAddress.city},{' '}
+                        {trackedOrder.customer.shippingAddress.state} —{' '}
+                        {trackedOrder.customer.shippingAddress.pinCode}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-[#D6D1E0]/75">
+                      Payment Status: {trackedOrder.paymentStatus}
+                    </p>
                   </div>
                 )}
 
@@ -2365,7 +2444,7 @@ export const AccountPage: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold inline-flex items-center gap-1.5">
                         <Truck className="w-3.5 h-3.5" />
-                        Courier Tracking
+                        Shiprocket Live Tracking
                       </p>
                       {(trackedCourier?.trackUrl || trackedOrder.shiprocket?.awbCode) && (
                         <a
@@ -2385,6 +2464,22 @@ export const AccountPage: React.FC = () => {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#D6D1E0]">
+                      {(trackedCourier?.shiprocketOrderId || trackedOrder.shiprocket?.orderId) && (
+                        <div>
+                          Shiprocket Order:{' '}
+                          <strong className="text-[#FFFFFF] tabular-nums">
+                            #{trackedCourier?.shiprocketOrderId || trackedOrder.shiprocket?.orderId}
+                          </strong>
+                        </div>
+                      )}
+                      {(trackedCourier?.shipmentId || trackedOrder.shiprocket?.shipmentId) && (
+                        <div>
+                          Shipment ID:{' '}
+                          <strong className="text-[#FFFFFF] tabular-nums">
+                            #{trackedCourier?.shipmentId || trackedOrder.shiprocket?.shipmentId}
+                          </strong>
+                        </div>
+                      )}
                       {(trackedCourier?.courierName || trackedOrder.shiprocket?.courierName) && (
                         <div>
                           Courier:{' '}

@@ -3068,6 +3068,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
           password: process.env.SHIPROCKET_PASSWORD || '',
           awbCode: order.shiprocket?.awbCode,
           shipmentId: order.shiprocket?.shipmentId,
+          shiprocketOrderId: order.shiprocket?.orderId,
           orderReference: order.reference,
         })
       : null;
@@ -3077,8 +3078,14 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         status: order.status,
         paymentMethod: order.paymentMethod,
         paymentStatus: order.paymentStatus,
+        subtotal: order.subtotal,
+        discountAmount: order.discountAmount,
+        couponCode: order.couponCode,
+        shippingCharge: order.shippingCharge,
+        taxAmount: order.taxAmount,
         totalAmount: order.totalAmount,
         items: order.items,
+        customer: order.customer,
         shiprocket: order.shiprocket,
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,

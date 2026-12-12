@@ -1693,6 +1693,7 @@ export async function handleApiRequest(
             password: cleanEnv(env.SHIPROCKET_PASSWORD),
             awbCode: order.shiprocket?.awbCode,
             shipmentId: order.shiprocket?.shipmentId,
+            shiprocketOrderId: order.shiprocket?.orderId,
             orderReference: order.reference,
           })
         : null;
@@ -1702,8 +1703,14 @@ export async function handleApiRequest(
           status: order.status,
           paymentMethod: order.paymentMethod,
           paymentStatus: order.paymentStatus,
+          subtotal: order.subtotal,
+          discountAmount: order.discountAmount,
+          couponCode: order.couponCode,
+          shippingCharge: order.shippingCharge,
+          taxAmount: order.taxAmount,
           totalAmount: order.totalAmount,
           items: order.items,
+          customer: order.customer,
           shiprocket: order.shiprocket,
           createdAt: order.createdAt,
           updatedAt: order.updatedAt,

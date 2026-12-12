@@ -213,6 +213,8 @@ export async function createShiprocketAdhocOrder(
 
 export interface ShiprocketTrackingInfo {
   currentStatus?: string;
+  shiprocketOrderId?: number | string;
+  shipmentId?: number | string;
   courierName?: string;
   awbCode?: string;
   etd?: string;
@@ -225,6 +227,7 @@ export async function fetchShiprocketTracking(params: {
   password: string;
   awbCode?: string;
   shipmentId?: number | string;
+  shiprocketOrderId?: number | string;
   orderReference?: string;
 }): Promise<ShiprocketTrackingInfo | null> {
   const email = (params.email || '').trim();
@@ -298,23 +301,72 @@ export async function fetchShiprocketTracking(params: {
     } | null;
 
     const td = raw?.tracking_data;
-    if (!td) return null;
-    const firstTrack = Array.isArray(td.shipment_track) ? td.shipment_track[0] : undefined;
-    const awb = firstTrack?.awb_code || params.awbCode;
-    return {
-      currentStatus: firstTrack?.current_status || undefined,
-      courierName: firstTrack?.courier_name || undefined,
-      awbCode: awb || undefined,
-      etd: td.etd || firstTrack?.edd || undefined,
-      trackUrl: td.track_url || (awb ? `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` : undefined),
-      activities: Array.isArray(td.shipment_track_activities)
-        ? td.shipment_track_activities.slice(0, 8).map((a) => ({
-            date: a.date || '',
-            activity: a.activity || '',
-            location: a.location || '',
-          }))
-        : [],
-    };
+    const firstTrack = Array.isArray(td?.shipment_track) ? td.shipment_track[0] : undefined;
+    if (td && (firstTrack || (Array.isArray(td.shipment_track_activities) && td.shipment_track_activities.length > 0))) {
+      const awb = firstTrack?.awb_code || params.awbCode;
+      return {
+        currentStatus: firstTrack?.current_status || undefined,
+        shiprocketOrderId: params.shiprocketOrderId,
+        shipmentId: params.shipmentId,
+        courierName: firstTrack?.courier_name || undefined,
+        awbCode: awb || undefined,
+        etd: td.etd || firstTrack?.edd || undefined,
+        trackUrl: td.track_url || (awb ? `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` : undefined),
+        activities: Array.isArray(td.shipment_track_activities)
+          ? td.shipment_track_activities.slice(0, 12).map((a) => ({
+              date: a.date || '',
+              activity: a.activity || '',
+              location: a.location || '',
+            }))
+          : [],
+      };
+    }
+
+    if (params.shiprocketOrderId) {
+      const orderResp = await fetch(
+        `https://apiv2.shiprocket.in/v1/external/orders/show/${encodeURIComponent(String(params.shiprocketOrderId))}`,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+            'User-Agent': 'AtmiyaAyurveda/1.0',
+          },
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (orderResp.ok) {
+        const orderJson = (await orderResp.json().catch(() => null)) as {
+          data?: {
+            id?: number;
+            status?: string;
+            shipments?: Array<{
+              id?: number;
+              awb?: string;
+              courier?: string;
+              etd?: string;
+              status?: string;
+            }>;
+          };
+        } | null;
+        const d = orderJson?.data;
+        const sh = Array.isArray(d?.shipments) ? d.shipments[0] : undefined;
+        if (d) {
+          const awb = sh?.awb || params.awbCode;
+          return {
+            currentStatus: d.status || sh?.status || undefined,
+            shiprocketOrderId: d.id || params.shiprocketOrderId,
+            shipmentId: sh?.id || params.shipmentId,
+            courierName: sh?.courier || undefined,
+            awbCode: awb || undefined,
+            etd: sh?.etd || undefined,
+            trackUrl: awb ? `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` : undefined,
+            activities: [],
+          };
+        }
+      }
+    }
+    return null;
   } catch {
     return null;
   }
