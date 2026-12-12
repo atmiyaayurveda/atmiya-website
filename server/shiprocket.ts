@@ -172,12 +172,14 @@ export async function createShiprocketAdhocOrder(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        Accept: 'application/json',
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(15000),
     });
-    const data = (await createResp.json().catch(() => ({}))) as {
+    const rawCreateText = await createResp.text().catch(() => '');
+    let data: {
       order_id?: number;
       shipment_id?: number;
       status?: string;
@@ -186,7 +188,12 @@ export async function createShiprocketAdhocOrder(
       courier_name?: string;
       message?: string;
       errors?: Record<string, string[]>;
-    };
+    } = {};
+    try {
+      data = rawCreateText ? (JSON.parse(rawCreateText) as typeof data) : {};
+    } catch {
+      data = {};
+    }
 
     if (!createResp.ok || !data.order_id) {
       const fieldErr = data.errors
@@ -194,12 +201,13 @@ export async function createShiprocketAdhocOrder(
             .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
             .join(' | ')
         : '';
+      const plainText = rawCreateText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
       return {
         ok: false,
         error:
           fieldErr ||
           data.message ||
-          `Shiprocket order creation failed (HTTP ${createResp.status}).`,
+          (plainText ? `Shiprocket order creation failed (HTTP ${createResp.status}): ${plainText.slice(0, 200)}` : `Shiprocket order creation failed (HTTP ${createResp.status}).`),
       };
     }
 
