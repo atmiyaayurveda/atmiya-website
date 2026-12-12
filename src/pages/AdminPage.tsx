@@ -221,6 +221,26 @@ export const AdminPage: React.FC = () => {
   const [srPickupLocation, setSrPickupLocation] = useState('Primary');
   const [srSubmitting, setSrSubmitting] = useState(false);
   const [srError, setSrError] = useState('');
+  const [launchingOrderId, setLaunchingOrderId] = useState<string | null>(null);
+  const [createOrderOpen, setCreateOrderOpen] = useState(false);
+  const [creatingOrder, setCreatingOrder] = useState(false);
+  const [createOrderError, setCreateOrderError] = useState('');
+  const [coName, setCoName] = useState('');
+  const [coPhone, setCoPhone] = useState('');
+  const [coEmail, setCoEmail] = useState('');
+  const [coHouse, setCoHouse] = useState('');
+  const [coStreet, setCoStreet] = useState('');
+  const [coLandmark, setCoLandmark] = useState('');
+  const [coPin, setCoPin] = useState('');
+  const [coCity, setCoCity] = useState('');
+  const [coState, setCoState] = useState('Maharashtra');
+  const [coCountry, setCoCountry] = useState('India');
+  const [coNotes, setCoNotes] = useState('');
+  const [coPaymentMethod, setCoPaymentMethod] = useState<'cod' | 'cashfree'>('cod');
+  const [coShippingCharge, setCoShippingCharge] = useState('0');
+  const [coDiscountAmount, setCoDiscountAmount] = useState('0');
+  const [coLaunchShiprocket, setCoLaunchShiprocket] = useState(false);
+  const [coItems, setCoItems] = useState<Array<{ productId: string; quantity: number }>>([]);
 
   const saveAdminSettingsPatch = async (nextSettings: StoreSettings, toastMessage: string) => {
     setSavingPageContent(true);
@@ -2551,6 +2571,23 @@ export const AdminPage: React.FC = () => {
         {tab === 'orders' && (
           <div className="space-y-4">
             <div className="flex flex-wrap justify-end gap-2">
+              {hasPerm('orders:status') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstPriced = products.find((p) => typeof p.price === 'number' && p.price > 0);
+                    setCoItems(firstPriced ? [{ productId: firstPriced.id, quantity: 1 }] : []);
+                    setCoShippingCharge(String(settings?.shippingCharge ?? 0));
+                    setCoDiscountAmount('0');
+                    setCreateOrderError('');
+                    setCreateOrderOpen(true);
+                  }}
+                  className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-coral text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  Create New Order
+                </button>
+              )}
               <button
                 type="button"
                 onClick={async () => {
@@ -2603,10 +2640,27 @@ export const AdminPage: React.FC = () => {
                 {globalSearch ? 'No orders match your search.' : 'No customer orders recorded yet.'}
               </div>
             ) : (
-              visibleOrders.map((o) => (
-                <div key={o.id} className="sunrise-glass rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4">
+              visibleOrders.map((o) => {
+                const isLaunchedToShiprocket = Boolean(o.shiprocket?.orderId);
+                return (
+                <div
+                  key={o.id}
+                  className={`sunrise-glass rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 transition-colors ${
+                    isLaunchedToShiprocket
+                      ? 'border-2 border-emerald-500/80 bg-emerald-500/12 dark:bg-emerald-950/35 shadow-[0_0_24px_-8px_rgba(16,185,129,0.45)]'
+                      : ''
+                  }`}
+                >
                   <div className="space-y-1 text-sm">
-                    <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] tabular-nums">{o.reference}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] tabular-nums">{o.reference}</p>
+                      {isLaunchedToShiprocket && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-600 text-white">
+                          <CheckCircle2 className="w-3 h-3" />
+                          Launched on Shiprocket
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
                       {o.customer.fullName} · {o.customer.phone} · {o.customer.email}
                     </p>
@@ -2714,18 +2768,51 @@ export const AdminPage: React.FC = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            setShiprocketOrder(o);
-                            setSrWeightKg('0.5');
-                            setSrLengthCm('15');
-                            setSrBreadthCm('10');
-                            setSrHeightCm('8');
-                            setSrError('');
+                          disabled={launchingOrderId === o.id}
+                          onClick={async () => {
+                            setLaunchingOrderId(o.id);
+                            try {
+                              const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket`, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: buildApiHeaders(adminToken, {
+                                  'Content-Type': 'application/json',
+                                }),
+                                body: JSON.stringify({
+                                  pickupLocation: srPickupLocation.trim() || 'Primary',
+                                  weightKg: 0.5,
+                                  lengthCm: 15,
+                                  breadthCm: 10,
+                                  heightCm: 8,
+                                }),
+                              });
+                              const d = await resp.json().catch(() => ({}));
+                              if (!resp.ok) {
+                                setShiprocketOrder(o);
+                                setSrWeightKg('0.5');
+                                setSrLengthCm('15');
+                                setSrBreadthCm('10');
+                                setSrHeightCm('8');
+                                setSrError(d.error || 'Could not push order to Shiprocket.');
+                                return;
+                              }
+                              if (isVerifiedAdminSignedIn() && d.order) {
+                                await saveOrderToFirestore(d.order);
+                              }
+                              await loadDashboard();
+                              showToast(
+                                `Shiprocket order #${d.shiprocket?.orderId || o.reference} launched! Customer notified via Email & WhatsApp.`,
+                              );
+                            } catch {
+                              showToast('Network error while launching to Shiprocket.');
+                            } finally {
+                              setLaunchingOrderId(null);
+                            }
                           }}
-                          className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
+                          className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                           <Truck className="w-3.5 h-3.5" />
-                          Launch Shiprocket
+                          {launchingOrderId === o.id ? 'Launching...' : 'Launch Shiprocket'}
                         </button>
                       )}
                       <button
@@ -2754,7 +2841,8 @@ export const AdminPage: React.FC = () => {
                     </div>
                   )}
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
@@ -6954,6 +7042,266 @@ Second paragraph follows here..."
         )}
         </div>
       </div>
+
+      {createOrderOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#1c1512]/50 dark:bg-black/70 backdrop-blur-md">
+          <div className="relative w-full max-w-2xl max-h-[92vh] sunrise-glass bg-white/95 dark:bg-[#1a110e]/95 rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/80 dark:border-white/15">
+            <div className="px-6 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#f2521b] font-semibold">
+                  Admin Order Entry
+                </p>
+                <h3 className="font-editorial text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                  Create New Customer Order
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOrderOpen(false)}
+                className="w-9 h-9 rounded-full sunrise-btn-soft inline-flex items-center justify-center"
+                aria-label="Close create order modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setCreateOrderError('');
+                if (coItems.length === 0) {
+                  setCreateOrderError('Please add at least one product.');
+                  return;
+                }
+                setCreatingOrder(true);
+                try {
+                  const resp = await fetch('/api/admin/orders', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({
+                      customer: {
+                        fullName: coName,
+                        phone: coPhone,
+                        email: coEmail,
+                        shippingAddress: {
+                          houseNo: coHouse,
+                          street: coStreet,
+                          landmark: coLandmark,
+                          pinCode: coPin,
+                          city: coCity,
+                          state: coState,
+                          country: coCountry,
+                        },
+                        orderNotes: coNotes,
+                      },
+                      items: coItems,
+                      paymentMethod: coPaymentMethod,
+                      paymentStatus: coPaymentMethod === 'cashfree' ? 'paid' : 'cod',
+                      shippingCharge: Number(coShippingCharge || 0),
+                      discountAmount: Number(coDiscountAmount || 0),
+                      launchToShiprocket: coLaunchShiprocket,
+                      pickupLocation: srPickupLocation.trim() || 'Primary',
+                    }),
+                  });
+                  const d = await safeJson<{ error?: string; order?: OrderRecord; shiprocketError?: string }>(resp);
+                  if (!resp.ok || !d.order) {
+                    setCreateOrderError(d.error || 'Could not create order.');
+                    return;
+                  }
+                  if (isVerifiedAdminSignedIn()) {
+                    await saveOrderToFirestore(d.order);
+                  }
+                  await loadDashboard();
+                  setCreateOrderOpen(false);
+                  setCoName('');
+                  setCoPhone('');
+                  setCoEmail('');
+                  setCoHouse('');
+                  setCoStreet('');
+                  setCoLandmark('');
+                  setCoPin('');
+                  setCoCity('');
+                  setCoNotes('');
+                  showToast(
+                    d.shiprocketError
+                      ? `Order ${d.order.reference} created, but Shiprocket failed: ${d.shiprocketError}`
+                      : d.order.shiprocket?.orderId
+                      ? `Order ${d.order.reference} created & launched to Shiprocket! Email & WhatsApp sent.`
+                      : `Order ${d.order.reference} created & customer notified via Email & WhatsApp.`,
+                  );
+                } catch {
+                  setCreateOrderError('Network error while creating order.');
+                } finally {
+                  setCreatingOrder(false);
+                }
+              }}
+              className="p-6 overflow-y-auto space-y-4 text-xs"
+            >
+              {createOrderError && (
+                <p className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-700 dark:text-rose-300">
+                  {createOrderError}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Customer Name *</span>
+                  <input required value={coName} onChange={(e) => setCoName(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Phone (WhatsApp) *</span>
+                  <input required value={coPhone} onChange={(e) => setCoPhone(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Email *</span>
+                  <input type="email" required value={coEmail} onChange={(e) => setCoEmail(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">House / Flat No *</span>
+                  <input required value={coHouse} onChange={(e) => setCoHouse(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Street / Area *</span>
+                  <input required value={coStreet} onChange={(e) => setCoStreet(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Landmark</span>
+                  <input value={coLandmark} onChange={(e) => setCoLandmark(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">PIN Code *</span>
+                  <input required value={coPin} onChange={(e) => setCoPin(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">City *</span>
+                  <input required value={coCity} onChange={(e) => setCoCity(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">State *</span>
+                  <input required value={coState} onChange={(e) => setCoState(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6] font-semibold">Products *</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstPriced = products.find((p) => typeof p.price === 'number' && p.price > 0);
+                      if (firstPriced) setCoItems((prev) => [...prev, { productId: firstPriced.id, quantity: 1 }]);
+                    }}
+                    className="px-2.5 py-1 rounded-lg sunrise-btn-soft text-[11px]"
+                  >
+                    + Add Product
+                  </button>
+                </div>
+                {coItems.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <select
+                      value={row.productId}
+                      onChange={(e) =>
+                        setCoItems((prev) =>
+                          prev.map((it, i) => (i === idx ? { ...it, productId: e.target.value } : it)),
+                        )
+                      }
+                      className="flex-1 min-h-[40px] px-3 rounded-xl sunrise-input"
+                    >
+                      {products
+                        .filter((p) => typeof p.price === 'number' && p.price > 0)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({p.packSize}) — ₹{p.price} (Stock: {p.stockCount})
+                          </option>
+                        ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={row.quantity}
+                      onChange={(e) =>
+                        setCoItems((prev) =>
+                          prev.map((it, i) => (i === idx ? { ...it, quantity: Math.max(1, Number(e.target.value || 1)) } : it)),
+                        )
+                      }
+                      className="w-20 min-h-[40px] px-2.5 rounded-xl sunrise-input"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCoItems((prev) => prev.filter((_, i) => i !== idx))}
+                      className="p-2 text-red-600 hover:text-red-800"
+                      aria-label="Remove product row"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Payment</span>
+                  <select
+                    value={coPaymentMethod}
+                    onChange={(e) => setCoPaymentMethod(e.target.value === 'cashfree' ? 'cashfree' : 'cod')}
+                    className="w-full min-h-[40px] px-3 rounded-xl sunrise-input"
+                  >
+                    <option value="cod">Cash on Delivery (COD)</option>
+                    <option value="cashfree">Prepaid (Paid)</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Shipping (₹)</span>
+                  <input type="number" min={0} value={coShippingCharge} onChange={(e) => setCoShippingCharge(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+                <label className="block space-y-1">
+                  <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Discount (₹)</span>
+                  <input type="number" min={0} value={coDiscountAmount} onChange={(e) => setCoDiscountAmount(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="uppercase tracking-wider text-[#5c5049] dark:text-[#d6c2b6]">Order Notes</span>
+                <input value={coNotes} onChange={(e) => setCoNotes(e.target.value)} className="w-full min-h-[40px] px-3 rounded-xl sunrise-input" />
+              </label>
+
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={coLaunchShiprocket}
+                  onChange={(e) => setCoLaunchShiprocket(e.target.checked)}
+                  className="w-4 h-4 rounded"
+                />
+                <span className="font-medium text-[#1c1512] dark:text-[#faf3ed]">
+                  Directly launch to Shiprocket after creating order
+                </span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCreateOrderOpen(false)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl sunrise-btn-soft uppercase tracking-wider"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingOrder}
+                  className="min-h-[42px] px-5 py-2 rounded-xl sunrise-btn-coral uppercase tracking-wider font-semibold disabled:opacity-50"
+                >
+                  {creatingOrder ? 'Creating Order...' : 'Create Order & Notify Customer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {shiprocketOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#1c1512]/50 dark:bg-black/70 backdrop-blur-md">

@@ -2168,6 +2168,154 @@ export async function handleApiRequest(
         return jsonRes({ notificationStatus });
       }
 
+      if (method === 'POST' && route === '/admin/orders') {
+        if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
+        const body = await readJsonBody(req);
+        const rawCustomer = (body.customer && typeof body.customer === 'object' ? body.customer : {}) as Record<
+          string,
+          unknown
+        >;
+        const rawAddr = (
+          rawCustomer.shippingAddress && typeof rawCustomer.shippingAddress === 'object'
+            ? rawCustomer.shippingAddress
+            : {}
+        ) as Record<string, unknown>;
+
+        const fullName = sanitizeText(rawCustomer.fullName, 120);
+        const phone = sanitizeText(rawCustomer.phone, 24);
+        const email = sanitizeText(rawCustomer.email, 160);
+        const houseNo = sanitizeText(rawAddr.houseNo, 100);
+        const street = sanitizeText(rawAddr.street, 200);
+        const landmark = sanitizeText(rawAddr.landmark, 160);
+        const pinCode = sanitizeText(rawAddr.pinCode, 12);
+        const city = sanitizeText(rawAddr.city, 100);
+        const state = sanitizeText(rawAddr.state, 100);
+        const country = sanitizeText(rawAddr.country || 'India', 80);
+        const orderNotes = sanitizeText(rawCustomer.orderNotes, 500);
+
+        if (!fullName || !isValidPhone(phone) || !isValidEmail(email) || !houseNo || !street || !pinCode || !city || !state) {
+          return jsonRes({ error: 'Please complete all required customer and delivery address fields.' }, 400);
+        }
+
+        const rawItems = Array.isArray(body.items) ? body.items : [];
+        if (rawItems.length === 0) {
+          return jsonRes({ error: 'Please select at least one product for the order.' }, 400);
+        }
+
+        const catalog = await loadPublicCatalog(env);
+        const snapshots: OrderItemSnapshot[] = [];
+        let subtotal = 0;
+        for (const item of rawItems) {
+          const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+          const prodId = sanitizeText(rec.productId, 128);
+          const prod = catalog.products.find((p) => p.id === prodId);
+          if (!prod) return jsonRes({ error: `Product not found: ${prodId}` }, 400);
+          const qty = Math.max(1, Math.min(50, Math.round(Number(rec.quantity || 1))));
+          const unitPrice =
+            typeof rec.unitPrice === 'number' && rec.unitPrice > 0
+              ? rec.unitPrice
+              : typeof prod.price === 'number' && prod.price > 0
+              ? prod.price
+              : 0;
+          if (unitPrice <= 0) {
+            return jsonRes({ error: `${prod.name} does not have a verified price.` }, 400);
+          }
+          const lineTotal = unitPrice * qty;
+          subtotal += lineTotal;
+          snapshots.push({
+            productId: prod.id,
+            name: prod.name,
+            packSize: prod.packSize,
+            unitPrice,
+            quantity: qty,
+            lineTotal,
+          });
+        }
+
+        const discountAmount = Math.max(0, Math.round(Number(body.discountAmount || 0)));
+        const shippingCharge = Math.max(0, Math.round(Number(body.shippingCharge ?? 0)));
+        const taxAmount = Math.max(0, Math.round(Number(body.taxAmount || 0)));
+        const totalAmount = Math.max(1, subtotal - discountAmount + shippingCharge + taxAmount);
+        const paymentMethod = body.paymentMethod === 'cashfree' ? 'cashfree' : 'cod';
+        const paymentStatus: OrderRecord['paymentStatus'] =
+          paymentMethod === 'cod' ? 'cod' : body.paymentStatus === 'pending' ? 'pending' : 'paid';
+
+        const reference = `ATMIYA-${Date.now().toString().slice(-6)}-${randomHex(2).toUpperCase()}`;
+        const nowIso = new Date().toISOString();
+        let order: OrderRecord = {
+          id: `ord-${crypto.randomUUID()}`,
+          reference,
+          userId: null,
+          customer: {
+            fullName,
+            phone,
+            email,
+            shippingAddress: { houseNo, street, landmark, pinCode, city, state, country },
+            billingAddressDifferent: false,
+            orderNotes: orderNotes || undefined,
+          },
+          items: snapshots,
+          subtotal,
+          discountAmount,
+          couponCode: null,
+          shippingCharge,
+          taxAmount,
+          totalAmount,
+          paymentMethod,
+          paymentStatus,
+          status: 'Confirmed',
+          notificationStatus: {
+            businessEmail: 'not_configured',
+            customerEmail: 'not_configured',
+            whatsapp: 'not_configured',
+          },
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+
+        await deductOrderInventory(order.items, catalog.products, saToken);
+        order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
+        await fsSetDoc(`/orders/${order.id}`, { ...order, userId: 'admin_created' }, saToken);
+
+        let shiprocketError: string | undefined;
+        if (body.launchToShiprocket === true) {
+          const srRes = await createShiprocketAdhocOrder({
+            order,
+            email: cleanEnv(env.SHIPROCKET_EMAIL),
+            password: cleanEnv(env.SHIPROCKET_PASSWORD),
+            token: cleanEnv(env.SHIPROCKET_TOKEN),
+            proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
+            pickupLocation:
+              (typeof body.pickupLocation === 'string' && body.pickupLocation.trim()) ||
+              cleanEnv(env.SHIPROCKET_PICKUP_LOCATION) ||
+              'Primary',
+            weightKg: Number(body.weightKg || 0.5),
+            lengthCm: Number(body.lengthCm || 15),
+            breadthCm: Number(body.breadthCm || 10),
+            heightCm: Number(body.heightCm || 8),
+          });
+          if (srRes.ok && srRes.shiprocket) {
+            const mappedStatus = mapShiprocketStatusToOrderStatus(srRes.shiprocket.status) || 'Preparing';
+            order = {
+              ...order,
+              status: mappedStatus,
+              shiprocket: srRes.shiprocket,
+              updatedAt: new Date().toISOString(),
+            };
+            await fsPatchDoc(
+              `/orders/${order.id}`,
+              { status: order.status, shiprocket: order.shiprocket, updatedAt: order.updatedAt },
+              saToken,
+            );
+            await dispatchOrderStatusUpdateCf(env, order);
+          } else {
+            shiprocketError = srRes.error || 'Order created, but Shiprocket launch failed.';
+          }
+        }
+
+        return jsonRes({ ok: true, order, ...(shiprocketError ? { shiprocketError } : {}) }, 201);
+      }
+
       if (method === 'POST' && route.endsWith('/shiprocket') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket', ''));
@@ -2226,9 +2374,7 @@ export async function handleApiRequest(
           shiprocket: result.shiprocket,
           updatedAt: nowIso,
         };
-        if (nextStatus !== order.status) {
-          await dispatchOrderStatusUpdateCf(env, updatedOrder);
-        }
+        await dispatchOrderStatusUpdateCf(env, updatedOrder);
         return jsonRes({
           ok: true,
           shiprocket: result.shiprocket,
