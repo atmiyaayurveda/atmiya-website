@@ -2159,6 +2159,13 @@ export async function handleApiRequest(
         return jsonRes({ ok: true, order: updatedOrder });
       }
 
+      if (method === 'DELETE' && route.startsWith('/admin/orders/')) {
+        if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
+        const id = toSafeId(route.replace('/admin/orders/', ''));
+        await fsDeleteDoc(`/orders/${id}`, saToken);
+        return jsonRes({ ok: true });
+      }
+
       if (method === 'POST' && route.endsWith('/resend-email') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/resend-email', ''));

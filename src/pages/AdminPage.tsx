@@ -222,6 +222,8 @@ export const AdminPage: React.FC = () => {
   const [srSubmitting, setSrSubmitting] = useState(false);
   const [srError, setSrError] = useState('');
   const [launchingOrderId, setLaunchingOrderId] = useState<string | null>(null);
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [createOrderOpen, setCreateOrderOpen] = useState(false);
   const [creatingOrder, setCreatingOrder] = useState(false);
   const [createOrderError, setCreateOrderError] = useState('');
@@ -2647,7 +2649,7 @@ export const AdminPage: React.FC = () => {
                   key={o.id}
                   className={`rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 transition-colors backdrop-blur-xl ${
                     isLaunchedToShiprocket
-                      ? 'border-2 border-emerald-500 bg-emerald-500/15 dark:bg-emerald-950/65 shadow-[0_0_24px_-6px_rgba(16,185,129,0.5)]'
+                      ? 'border-2 border-emerald-500 bg-emerald-600/25 dark:bg-emerald-900/75 shadow-[0_0_28px_-4px_rgba(16,185,129,0.55)]'
                       : 'sunrise-glass'
                   }`}
                 >
@@ -2838,6 +2840,55 @@ export const AdminPage: React.FC = () => {
                       >
                         Email Order to Clinic
                       </button>
+                      {confirmDeleteOrderId === o.id ? (
+                        <div className="flex items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={deletingOrderId === o.id}
+                            onClick={async () => {
+                              setDeletingOrderId(o.id);
+                              try {
+                                const resp = await fetch(`/api/admin/orders/${o.id}`, {
+                                  method: 'DELETE',
+                                  credentials: 'same-origin',
+                                  headers: buildApiHeaders(adminToken),
+                                });
+                                const d = await resp.json().catch(() => ({}));
+                                if (!resp.ok) {
+                                  showToast(d.error || 'Could not delete order.');
+                                  return;
+                                }
+                                setConfirmDeleteOrderId(null);
+                                await loadDashboard();
+                                showToast(`Order ${o.reference} deleted.`);
+                              } catch {
+                                showToast('Network error while deleting order.');
+                              } finally {
+                                setDeletingOrderId(null);
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold uppercase tracking-wider disabled:opacity-50"
+                          >
+                            {deletingOrderId === o.id ? 'Deleting...' : 'Confirm Delete'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOrderId(null)}
+                            className="px-2.5 py-1.5 rounded-lg sunrise-btn-soft text-[11px] uppercase tracking-wider"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteOrderId(o.id)}
+                          className="text-xs uppercase tracking-[0.08em] text-red-600 dark:text-rose-400 hover:underline inline-flex items-center gap-1 pt-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete Order
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
