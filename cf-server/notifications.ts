@@ -184,10 +184,15 @@ export async function dispatchOrderNotificationsCf(
 
   const productsSummary =
     order.items
-      .map((i) => `${i.name} x${i.quantity}`)
-      .join(', ')
+      .map((i, idx) => `${idx + 1}. ${i.name} x${i.quantity}`)
+      .join(' • ')
       .slice(0, 500) || 'Ayurvedic Formulation';
-  const paymentSummary = `${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`;
+  const paymentSummary =
+    order.paymentMethod === 'cod'
+      ? 'Cash on Delivery'
+      : order.paymentStatus === 'paid'
+      ? 'Paid Online'
+      : 'Online Payment';
 
   const origin = cleanEnv(env.PUBLIC_URL) || cleanEnv(env.APP_URL) || 'https://atmiyaayurveda.com';
   const bizHtml = buildTrayaOrderEmailHtml(order, { isBusinessCopy: true, origin });
@@ -212,7 +217,7 @@ export async function dispatchOrderNotificationsCf(
             { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
             { variableKey: 'order', variableValue: order.reference },
             { variableKey: 'products', variableValue: productsSummary },
-            { variableKey: 'total', variableValue: `₹${order.totalAmount}` },
+            { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
             { variableKey: 'payment', variableValue: paymentSummary },
           ],
         })

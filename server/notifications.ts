@@ -330,10 +330,15 @@ export async function dispatchOrderNotifications(
   if (go4ApiKey && go4SecretKey && go4OrderTemplate && customerPhone) {
     const productsSummary =
       order.items
-        .map((i) => `${i.name} x${i.quantity}`)
-        .join(', ')
+        .map((i, idx) => `${idx + 1}. ${i.name} x${i.quantity}`)
+        .join(' • ')
         .slice(0, 500) || 'Ayurvedic Formulation';
-    const paymentSummary = `${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`;
+    const paymentSummary =
+      order.paymentMethod === 'cod'
+        ? 'Cash on Delivery'
+        : order.paymentStatus === 'paid'
+        ? 'Paid Online'
+        : 'Online Payment';
     const waRes = await sendGo4WhatsUpTemplate({
       apiKey: go4ApiKey,
       secretKey: go4SecretKey,
@@ -343,7 +348,7 @@ export async function dispatchOrderNotifications(
         { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
         { variableKey: 'order', variableValue: order.reference },
         { variableKey: 'products', variableValue: productsSummary },
-        { variableKey: 'total', variableValue: `₹${order.totalAmount}` },
+        { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
         { variableKey: 'payment', variableValue: paymentSummary },
       ],
     });
