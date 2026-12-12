@@ -1,4 +1,5 @@
 import type { ConsultationEnquiry, NotificationDeliveryStatus, OrderRecord } from '../src/types.ts';
+import { buildTrayaConsultationEmailHtml, buildTrayaOrderEmailHtml } from '../server/emailTemplates.ts';
 import { cleanEnv } from './crypto.ts';
 import type { Env } from './types.ts';
 
@@ -188,13 +189,18 @@ export async function dispatchOrderNotificationsCf(
       .slice(0, 500) || 'Ayurvedic Formulation';
   const paymentSummary = `${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`;
 
+  const origin = cleanEnv(env.PUBLIC_URL) || cleanEnv(env.APP_URL) || 'https://atmiyaayurveda.com';
+  const bizHtml = buildTrayaOrderEmailHtml(order, { isBusinessCopy: true, origin });
+  const custHtml = buildTrayaOrderEmailHtml(order, { origin });
+
   const [bizStatus, custStatus, waStatus] = await Promise.all([
-    sendEmailViaResendOrWebhook(env, businessEmail, `New Order ${order.reference} — Atmiya Ayurveda`, businessText),
+    sendEmailViaResendOrWebhook(env, businessEmail, `New Order ${order.reference} — Atmiya Ayurveda`, businessText, bizHtml),
     sendEmailViaResendOrWebhook(
       env,
       order.customer.email,
       `Order Confirmation ${order.reference} — Atmiya Ayurveda`,
       customerText,
+      custHtml,
     ),
     waApiKey && waSecretKey && waOrderTemplate && customerPhone
       ? sendGo4WhatsUpTemplate({
@@ -247,8 +253,12 @@ export async function dispatchConsultationNotificationCf(
   const patientPhone = normalizeWhatsAppPhone(enq.phone);
   const dateAndSlot = [enq.preferredDate, enq.timeSlot].filter(Boolean).join(' ') || 'To be confirmed';
 
+  const origin = cleanEnv(env.PUBLIC_URL) || cleanEnv(env.APP_URL) || 'https://atmiyaayurveda.com';
+  const bizConsultHtml = buildTrayaConsultationEmailHtml(enq, { isBusinessCopy: true, origin });
+  const patientConsultHtml = buildTrayaConsultationEmailHtml(enq, { origin });
+
   await Promise.all([
-    sendEmailViaResendOrWebhook(env, businessEmail, subject, text),
+    sendEmailViaResendOrWebhook(env, businessEmail, subject, text, bizConsultHtml),
     enq.email
       ? sendEmailViaResendOrWebhook(
           env,
@@ -266,6 +276,7 @@ export async function dispatchConsultationNotificationCf(
           ]
             .filter(Boolean)
             .join('\n'),
+          patientConsultHtml,
         )
       : Promise.resolve(),
     waApiKey && waSecretKey && waConsultTemplate && patientPhone

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import type { ConsultationEnquiry, OrderRecord } from '../src/types.ts';
+import { buildTrayaConsultationEmailHtml, buildTrayaOrderEmailHtml } from './emailTemplates.ts';
 
 function escapeHtml(value: unknown): string {
   return String(value ?? '')
@@ -179,57 +180,7 @@ function buildOrderEmailContent(order: OrderRecord) {
     .filter(Boolean)
     .join('\n');
 
-  const itemRowsHtml = order.items
-    .map(
-      (i) => `
-      <tr>
-        <td style="padding:10px 12px;border-bottom:1px solid #E5D2A0;">${escapeHtml(i.name)}<br><small style="color:#666;">${escapeHtml(i.packSize)}</small></td>
-        <td style="padding:10px 12px;border-bottom:1px solid #E5D2A0;text-align:center;">${i.quantity}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #E5D2A0;text-align:right;">₹${i.unitPrice.toLocaleString('en-IN')}</td>
-        <td style="padding:10px 12px;border-bottom:1px solid #E5D2A0;text-align:right;font-weight:600;">₹${i.lineTotal.toLocaleString('en-IN')}</td>
-      </tr>`,
-    )
-    .join('');
-
-  const html = `
-  <div style="font-family:Georgia,serif;background:#F7F3EA;padding:28px;color:#302733;">
-    <div style="max-width:640px;margin:0 auto;background:#FFFCF7;border:1px solid #D4AF37;padding:28px;">
-      <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#D4AF37;margin:0;">Atmiya Ayurveda · New Order</p>
-      <h1 style="color:#392448;margin:6px 0 18px;font-size:26px;">Order ${escapeHtml(order.reference)}</h1>
-
-      <table style="width:100%;font-family:sans-serif;font-size:13px;border-collapse:collapse;margin-bottom:20px;">
-        <tr><td style="padding:4px 0;color:#666;">Status:</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(order.status)}</td></tr>
-        <tr><td style="padding:4px 0;color:#666;">Payment:</td><td style="padding:4px 0;">${escapeHtml(order.paymentMethod.toUpperCase())} (${escapeHtml(order.paymentStatus)})</td></tr>
-        ${order.cashfreePaymentId ? `<tr><td style="padding:4px 0;color:#666;">Cashfree ID:</td><td style="padding:4px 0;">${escapeHtml(order.cashfreePaymentId)}</td></tr>` : ''}
-        <tr><td style="padding:4px 0;color:#666;">Customer:</td><td style="padding:4px 0;font-weight:600;">${escapeHtml(order.customer.fullName)}</td></tr>
-        <tr><td style="padding:4px 0;color:#666;">Phone:</td><td style="padding:4px 0;">${escapeHtml(order.customer.phone)}</td></tr>
-        <tr><td style="padding:4px 0;color:#666;">Email:</td><td style="padding:4px 0;">${escapeHtml(order.customer.email)}</td></tr>
-        <tr><td style="padding:4px 0;color:#666;vertical-align:top;">Shipping Address:</td><td style="padding:4px 0;">${escapeHtml(addressLine)}</td></tr>
-        ${order.customer.billingAddressDifferent && order.customer.billingAddress ? `<tr><td style="padding:4px 0;color:#666;">Billing Address:</td><td style="padding:4px 0;">${escapeHtml(order.customer.billingAddress)}</td></tr>` : ''}
-        ${order.customer.orderNotes ? `<tr><td style="padding:4px 0;color:#666;">Notes:</td><td style="padding:4px 0;">${escapeHtml(order.customer.orderNotes)}</td></tr>` : ''}
-      </table>
-
-      <table style="width:100%;font-family:sans-serif;font-size:13px;border-collapse:collapse;border-top:2px solid #392448;">
-        <thead>
-          <tr style="background:#F7F3EA;color:#392448;">
-            <th style="padding:10px 12px;text-align:left;">Formulation</th>
-            <th style="padding:10px 12px;text-align:center;">Qty</th>
-            <th style="padding:10px 12px;text-align:right;">Unit</th>
-            <th style="padding:10px 12px;text-align:right;">Total</th>
-          </tr>
-        </thead>
-        <tbody>${itemRowsHtml}</tbody>
-      </table>
-
-      <div style="font-family:sans-serif;font-size:13px;margin-top:16px;text-align:right;line-height:1.7;">
-        <div>Subtotal: ₹${order.subtotal.toLocaleString('en-IN')}</div>
-        ${order.discountAmount > 0 ? `<div>Discount (${escapeHtml(order.couponCode || '')}): −₹${order.discountAmount.toLocaleString('en-IN')}</div>` : ''}
-        <div>Shipping: ₹${order.shippingCharge.toLocaleString('en-IN')}</div>
-        <div>Tax: ₹${order.taxAmount.toLocaleString('en-IN')}</div>
-        <div style="font-size:16px;font-weight:700;color:#392448;margin-top:6px;">Total Payable: ₹${order.totalAmount.toLocaleString('en-IN')}</div>
-      </div>
-    </div>
-  </div>`;
+  const html = buildTrayaOrderEmailHtml(order, { isBusinessCopy: true });
 
   return { text, html };
 }
@@ -278,28 +229,7 @@ function buildEnquiryEmailContent(enquiry: ConsultationEnquiry) {
     .filter(Boolean)
     .join('\n');
 
-  const html = `
-  <div style="font-family:Georgia,serif;background:#F7F3EA;padding:28px;color:#302733;">
-    <div style="max-width:600px;margin:0 auto;background:#FFFCF7;border:1px solid #D4AF37;padding:28px;">
-      <p style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#D4AF37;margin:0;">Atmiya Ayurveda · Consultation Appointment</p>
-      <h1 style="color:#392448;margin:6px 0 18px;font-size:24px;">${escapeHtml(enquiry.reference)}</h1>
-      <table style="width:100%;font-family:sans-serif;font-size:13px;border-collapse:collapse;">
-        <tr><td style="padding:6px 0;color:#666;">Patient Name:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(enquiry.fullName)}</td></tr>
-        <tr><td style="padding:6px 0;color:#666;">Phone:</td><td style="padding:6px 0;">${escapeHtml(enquiry.phone)}</td></tr>
-        <tr><td style="padding:6px 0;color:#666;">Email:</td><td style="padding:6px 0;">${escapeHtml(enquiry.email)}</td></tr>
-        <tr><td style="padding:6px 0;color:#666;">City:</td><td style="padding:6px 0;">${escapeHtml(enquiry.city)}</td></tr>
-        <tr><td style="padding:6px 0;color:#666;">Consultation Mode:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(modeDisplay)}</td></tr>
-        ${enquiry.doctorName ? `<tr><td style="padding:6px 0;color:#666;">Doctor:</td><td style="padding:6px 0;font-weight:600;color:#392448;">${escapeHtml(enquiry.doctorName)}</td></tr>` : ''}
-        <tr><td style="padding:6px 0;color:#666;">Appointment Date:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(enquiry.preferredDate)}</td></tr>
-        ${enquiry.timeSlot ? `<tr><td style="padding:6px 0;color:#666;">Time Slot:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(enquiry.timeSlot)}</td></tr>` : ''}
-        ${typeof enquiry.feeAmount === 'number' ? `<tr><td style="padding:6px 0;color:#666;">Consultation Fee:</td><td style="padding:6px 0;font-weight:700;color:#392448;">₹${enquiry.feeAmount.toLocaleString('en-IN')}</td></tr>` : ''}
-        ${enquiry.paymentStatus ? `<tr><td style="padding:6px 0;color:#666;">Payment Status:</td><td style="padding:6px 0;font-weight:600;">${escapeHtml(enquiry.paymentStatus.toUpperCase())} ${enquiry.cashfreePaymentId ? `(Cashfree ID: ${escapeHtml(enquiry.cashfreePaymentId)})` : ''}</td></tr>` : ''}
-        ${enquiry.timeSlot ? `<tr><td style="padding:6px 0;color:#666;">Slot Hold:</td><td style="padding:6px 0;">${escapeHtml(lockDisplay)}</td></tr>` : ''}
-        <tr><td style="padding:6px 0;color:#666;">Status:</td><td style="padding:6px 0;">${escapeHtml(enquiry.status)}</td></tr>
-        <tr><td style="padding:6px 0;color:#666;vertical-align:top;">Message:</td><td style="padding:6px 0;">${escapeHtml(enquiry.message || '(None provided)')}</td></tr>
-      </table>
-    </div>
-  </div>`;
+  const html = buildTrayaConsultationEmailHtml(enquiry, { isBusinessCopy: true });
 
   return { text, html };
 }
@@ -384,7 +314,7 @@ export async function dispatchOrderNotifications(
       replyTo: targetBusinessEmail,
       subject: `Atmiya Ayurveda Order Confirmation — ${order.reference}`,
       text: `Thank you for ordering from Atmiya Ayurveda.\n\n${text}`,
-      html,
+      html: buildTrayaOrderEmailHtml(order),
     });
     if (custResult.ok) {
       status.customerEmail = 'sent';
@@ -481,7 +411,7 @@ export async function dispatchEnquiryNotification(
       replyTo: targetBusinessEmail,
       subject: `Atmiya Ayurveda Appointment Confirmation (${enquiry.reference})`,
       text: `${patientHeadline}\n\n${text}`,
-      html,
+      html: buildTrayaConsultationEmailHtml(enquiry),
     }).catch(() => {});
   }
 
