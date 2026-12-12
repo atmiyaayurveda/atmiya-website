@@ -2518,7 +2518,44 @@ export const AdminPage: React.FC = () => {
         {/* ORDERS TAB */}
         {tab === 'orders' && (
           <div className="space-y-4">
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const targets = orders.filter(
+                    (o) => o.shiprocket?.orderId && o.status !== 'Delivered' && o.status !== 'Cancelled',
+                  );
+                  if (targets.length === 0) {
+                    showToast('No active Shiprocket orders to sync.');
+                    return;
+                  }
+                  let updatedCount = 0;
+                  for (const o of targets) {
+                    const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
+                      method: 'POST',
+                      credentials: 'same-origin',
+                      headers: buildApiHeaders(adminToken),
+                    });
+                    const d = await resp.json().catch(() => ({}));
+                    if (resp.ok && d.statusChanged) {
+                      updatedCount += 1;
+                      if (isVerifiedAdminSignedIn() && d.order) {
+                        await saveOrderToFirestore(d.order);
+                      }
+                    }
+                  }
+                  await loadDashboard();
+                  showToast(
+                    updatedCount > 0
+                      ? `Synced ${targets.length} order(s): ${updatedCount} status update(s) applied & notified.`
+                      : `Checked ${targets.length} order(s): all statuses up to date.`,
+                  );
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Sync All Shiprocket
+              </button>
               <button
                 type="button"
                 onClick={handleExportCsv}
@@ -7039,8 +7076,11 @@ Second paragraph follows here..."
                         setSrError(d.error || 'Could not create Shiprocket order.');
                         return;
                       }
-                      if (isVerifiedAdminSignedIn() && d.order) {
-                        await saveOrderToFirestore(d.order);
+                      if (d.order) {
+                        setOrders((prev) => prev.map((x) => (x.id === d.order.id ? d.order : x)));
+                        if (isVerifiedAdminSignedIn()) {
+                          await saveOrderToFirestore(d.order);
+                        }
                       }
                       await loadDashboard();
                       showToast(

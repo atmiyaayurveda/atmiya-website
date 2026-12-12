@@ -679,6 +679,7 @@ export async function loadAllOrders(accessToken: string): Promise<OrderRecord[]>
         customerEmail: 'not_configured',
         whatsapp: 'not_configured',
       },
+      shiprocket: d.shiprocket ? (d.shiprocket as OrderRecord['shiprocket']) : undefined,
       createdAt: typeof d.createdAt === 'string' ? d.createdAt : new Date().toISOString(),
       updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : new Date().toISOString(),
     }))

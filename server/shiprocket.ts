@@ -429,6 +429,7 @@ export async function fetchShiprocketTracking(params: {
           data?: {
             id?: number;
             status?: string;
+            status_code?: number;
             shipments?: Array<{
               id?: number;
               awb?: string;
@@ -442,8 +443,12 @@ export async function fetchShiprocketTracking(params: {
         const sh = Array.isArray(d?.shipments) ? d.shipments[0] : undefined;
         if (d) {
           const awb = sh?.awb || params.awbCode;
+          const fallbackStatus =
+            d.status ||
+            sh?.status ||
+            (d.status_code === 5 || d.status_code === 8 ? 'CANCELED' : undefined);
           return {
-            currentStatus: d.status || sh?.status || undefined,
+            currentStatus: fallbackStatus,
             shiprocketOrderId: d.id || params.shiprocketOrderId,
             shipmentId: sh?.id || params.shipmentId,
             courierName: sh?.courier || undefined,

@@ -1762,7 +1762,7 @@ export async function handleApiRequest(
         }).catch(() => {});
       }
       const ref = sanitizeText(
-        (body.order_id as string) || (body.channel_order_id as string) || '',
+        (body.channel_order_id as string) || (body.order_id as string) || '',
         80,
       ).toUpperCase();
       if (!ref) return jsonRes({ ok: true, ignored: true });
@@ -1770,7 +1770,7 @@ export async function handleApiRequest(
       if (!matches[0]) return jsonRes({ ok: true, notFound: true });
       const existing = matches[0].data as unknown as OrderRecord;
       const docId = matches[0].id;
-      const srStatusRaw = String(body.current_status || body.status || '').trim();
+      const srStatusRaw = String(body.current_status || body.order_status || body.status || '').trim();
       const mappedStatus = mapShiprocketStatusToOrderStatus(srStatusRaw);
       const nextStatus = mappedStatus || existing.status;
       const nextShiprocket = {
