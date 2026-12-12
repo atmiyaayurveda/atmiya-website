@@ -56,7 +56,7 @@ import {
   sendTestEmailCf,
 } from './notifications.ts';
 import { INITIAL_PRODUCTS } from '../server/seedData.ts';
-import { createShiprocketAdhocOrder } from '../server/shiprocket.ts';
+import { createShiprocketAdhocOrder, fetchShiprocketTracking } from '../server/shiprocket.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
   ALL_STAFF_PERMISSIONS,
@@ -1676,7 +1676,7 @@ export async function handleApiRequest(
 
     if (method === 'GET' && route === '/orders/track') {
       const url = new URL(req.url);
-      const ref = sanitizeText(url.searchParams.get('reference'), 80);
+      const ref = sanitizeText(url.searchParams.get('reference'), 80).toUpperCase();
       const contact = sanitizeText(url.searchParams.get('contact'), 160).toLowerCase();
       if (!ref || !contact) return jsonRes({ error: 'Order reference and email/phone are required.' }, 400);
       const saToken = await getServiceAccountAccessToken(env);
@@ -1687,7 +1687,29 @@ export async function handleApiRequest(
       const emailMatch = order.customer?.email?.toLowerCase() === contact;
       const phoneMatch = order.customer?.phone?.replace(/\D/g, '').slice(-10) === contact.replace(/\D/g, '').slice(-10);
       if (!emailMatch && !phoneMatch) return jsonRes({ error: 'Order not found.' }, 404);
-      return jsonRes({ order });
+      const tracking = order.shiprocket?.orderId || order.shiprocket?.awbCode || order.shiprocket?.shipmentId
+        ? await fetchShiprocketTracking({
+            email: cleanEnv(env.SHIPROCKET_EMAIL),
+            password: cleanEnv(env.SHIPROCKET_PASSWORD),
+            awbCode: order.shiprocket?.awbCode,
+            shipmentId: order.shiprocket?.shipmentId,
+            orderReference: order.reference,
+          })
+        : null;
+      return jsonRes({
+        order: {
+          reference: order.reference,
+          status: order.status,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          totalAmount: order.totalAmount,
+          items: order.items,
+          shiprocket: order.shiprocket,
+          createdAt: order.createdAt,
+          updatedAt: order.updatedAt,
+        },
+        tracking,
+      });
     }
 
     // ==================== ADMIN ROUTES ====================

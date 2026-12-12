@@ -46,7 +46,7 @@ import {
   INITIAL_HERBS,
 } from './server/seedData.ts';
 import { buildProjectZipBuffer } from './server/exportZip.ts';
-import { createShiprocketAdhocOrder } from './server/shiprocket.ts';
+import { createShiprocketAdhocOrder, fetchShiprocketTracking } from './server/shiprocket.ts';
 import {
   cacheImageInMemory,
   fetchCouponFromFirestore,
@@ -3037,7 +3037,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
   app.post('/api/cashfree/webhook', rateLimit(120, 60 * 1000), handleCashfreeWebhook);
   app.post('/api/payments/webhook', rateLimit(120, 60 * 1000), handleCashfreeWebhook);
 
-  app.get('/api/orders/track', rateLimit(15, 15 * 60 * 1000), (req, res) => {
+  app.get('/api/orders/track', rateLimit(15, 15 * 60 * 1000), async (req, res) => {
     const reference = sanitizeText(req.query.reference, 80).toUpperCase();
     const contact = sanitizeText(req.query.contact, 160).toLowerCase();
     if (!reference || !contact) {
@@ -3062,6 +3062,15 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     if (!order) {
       return res.status(404).json({ error: 'No matching order was found for those details.' });
     }
+    const tracking = order.shiprocket?.orderId || order.shiprocket?.awbCode || order.shiprocket?.shipmentId
+      ? await fetchShiprocketTracking({
+          email: process.env.SHIPROCKET_EMAIL || '',
+          password: process.env.SHIPROCKET_PASSWORD || '',
+          awbCode: order.shiprocket?.awbCode,
+          shipmentId: order.shiprocket?.shipmentId,
+          orderReference: order.reference,
+        })
+      : null;
     return res.json({
       order: {
         reference: order.reference,
@@ -3070,9 +3079,11 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         paymentStatus: order.paymentStatus,
         totalAmount: order.totalAmount,
         items: order.items,
+        shiprocket: order.shiprocket,
         createdAt: order.createdAt,
         updatedAt: order.updatedAt,
       },
+      tracking,
     });
   });
 

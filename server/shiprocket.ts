@@ -210,3 +210,112 @@ export async function createShiprocketAdhocOrder(
     };
   }
 }
+
+export interface ShiprocketTrackingInfo {
+  currentStatus?: string;
+  courierName?: string;
+  awbCode?: string;
+  etd?: string;
+  trackUrl?: string;
+  activities: Array<{ date: string; activity: string; location: string }>;
+}
+
+export async function fetchShiprocketTracking(params: {
+  email: string;
+  password: string;
+  awbCode?: string;
+  shipmentId?: number | string;
+  orderReference?: string;
+}): Promise<ShiprocketTrackingInfo | null> {
+  const email = (params.email || '').trim();
+  const password = (params.password || '').trim();
+  if (!email || !password) return null;
+
+  let token = '';
+  const cached = tokenCache.get(email);
+  if (cached && cached.expiresAt > Date.now()) {
+    token = cached.token;
+  }
+  if (!token) {
+    try {
+      const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'AtmiyaAyurveda/1.0',
+        },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const authData = (await authResp.json().catch(() => ({}))) as { token?: string };
+      if (!authResp.ok || !authData.token) return null;
+      token = authData.token;
+      tokenCache.set(email, { token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+    } catch {
+      return null;
+    }
+  }
+
+  let trackUrlEndpoint = '';
+  if (params.awbCode) {
+    trackUrlEndpoint = `https://apiv2.shiprocket.in/v1/external/courier/track/awb/${encodeURIComponent(params.awbCode)}`;
+  } else if (params.shipmentId) {
+    trackUrlEndpoint = `https://apiv2.shiprocket.in/v1/external/courier/track/shipment/${encodeURIComponent(String(params.shipmentId))}`;
+  } else if (params.orderReference) {
+    trackUrlEndpoint = `https://apiv2.shiprocket.in/v1/external/courier/track?order_id=${encodeURIComponent(params.orderReference)}`;
+  } else {
+    return null;
+  }
+
+  try {
+    const resp = await fetch(trackUrlEndpoint, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'AtmiyaAyurveda/1.0',
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) return null;
+    const raw = (await resp.json().catch(() => null)) as {
+      tracking_data?: {
+        track_url?: string;
+        etd?: string;
+        shipment_track?: Array<{
+          current_status?: string;
+          courier_name?: string;
+          awb_code?: string;
+          edd?: string;
+        }>;
+        shipment_track_activities?: Array<{
+          date?: string;
+          activity?: string;
+          location?: string;
+        }>;
+      };
+    } | null;
+
+    const td = raw?.tracking_data;
+    if (!td) return null;
+    const firstTrack = Array.isArray(td.shipment_track) ? td.shipment_track[0] : undefined;
+    const awb = firstTrack?.awb_code || params.awbCode;
+    return {
+      currentStatus: firstTrack?.current_status || undefined,
+      courierName: firstTrack?.courier_name || undefined,
+      awbCode: awb || undefined,
+      etd: td.etd || firstTrack?.edd || undefined,
+      trackUrl: td.track_url || (awb ? `https://shiprocket.co/tracking/${encodeURIComponent(awb)}` : undefined),
+      activities: Array.isArray(td.shipment_track_activities)
+        ? td.shipment_track_activities.slice(0, 8).map((a) => ({
+            date: a.date || '',
+            activity: a.activity || '',
+            location: a.location || '',
+          }))
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}

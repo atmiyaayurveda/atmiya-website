@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Clock,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -17,6 +18,7 @@ import {
   Plus,
   Stethoscope,
   Trash2,
+  Truck,
   Video,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
@@ -115,6 +117,15 @@ export const AccountPage: React.FC = () => {
   const [trackRef, setTrackRef] = useState('');
   const [trackContact, setTrackContact] = useState('');
   const [trackedOrder, setTrackedOrder] = useState<Partial<OrderRecord> | null>(null);
+  const [trackedCourier, setTrackedCourier] = useState<{
+    currentStatus?: string;
+    courierName?: string;
+    awbCode?: string;
+    etd?: string;
+    trackUrl?: string;
+    activities: Array<{ date: string; activity: string; location: string }>;
+  } | null>(null);
+  const [trackLoading, setTrackLoading] = useState(false);
   const [trackErr, setTrackErr] = useState<string | null>(null);
 
   // Logged-in Change/Set Password form
@@ -694,16 +705,34 @@ export const AccountPage: React.FC = () => {
     e.preventDefault();
     setTrackErr(null);
     setTrackedOrder(null);
-    const resp = await fetch(
-      `/api/orders/track?reference=${encodeURIComponent(trackRef)}&contact=${encodeURIComponent(
-        trackContact,
-      )}`,
-    );
-    const data = await safeJson<{ error?: string; order?: OrderRecord }>(resp);
-    if (!resp.ok) {
-      setTrackErr(data.error || 'No order found.');
-    } else {
-      setTrackedOrder(data.order || null);
+    setTrackedCourier(null);
+    setTrackLoading(true);
+    try {
+      const resp = await fetch(
+        `/api/orders/track?reference=${encodeURIComponent(trackRef.trim())}&contact=${encodeURIComponent(
+          trackContact.trim(),
+        )}`,
+      );
+      const data = await safeJson<{
+        error?: string;
+        order?: OrderRecord;
+        tracking?: {
+          currentStatus?: string;
+          courierName?: string;
+          awbCode?: string;
+          etd?: string;
+          trackUrl?: string;
+          activities: Array<{ date: string; activity: string; location: string }>;
+        } | null;
+      }>(resp);
+      if (!resp.ok) {
+        setTrackErr(data.error || 'No order found.');
+      } else {
+        setTrackedOrder(data.order || null);
+        setTrackedCourier(data.tracking || null);
+      }
+    } finally {
+      setTrackLoading(false);
     }
   };
 
@@ -2240,9 +2269,10 @@ export const AccountPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="min-h-[44px] px-6 py-2.5 plum-pill-btn text-xs font-nav tracking-[0.12em] uppercase font-semibold"
+                disabled={trackLoading}
+                className="min-h-[44px] px-6 py-2.5 plum-pill-btn text-xs font-nav tracking-[0.12em] uppercase font-semibold disabled:opacity-55"
               >
-                Check Order Status
+                {trackLoading ? 'Checking...' : 'Check Order Status'}
               </button>
             </form>
 
@@ -2253,14 +2283,148 @@ export const AccountPage: React.FC = () => {
             )}
 
             {trackedOrder && (
-              <div className="bg-white/[0.06] border border-white/15 rounded-2xl p-4 text-sm space-y-2">
-                <p className="font-semibold text-[#FFFFFF]">
-                  {trackedOrder.reference} — {trackedOrder.status}
-                </p>
+              <div className="bg-white/[0.06] border border-white/15 rounded-2xl p-5 text-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-nav uppercase tracking-[0.14em] text-[#D4AF37] font-semibold">
+                      Order Reference
+                    </p>
+                    <p className="font-semibold text-[#FFFFFF] text-base tabular-nums">
+                      {trackedOrder.reference}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#E7D3A1]">
+                    {trackedCourier?.currentStatus || trackedOrder.status}
+                  </span>
+                </div>
+
+                {(() => {
+                  const steps = ['Confirmed', 'Preparing', 'Dispatched', 'Delivered'];
+                  const st = (trackedCourier?.currentStatus || trackedOrder.status || '').toLowerCase();
+                  let activeIdx = 0;
+                  if (st.includes('deliver')) activeIdx = 3;
+                  else if (st.includes('dispatch') || st.includes('transit') || st.includes('shipped') || st.includes('out for')) activeIdx = 2;
+                  else if (st.includes('prepar') || st.includes('ready') || st.includes('manifest')) activeIdx = 1;
+                  return (
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      {steps.map((label, idx) => (
+                        <div key={label} className="space-y-1">
+                          <div
+                            className={`h-1.5 rounded-full ${
+                              idx <= activeIdx ? 'bg-[#D4AF37]' : 'bg-white/15'
+                            }`}
+                          />
+                          <p
+                            className={`text-[10px] font-nav uppercase tracking-wider text-center ${
+                              idx <= activeIdx ? 'text-[#E7D3A1] font-semibold' : 'text-[#D6D1E0]/50'
+                            }`}
+                          >
+                            {label}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+
                 <p className="text-xs text-[#D6D1E0]">
-                  Payment: {trackedOrder.paymentMethod?.toUpperCase()} ({trackedOrder.paymentStatus}) ·
-                  Total: ₹{trackedOrder.totalAmount?.toLocaleString('en-IN')}
+                  Payment:{' '}
+                  <strong className="text-[#FFFFFF]">
+                    {trackedOrder.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Prepaid'}
+                  </strong>{' '}
+                  ({trackedOrder.paymentStatus}) · Total:{' '}
+                  <strong className="text-[#FFFFFF] tabular-nums">
+                    ₹{trackedOrder.totalAmount?.toLocaleString('en-IN')}
+                  </strong>
                 </p>
+
+                {Array.isArray(trackedOrder.items) && trackedOrder.items.length > 0 && (
+                  <div className="border-t border-white/10 pt-3 space-y-1.5">
+                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                      Items Ordered
+                    </p>
+                    {trackedOrder.items.map((item) => (
+                      <div
+                        key={`${item.productId}-${item.packSize}`}
+                        className="flex justify-between gap-2 text-xs text-[#D6D1E0]"
+                      >
+                        <span>
+                          {item.name}
+                          {item.packSize ? ` (${item.packSize})` : ''} × {item.quantity}
+                        </span>
+                        <span className="tabular-nums text-[#FFFFFF]">
+                          ₹{item.lineTotal.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {(trackedCourier || trackedOrder.shiprocket?.orderId) && (
+                  <div className="border-t border-white/10 pt-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold inline-flex items-center gap-1.5">
+                        <Truck className="w-3.5 h-3.5" />
+                        Courier Tracking
+                      </p>
+                      {(trackedCourier?.trackUrl || trackedOrder.shiprocket?.awbCode) && (
+                        <a
+                          href={
+                            trackedCourier?.trackUrl ||
+                            `https://shiprocket.co/tracking/${encodeURIComponent(
+                              trackedOrder.shiprocket?.awbCode || '',
+                            )}`
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-[#E7D3A1] underline inline-flex items-center gap-1 hover:text-[#FFFFFF]"
+                        >
+                          Live Courier Link <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#D6D1E0]">
+                      {(trackedCourier?.courierName || trackedOrder.shiprocket?.courierName) && (
+                        <div>
+                          Courier:{' '}
+                          <strong className="text-[#FFFFFF]">
+                            {trackedCourier?.courierName || trackedOrder.shiprocket?.courierName}
+                          </strong>
+                        </div>
+                      )}
+                      {(trackedCourier?.awbCode || trackedOrder.shiprocket?.awbCode) && (
+                        <div>
+                          AWB:{' '}
+                          <strong className="text-[#FFFFFF] tabular-nums">
+                            {trackedCourier?.awbCode || trackedOrder.shiprocket?.awbCode}
+                          </strong>
+                        </div>
+                      )}
+                      {trackedCourier?.etd && (
+                        <div className="sm:col-span-2">
+                          Est. Delivery: <strong className="text-[#FFFFFF]">{trackedCourier.etd}</strong>
+                        </div>
+                      )}
+                    </div>
+
+                    {trackedCourier?.activities && trackedCourier.activities.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        {trackedCourier.activities.map((act, idx) => (
+                          <div
+                            key={`${act.date}-${idx}`}
+                            className="text-[11px] text-[#D6D1E0] border-l-2 border-[#D4AF37]/50 pl-2.5 py-0.5"
+                          >
+                            <p className="text-[#FFFFFF] font-medium">{act.activity}</p>
+                            <p className="text-[#D6D1E0]/75">
+                              {[act.location, act.date].filter(Boolean).join(' · ')}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
