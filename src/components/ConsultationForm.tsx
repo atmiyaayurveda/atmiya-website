@@ -53,8 +53,16 @@ const MONTH_NAMES = [
   'December',
 ];
 
+const MIN_ADVANCE_BOOKING_DAYS = 7;
+
 function getIstTodayYmd(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const base = new Date(`${ymd}T12:00:00+05:30`);
+  base.setUTCDate(base.getUTCDate() + days);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(base);
 }
 
 function formatTypedDobInput(raw: string): string {
@@ -138,10 +146,11 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   const { doctors, settings, customerUser, customerToken, firebaseUser } = useStore();
 
   const todayYmd = useMemo(() => getIstTodayYmd(), []);
+  const minBookableYmd = useMemo(() => addDaysYmd(todayYmd, MIN_ADVANCE_BOOKING_DAYS), [todayYmd]);
   const [todayYear, todayMonth] = useMemo(() => {
-    const [y, m] = todayYmd.split('-').map(Number);
+    const [y, m] = minBookableYmd.split('-').map(Number);
     return [y, (m || 1) - 1];
-  }, [todayYmd]);
+  }, [minBookableYmd]);
 
   // Step 1: Mode ('in-person' first, 'video' second)
   const [consultationMode, setConsultationMode] = useState<ConsultationMode>(defaultMode);
@@ -181,7 +190,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   // Step 3: Calendar Date Picker
   const [calYear, setCalYear] = useState<number>(todayYear);
   const [calMonth, setCalMonth] = useState<number>(todayMonth);
-  const [selectedDate, setSelectedDate] = useState<string>(todayYmd);
+  const [selectedDate, setSelectedDate] = useState<string>(minBookableYmd);
 
   // Step 4: Time Slots & Lock-until-appointment Status
   const [slots, setSlots] = useState<SlotStatus[]>([]);
@@ -924,13 +933,13 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 if (!cell.day || !cell.ymd) {
                   return <div key={`empty-${idx}`} className="h-9" />;
                 }
-                const isPast = cell.ymd < todayYmd;
+                const isTooSoon = cell.ymd < minBookableYmd;
                 const dow = new Date(`${cell.ymd}T12:00:00+05:30`).getDay();
                 const isDocOff =
                   activeDoctorSchedule !== null &&
                   (!activeDoctorSchedule.availableDays.includes(dow) ||
                     activeDoctorSchedule.blockedDates.includes(cell.ymd));
-                const disabledDay = isPast || isDocOff;
+                const disabledDay = isTooSoon || isDocOff;
                 const isSelected = cell.ymd === selectedDate;
                 const isToday = cell.ymd === todayYmd;
 
@@ -939,7 +948,13 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                     key={cell.ymd}
                     type="button"
                     disabled={disabledDay}
-                    title={isDocOff ? `${selectedDoctor.name} is unavailable on this date` : undefined}
+                    title={
+                      isTooSoon
+                        ? `Minimum ${MIN_ADVANCE_BOOKING_DAYS} days advance booking required`
+                        : isDocOff
+                        ? `${selectedDoctor.name} is unavailable on this date`
+                        : undefined
+                    }
                     onClick={() => setSelectedDate(cell.ymd!)}
                     className={`h-9 rounded-xl text-xs font-medium font-numeric transition-all ${
                       disabledDay
@@ -955,6 +970,19 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                   </button>
                 );
               })}
+            </div>
+            <div className="mt-2 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/25 px-3 py-2 text-[11px] leading-relaxed text-[#E8DFD0]">
+              Minimum <strong className="text-[#E7D3A1]">{MIN_ADVANCE_BOOKING_DAYS} days advance booking</strong> required
+              (earliest: <span className="font-numeric text-[#FFFCF5]">{formatReadableDate(minBookableYmd)}</span>). For urgent consultations, please contact us on{' '}
+              <a
+                href="https://wa.me/919769365699"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline text-[#E7D3A1] hover:text-[#FFFCF5]"
+              >
+                WhatsApp (+91 97693 65699)
+              </a>{' '}
+              or via the <strong className="text-[#E7D3A1]">Atmiya chatbot</strong>.
             </div>
           </div>
         </div>

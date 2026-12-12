@@ -165,6 +165,26 @@ function sanitizeText(val: unknown, maxLen = 300): string {
   return val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen);
 }
 
+const MIN_ADVANCE_BOOKING_DAYS = 7;
+
+function getIstDateOffsetYmd(daysAhead = 0): string {
+  const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + daysAhead * 24 * 60 * 60 * 1000;
+  return new Date(istMs).toISOString().slice(0, 10);
+}
+
+function getAppointmentTimestampMs(dateYmd: string, timeStr: string): number {
+  const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(timeStr.trim());
+  if (!m) return Date.parse(`${dateYmd}T23:59:59+05:30`);
+  let hour = Number(m[1]);
+  const minute = Number(m[2]);
+  const ampm = m[3].toUpperCase();
+  if (ampm === 'PM' && hour < 12) hour += 12;
+  if (ampm === 'AM' && hour === 12) hour = 0;
+  const hh = String(hour).padStart(2, '0');
+  const mm = String(minute).padStart(2, '0');
+  return Date.parse(`${dateYmd}T${hh}:${mm}:00+05:30`);
+}
+
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 160;
 }
@@ -1138,6 +1158,17 @@ export async function handleApiRequest(
       const url = new URL(req.url);
       const doctorId = url.searchParams.get('doctorId') === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
       const date = sanitizeText(url.searchParams.get('date') || '', 20);
+      const adminMode = url.searchParams.get('adminMode') === '1';
+      const minBookableDate = getIstDateOffsetYmd(MIN_ADVANCE_BOOKING_DAYS);
+      if (!adminMode && (!date || date < minBookableDate)) {
+        return jsonRes({
+          doctorId,
+          date,
+          doctorAvailable: false,
+          unavailableReason: `Minimum ${MIN_ADVANCE_BOOKING_DAYS} days advance booking is required. For urgent consultations, contact us on WhatsApp (+91 97693 65699) or the Atmiya chatbot.`,
+          slots: [],
+        });
+      }
       const catalog = await loadPublicCatalog(env);
       const schedule = catalog.settings.doctorSchedules?.find((s) => s.doctorId === doctorId);
       const allSlots = schedule?.slots || [];
@@ -1147,13 +1178,16 @@ export async function handleApiRequest(
           .filter((l) => l.doctorId === doctorId && l.date === date && l.lockedUntilMs > Date.now())
           .map((l) => l.timeSlot),
       );
-      const isDateBlocked = Boolean(date && schedule?.blockedDates?.includes(date));
-      const slots = isDateBlocked
+      const dow = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T12:00:00+05:30`).getDay() : -1;
+      const isWeekdayOff = Boolean(schedule && dow >= 0 && !schedule.availableDays.includes(dow));
+      const isDateBlocked = Boolean(date && (schedule?.blockedDates?.includes(date) || isWeekdayOff));
+      const nowMs = Date.now();
+      const slots = isDateBlocked && !adminMode
         ? []
         : allSlots.map((slot) => ({
             time: slot,
             booked: blockedOnDate.has(slot) || lockedSet.has(slot),
-            passed: false,
+            passed: getAppointmentTimestampMs(date, slot) <= nowMs,
           }));
       return jsonRes({
         doctorId,
@@ -1220,6 +1254,18 @@ export async function handleApiRequest(
 
       if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
         return jsonRes({ error: 'Please provide valid patient name, phone, and email.' }, 400);
+      }
+      const minBookableDate = getIstDateOffsetYmd(MIN_ADVANCE_BOOKING_DAYS);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(preferredDate) || preferredDate < minBookableDate) {
+        return jsonRes(
+          {
+            error: `Consultations require at least ${MIN_ADVANCE_BOOKING_DAYS} days advance booking. For urgent consultations, please contact us on WhatsApp (+91 97693 65699) or via the Atmiya chatbot.`,
+          },
+          400,
+        );
+      }
+      if (timeSlot && getAppointmentTimestampMs(preferredDate, timeSlot) <= Date.now()) {
+        return jsonRes({ error: 'This time slot has already passed. Please select an upcoming time slot.' }, 400);
       }
 
       const id = `cons-${randomHex(8)}`;

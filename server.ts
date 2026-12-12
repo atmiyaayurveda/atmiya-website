@@ -1888,6 +1888,21 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       return res.status(400).json({ error: 'Valid doctorId and date (YYYY-MM-DD) are required.' });
     }
 
+    const minBookableDate = (() => {
+      const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + 7 * 24 * 60 * 60 * 1000;
+      return new Date(istMs).toISOString().slice(0, 10);
+    })();
+    if (!adminMode && date < minBookableDate) {
+      return res.json({
+        doctorId,
+        date,
+        doctorAvailable: false,
+        unavailableReason:
+          'Minimum 7 days advance booking is required. For urgent consultations, contact us on WhatsApp (+91 97693 65699) or the Atmiya chatbot.',
+        slots: [],
+      });
+    }
+
     const db = getDb();
     if (pruneExpiredSlotLocks(db)) {
       saveDb(db);
@@ -2024,9 +2039,19 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     }
 
     const todayStr = getIstTodayYmd();
+    const minBookableDate = (() => {
+      const istMs = Date.now() + 5.5 * 60 * 60 * 1000 + 7 * 24 * 60 * 60 * 1000;
+      return new Date(istMs).toISOString().slice(0, 10);
+    })();
     if (preferredDate < todayStr) {
       return res.status(400).json({
         error: 'Past or backdated dates cannot be booked publicly. Only clinic administrators can record backdated appointments.',
+      });
+    }
+    if (preferredDate < minBookableDate) {
+      return res.status(400).json({
+        error:
+          'Consultations require at least 7 days advance booking. For urgent consultations, please contact us on WhatsApp (+91 97693 65699) or via the Atmiya chatbot.',
       });
     }
 
