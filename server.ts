@@ -46,6 +46,7 @@ import {
   INITIAL_HERBS,
 } from './server/seedData.ts';
 import { buildProjectZipBuffer } from './server/exportZip.ts';
+import { createShiprocketAdhocOrder } from './server/shiprocket.ts';
 import {
   cacheImageInMemory,
   fetchCouponFromFirestore,
@@ -4695,6 +4696,35 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       });
     }
     return res.json({ order });
+  });
+
+  app.post('/api/admin/orders/:id/shiprocket', requireStaff(['orders:status']), async (req, res) => {
+    const db = getDb();
+    const order = db.orders.find((o) => o.id === req.params.id);
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    const result = await createShiprocketAdhocOrder({
+      order,
+      email: process.env.SHIPROCKET_EMAIL || '',
+      password: process.env.SHIPROCKET_PASSWORD || '',
+      pickupLocation:
+        (typeof req.body?.pickupLocation === 'string' && req.body.pickupLocation.trim()) ||
+        process.env.SHIPROCKET_PICKUP_LOCATION ||
+        'Primary',
+      weightKg: Number(req.body?.weightKg || 0.5),
+      lengthCm: Number(req.body?.lengthCm || 15),
+      breadthCm: Number(req.body?.breadthCm || 10),
+      heightCm: Number(req.body?.heightCm || 8),
+    });
+    if (!result.ok || !result.shiprocket) {
+      return res.status(result.notConfigured ? 400 : 502).json({
+        error: result.error || 'Could not create Shiprocket order.',
+        notConfigured: Boolean(result.notConfigured),
+      });
+    }
+    order.shiprocket = result.shiprocket;
+    order.updatedAt = new Date().toISOString();
+    saveDb(db);
+    return res.json({ ok: true, shiprocket: result.shiprocket, order });
   });
 
   app.get('/api/admin/orders/export.csv', requireStaff(['orders:view', 'orders:status']), (_req, res) => {

@@ -38,6 +38,9 @@ export interface Env {
   WHATSAPP_SECRET_KEY?: string;
   WHATSAPP_ORDER_TEMPLATE?: string;
   WHATSAPP_CONSULT_TEMPLATE?: string;
+  SHIPROCKET_EMAIL?: string;
+  SHIPROCKET_PASSWORD?: string;
+  SHIPROCKET_PICKUP_LOCATION?: string;
 }
 
 export interface PagesContext<P = Record<string, string | string[]>> {

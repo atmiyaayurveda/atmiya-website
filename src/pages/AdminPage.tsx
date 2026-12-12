@@ -5,7 +5,9 @@ import {
   CheckCircle2,
   ChevronRight,
   Cloud,
+  Copy,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   Image as ImageIcon,
@@ -21,6 +23,7 @@ import {
   Sparkles,
   Stethoscope,
   Trash2,
+  Truck,
   Upload,
   User,
   UserPlus,
@@ -208,6 +211,14 @@ export const AdminPage: React.FC = () => {
   const [articles, setArticles] = useState<JournalArticle[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [savingPageContent, setSavingPageContent] = useState(false);
+  const [shiprocketOrder, setShiprocketOrder] = useState<OrderRecord | null>(null);
+  const [srWeightKg, setSrWeightKg] = useState('0.5');
+  const [srLengthCm, setSrLengthCm] = useState('15');
+  const [srBreadthCm, setSrBreadthCm] = useState('10');
+  const [srHeightCm, setSrHeightCm] = useState('8');
+  const [srPickupLocation, setSrPickupLocation] = useState('Primary');
+  const [srSubmitting, setSrSubmitting] = useState(false);
+  const [srError, setSrError] = useState('');
 
   const saveAdminSettingsPatch = async (nextSettings: StoreSettings, toastMessage: string) => {
     setSavingPageContent(true);
@@ -2547,6 +2558,23 @@ export const AdminPage: React.FC = () => {
                         ? 'Sent to atmiyaayurveda@gmail.com'
                         : 'Pending SMTP configuration in server secrets'}
                     </p>
+                    {o.shiprocket?.orderId && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium inline-flex items-center gap-2 flex-wrap">
+                        <span>
+                          Shiprocket Order #{o.shiprocket.orderId}
+                          {o.shiprocket.shipmentId ? ` · Shipment #${o.shiprocket.shipmentId}` : ''}
+                          {o.shiprocket.status ? ` (${o.shiprocket.status})` : ''}
+                        </span>
+                        <a
+                          href={`https://app.shiprocket.in/seller/orders/details/${o.shiprocket.orderId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline inline-flex items-center gap-1 text-[#f2521b] dark:text-[#ff784b]"
+                        >
+                          Open in Shiprocket <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </p>
+                    )}
                   </div>
                   {hasPerm('orders:status') && (
                     <div className="flex flex-col sm:items-end gap-2 self-start">
@@ -2573,6 +2601,21 @@ export const AdminPage: React.FC = () => {
                           <option key={s}>{s}</option>
                         ))}
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShiprocketOrder(o);
+                          setSrWeightKg(String(o.shiprocket?.weightKg || 0.5));
+                          setSrLengthCm(String(o.shiprocket?.lengthCm || 15));
+                          setSrBreadthCm(String(o.shiprocket?.breadthCm || 10));
+                          setSrHeightCm(String(o.shiprocket?.heightCm || 8));
+                          setSrError('');
+                        }}
+                        className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
+                      >
+                        <Truck className="w-3.5 h-3.5" />
+                        {o.shiprocket?.orderId ? 'Re-launch Shiprocket' : 'Launch Shiprocket'}
+                      </button>
                       <button
                         type="button"
                         onClick={async () => {
@@ -6799,6 +6842,211 @@ Second paragraph follows here..."
         )}
         </div>
       </div>
+
+      {shiprocketOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#1c1512]/50 dark:bg-black/70 backdrop-blur-md">
+          <div className="relative w-full max-w-2xl max-h-[92vh] sunrise-glass bg-white/95 dark:bg-[#1a110e]/95 rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/80 dark:border-white/15">
+            <div className="px-6 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#f2521b] font-semibold">
+                  Shiprocket Dispatch
+                </p>
+                <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                  {shiprocketOrder.reference}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShiprocketOrder(null)}
+                className="w-9 h-9 rounded-full sunrise-btn-soft inline-flex items-center justify-center"
+                aria-label="Close Shiprocket modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5 text-sm">
+              <div className="rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-black/10 dark:border-white/10 p-4 space-y-2 text-xs">
+                <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] uppercase tracking-wider text-[11px]">
+                  Auto-filled Order Details
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#5c5049] dark:text-[#d6c2b6]">
+                  <div><strong>Customer:</strong> {shiprocketOrder.customer.fullName}</div>
+                  <div><strong>Phone:</strong> {shiprocketOrder.customer.phone}</div>
+                  <div>
+                    <strong>Payment:</strong>{' '}
+                    {shiprocketOrder.paymentMethod === 'cod' ? 'COD' : 'Prepaid'} (₹
+                    {shiprocketOrder.totalAmount.toLocaleString('en-IN')})
+                  </div>
+                  <div><strong>Order ID:</strong> {shiprocketOrder.reference}</div>
+                  <div className="sm:col-span-2">
+                    <strong>Address:</strong> {shiprocketOrder.customer.shippingAddress.houseNo},{' '}
+                    {shiprocketOrder.customer.shippingAddress.street}
+                    {shiprocketOrder.customer.shippingAddress.landmark
+                      ? `, ${shiprocketOrder.customer.shippingAddress.landmark}`
+                      : ''}
+                    , {shiprocketOrder.customer.shippingAddress.city},{' '}
+                    {shiprocketOrder.customer.shippingAddress.state} —{' '}
+                    {shiprocketOrder.customer.shippingAddress.pinCode}
+                  </div>
+                </div>
+                <div className="pt-2 border-t border-black/10 dark:border-white/10 space-y-1 text-[#5c5049] dark:text-[#d6c2b6]">
+                  <strong className="block text-[11px] uppercase tracking-wider">Products</strong>
+                  {shiprocketOrder.items.map((item) => (
+                    <div key={`${item.productId}-${item.packSize}`} className="flex justify-between gap-2">
+                      <span>{item.name} ({item.packSize}) × {item.quantity}</span>
+                      <span className="font-medium tabular-nums">₹{item.lineTotal.toLocaleString('en-IN')}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#1c1512] dark:text-[#faf3ed]">
+                  Enter Weight &amp; Package Size
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <label className="space-y-1 text-xs">
+                    <span className="block text-[#5c5049] dark:text-[#d6c2b6]">Weight (kg)</span>
+                    <input
+                      type="number"
+                      step="0.05"
+                      min="0.05"
+                      value={srWeightKg}
+                      onChange={(e) => setSrWeightKg(e.target.value)}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <span className="block text-[#5c5049] dark:text-[#d6c2b6]">Length (cm)</span>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={srLengthCm}
+                      onChange={(e) => setSrLengthCm(e.target.value)}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <span className="block text-[#5c5049] dark:text-[#d6c2b6]">Breadth (cm)</span>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={srBreadthCm}
+                      onChange={(e) => setSrBreadthCm(e.target.value)}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="space-y-1 text-xs">
+                    <span className="block text-[#5c5049] dark:text-[#d6c2b6]">Height (cm)</span>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      value={srHeightCm}
+                      onChange={(e) => setSrHeightCm(e.target.value)}
+                      className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                </div>
+                <label className="block space-y-1 text-xs">
+                  <span className="block text-[#5c5049] dark:text-[#d6c2b6]">
+                    Shiprocket Pickup Location Name (must match your Shiprocket warehouse nickname)
+                  </span>
+                  <input
+                    type="text"
+                    value={srPickupLocation}
+                    onChange={(e) => setSrPickupLocation(e.target.value)}
+                    placeholder="Primary"
+                    className="w-full min-h-[42px] px-3 rounded-xl sunrise-input text-sm"
+                  />
+                </label>
+              </div>
+
+              {srError && (
+                <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-700 dark:text-rose-300">
+                  {srError}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={srSubmitting}
+                  onClick={async () => {
+                    setSrSubmitting(true);
+                    setSrError('');
+                    try {
+                      const resp = await fetch(`/api/admin/orders/${shiprocketOrder.id}/shiprocket`, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({
+                          weightKg: Number(srWeightKg) || 0.5,
+                          lengthCm: Number(srLengthCm) || 15,
+                          breadthCm: Number(srBreadthCm) || 10,
+                          heightCm: Number(srHeightCm) || 8,
+                          pickupLocation: srPickupLocation.trim() || 'Primary',
+                        }),
+                      });
+                      const d = await resp.json().catch(() => ({}));
+                      if (!resp.ok) {
+                        setSrError(d.error || 'Could not create Shiprocket order.');
+                        return;
+                      }
+                      if (isVerifiedAdminSignedIn() && d.order) {
+                        await saveOrderToFirestore(d.order);
+                      }
+                      await loadDashboard();
+                      showToast(
+                        `Shiprocket order #${d.shiprocket?.orderId || shiprocketOrder.reference} created!`,
+                      );
+                      setShiprocketOrder(null);
+                    } finally {
+                      setSrSubmitting(false);
+                    }
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em] font-semibold inline-flex items-center gap-2 disabled:opacity-55"
+                >
+                  <Truck className="w-4 h-4" />
+                  {srSubmitting ? 'Creating on Shiprocket...' : 'Create Shiprocket Order'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const addr = shiprocketOrder.customer.shippingAddress;
+                    const summary = [
+                      `Order ID: ${shiprocketOrder.reference}`,
+                      `Name: ${shiprocketOrder.customer.fullName}`,
+                      `Phone: ${shiprocketOrder.customer.phone}`,
+                      `Email: ${shiprocketOrder.customer.email}`,
+                      `Address: ${addr.houseNo}, ${addr.street}${addr.landmark ? `, ${addr.landmark}` : ''}`,
+                      `City: ${addr.city} | State: ${addr.state} | Pincode: ${addr.pinCode}`,
+                      `Payment: ${shiprocketOrder.paymentMethod === 'cod' ? 'COD' : 'Prepaid'} | Total: ₹${shiprocketOrder.totalAmount}`,
+                      `Weight: ${srWeightKg} kg | Dimensions: ${srLengthCm}x${srBreadthCm}x${srHeightCm} cm`,
+                      `Items:\n${shiprocketOrder.items.map((i) => `- ${i.name} (${i.packSize}) x ${i.quantity} = ₹${i.lineTotal}`).join('\n')}`,
+                    ].join('\n');
+                    try {
+                      await navigator.clipboard.writeText(summary);
+                      showToast('Order details copied! Opening Shiprocket...');
+                    } catch {
+                      showToast('Opening Shiprocket...');
+                    }
+                    window.open('https://app.shiprocket.in/seller/orders/new', '_blank', 'noopener,noreferrer');
+                  }}
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl sunrise-btn-soft text-xs uppercase tracking-[0.08em] inline-flex items-center gap-2"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy &amp; Open Shiprocket
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

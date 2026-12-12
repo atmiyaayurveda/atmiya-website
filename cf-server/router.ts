@@ -56,6 +56,7 @@ import {
   sendTestEmailCf,
 } from './notifications.ts';
 import { INITIAL_PRODUCTS } from '../server/seedData.ts';
+import { createShiprocketAdhocOrder } from '../server/shiprocket.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
   ALL_STAFF_PERMISSIONS,
@@ -2010,7 +2011,7 @@ export async function handleApiRequest(
         return jsonRes({ ok: true });
       }
 
-      if (method === 'PUT' && route.startsWith('/admin/orders/') && !route.endsWith('/resend-email')) {
+      if (method === 'PUT' && route.startsWith('/admin/orders/') && !route.endsWith('/resend-email') && !route.endsWith('/shiprocket')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', ''));
         const body = await readJsonBody(req);
@@ -2033,6 +2034,51 @@ export async function handleApiRequest(
         if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
         const notificationStatus = await dispatchOrderNotificationsCf(env, doc as unknown as OrderRecord);
         return jsonRes({ notificationStatus });
+      }
+
+      if (method === 'POST' && route.endsWith('/shiprocket') && route.startsWith('/admin/orders/')) {
+        if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
+        const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket', ''));
+        const doc = await fsGetDoc(`/orders/${id}`, saToken);
+        if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
+        const body = await readJsonBody(req);
+        const order = doc as unknown as OrderRecord;
+        const result = await createShiprocketAdhocOrder({
+          order,
+          email: cleanEnv(env.SHIPROCKET_EMAIL),
+          password: cleanEnv(env.SHIPROCKET_PASSWORD),
+          pickupLocation:
+            (typeof body.pickupLocation === 'string' && body.pickupLocation.trim()) ||
+            cleanEnv(env.SHIPROCKET_PICKUP_LOCATION) ||
+            'Primary',
+          weightKg: Number(body.weightKg || 0.5),
+          lengthCm: Number(body.lengthCm || 15),
+          breadthCm: Number(body.breadthCm || 10),
+          heightCm: Number(body.heightCm || 8),
+        });
+        if (!result.ok || !result.shiprocket) {
+          return jsonRes(
+            {
+              error: result.error || 'Could not create Shiprocket order.',
+              notConfigured: Boolean(result.notConfigured),
+            },
+            result.notConfigured ? 400 : 502,
+          );
+        }
+        const nowIso = new Date().toISOString();
+        await fsPatchDoc(
+          `/orders/${id}`,
+          {
+            shiprocket: result.shiprocket,
+            updatedAt: nowIso,
+          },
+          saToken,
+        );
+        return jsonRes({
+          ok: true,
+          shiprocket: result.shiprocket,
+          order: { ...order, shiprocket: result.shiprocket, updatedAt: nowIso },
+        });
       }
 
       if (method === 'PUT' && route.startsWith('/admin/enquiries/')) {

@@ -163,6 +163,18 @@ export interface OrderRecord {
     customerEmail: 'sent' | 'not_configured';
     whatsapp: 'sent' | 'not_configured';
   };
+  shiprocket?: {
+    orderId?: number | string;
+    shipmentId?: number | string;
+    awbCode?: string;
+    courierName?: string;
+    status?: string;
+    weightKg?: number;
+    lengthCm?: number;
+    breadthCm?: number;
+    heightCm?: number;
+    pushedAt?: string;
+  };
   createdAt: string;
   updatedAt: string;
 }
