@@ -34,6 +34,10 @@ export interface Env {
   WHATSAPP_API_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   BUSINESS_WHATSAPP_NUMBER?: string;
+  WHATSAPP_API_KEY?: string;
+  WHATSAPP_SECRET_KEY?: string;
+  WHATSAPP_ORDER_TEMPLATE?: string;
+  WHATSAPP_CONSULT_TEMPLATE?: string;
 }
 
 export interface PagesContext<P = Record<string, string | string[]>> {

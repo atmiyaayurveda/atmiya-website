@@ -304,6 +304,55 @@ function buildEnquiryEmailContent(enquiry: ConsultationEnquiry) {
   return { text, html };
 }
 
+function normalizeWhatsAppPhone(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('+')) {
+    const digits = trimmed.slice(1).replace(/\D/g, '');
+    return digits ? `+${digits}` : '';
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return `+${digits}`;
+}
+
+async function sendGo4WhatsUpTemplate(params: {
+  apiKey: string;
+  secretKey: string;
+  templateId: string;
+  mobileNo: string;
+  variablesBody: Array<{ variableKey: string; variableValue: string }>;
+}): Promise<'sent' | 'failed'> {
+  const { apiKey, secretKey, templateId, mobileNo, variablesBody } = params;
+  if (!apiKey || !secretKey || !templateId || !mobileNo) return 'failed';
+  const url = `https://api.go4whatsup.com/developerApi/sendTemplateWithVariable/v1/${encodeURIComponent(apiKey)}/${encodeURIComponent(secretKey)}`;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        templateId,
+        mobileNo,
+        variablesHeader: [],
+        variablesBody,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!resp.ok) {
+      return 'failed';
+    }
+    const data = (await resp.json().catch(() => null)) as { Succeeded?: boolean } | null;
+    if (data && data.Succeeded === false) {
+      return 'failed';
+    }
+    return 'sent';
+  } catch {
+    return 'failed';
+  }
+}
+
 export async function dispatchOrderNotifications(
   order: OrderRecord,
 ): Promise<OrderRecord['notificationStatus']> {
@@ -342,34 +391,64 @@ export async function dispatchOrderNotifications(
     }
   }
 
-  // 3. Optional WhatsApp Cloud API notification
-  const waToken = process.env.WHATSAPP_API_TOKEN;
-  const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const businessWa = process.env.BUSINESS_WHATSAPP_NUMBER || '919769113556';
+  // 3. Go4WhatsUp or optional WhatsApp Cloud API notification
+  const go4ApiKey = (process.env.WHATSAPP_API_KEY || '').trim();
+  const go4SecretKey = (process.env.WHATSAPP_SECRET_KEY || '').trim();
+  const go4OrderTemplate = (process.env.WHATSAPP_ORDER_TEMPLATE || '').trim();
+  const customerPhone = normalizeWhatsAppPhone(order.customer.phone);
 
-  if (waToken && waPhoneId) {
-    try {
-      const waResp = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${waToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to: businessWa,
-          type: 'text',
-          text: {
-            body: `Atmiya Ayurveda Order ${order.reference} received from ${order.customer.fullName}. Total: INR ${order.totalAmount} (${order.paymentMethod.toUpperCase()}).`,
+  if (go4ApiKey && go4SecretKey && go4OrderTemplate && customerPhone) {
+    const productsSummary =
+      order.items
+        .map((i) => `${i.name} x${i.quantity}`)
+        .join(', ')
+        .slice(0, 500) || 'Ayurvedic Formulation';
+    const paymentSummary = `${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`;
+    const waRes = await sendGo4WhatsUpTemplate({
+      apiKey: go4ApiKey,
+      secretKey: go4SecretKey,
+      templateId: go4OrderTemplate,
+      mobileNo: customerPhone,
+      variablesBody: [
+        { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
+        { variableKey: 'order', variableValue: order.reference },
+        { variableKey: 'products', variableValue: productsSummary },
+        { variableKey: 'total', variableValue: `₹${order.totalAmount}` },
+        { variableKey: 'payment', variableValue: paymentSummary },
+      ],
+    });
+    if (waRes === 'sent') {
+      status.whatsapp = 'sent';
+    }
+  } else {
+    const waToken = process.env.WHATSAPP_API_TOKEN;
+    const waPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const businessWa = process.env.BUSINESS_WHATSAPP_NUMBER || '919769113556';
+
+    if (waToken && waPhoneId) {
+      try {
+        const waResp = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${waToken}`,
+            'Content-Type': 'application/json',
           },
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (waResp.ok) {
-        status.whatsapp = 'sent';
+          body: JSON.stringify({
+            messaging_product: 'whatsapp',
+            to: businessWa,
+            type: 'text',
+            text: {
+              body: `Atmiya Ayurveda Order ${order.reference} received from ${order.customer.fullName}. Total: INR ${order.totalAmount} (${order.paymentMethod.toUpperCase()}).`,
+            },
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (waResp.ok) {
+          status.whatsapp = 'sent';
+        }
+      } catch {
+        // Keep truthful status
       }
-    } catch {
-      // Keep truthful status
     }
   }
 
@@ -404,6 +483,27 @@ export async function dispatchEnquiryNotification(
       text: `${patientHeadline}\n\n${text}`,
       html,
     }).catch(() => {});
+  }
+
+  const go4ApiKey = (process.env.WHATSAPP_API_KEY || '').trim();
+  const go4SecretKey = (process.env.WHATSAPP_SECRET_KEY || '').trim();
+  const go4ConsultTemplate = (process.env.WHATSAPP_CONSULT_TEMPLATE || '').trim();
+  const patientPhone = normalizeWhatsAppPhone(enquiry.phone);
+  if (go4ApiKey && go4SecretKey && go4ConsultTemplate && patientPhone) {
+    const dateAndSlot = [enquiry.preferredDate, enquiry.timeSlot].filter(Boolean).join(' ') || 'To be confirmed';
+    await sendGo4WhatsUpTemplate({
+      apiKey: go4ApiKey,
+      secretKey: go4SecretKey,
+      templateId: go4ConsultTemplate,
+      mobileNo: patientPhone,
+      variablesBody: [
+        { variableKey: 'name', variableValue: enquiry.fullName || 'Patient' },
+        { variableKey: 'reference', variableValue: enquiry.reference },
+        { variableKey: 'Doctor', variableValue: enquiry.doctorName || 'Atmiya Ayurveda Team' },
+        { variableKey: 'date&slot', variableValue: dateAndSlot },
+        { variableKey: 'status', variableValue: enquiry.status || 'Pending Confirmation' },
+      ],
+    });
   }
 
   return bizResult.ok ? 'sent' : 'not_configured';

@@ -2,6 +2,59 @@ import type { ConsultationEnquiry, NotificationDeliveryStatus, OrderRecord } fro
 import { cleanEnv } from './crypto.ts';
 import type { Env } from './types.ts';
 
+function normalizeWhatsAppPhone(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('+')) {
+    const digits = trimmed.slice(1).replace(/\D/g, '');
+    return digits ? `+${digits}` : '';
+  }
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
+  return `+${digits}`;
+}
+
+async function sendGo4WhatsUpTemplate(params: {
+  apiKey: string;
+  secretKey: string;
+  templateId: string;
+  mobileNo: string;
+  variablesBody: Array<{ variableKey: string; variableValue: string }>;
+}): Promise<'sent' | 'failed'> {
+  const { apiKey, secretKey, templateId, mobileNo, variablesBody } = params;
+  if (!apiKey || !secretKey || !templateId || !mobileNo) return 'failed';
+  const url = `https://api.go4whatsup.com/developerApi/sendTemplateWithVariable/v1/${encodeURIComponent(apiKey)}/${encodeURIComponent(secretKey)}`;
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        templateId,
+        mobileNo,
+        variablesHeader: [],
+        variablesBody,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!resp.ok) {
+      const errBody = await resp.text().catch(() => '');
+      console.error(`Go4WhatsUp HTTP ${resp.status}: ${errBody.slice(0, 200)}`);
+      return 'failed';
+    }
+    const data = (await resp.json().catch(() => null)) as { Succeeded?: boolean; ErrorMessage?: string } | null;
+    if (data && data.Succeeded === false) {
+      console.error(`Go4WhatsUp rejected template ${templateId}: ${data.ErrorMessage || 'unknown error'}`);
+      return 'failed';
+    }
+    return 'sent';
+  } catch (err) {
+    console.error('Go4WhatsUp request failed:', err instanceof Error ? err.message : String(err));
+    return 'failed';
+  }
+}
+
 async function sendEmailViaResendOrWebhook(
   env: Env,
   to: string,
@@ -123,7 +176,19 @@ export async function dispatchOrderNotificationsCf(
     summaryLines,
   ].join('\n');
 
-  const [bizStatus, custStatus] = await Promise.all([
+  const waApiKey = cleanEnv(env.WHATSAPP_API_KEY);
+  const waSecretKey = cleanEnv(env.WHATSAPP_SECRET_KEY);
+  const waOrderTemplate = cleanEnv(env.WHATSAPP_ORDER_TEMPLATE);
+  const customerPhone = normalizeWhatsAppPhone(order.customer.phone);
+
+  const productsSummary =
+    order.items
+      .map((i) => `${i.name} x${i.quantity}`)
+      .join(', ')
+      .slice(0, 500) || 'Ayurvedic Formulation';
+  const paymentSummary = `${order.paymentMethod.toUpperCase()} (${order.paymentStatus})`;
+
+  const [bizStatus, custStatus, waStatus] = await Promise.all([
     sendEmailViaResendOrWebhook(env, businessEmail, `New Order ${order.reference} — Atmiya Ayurveda`, businessText),
     sendEmailViaResendOrWebhook(
       env,
@@ -131,12 +196,27 @@ export async function dispatchOrderNotificationsCf(
       `Order Confirmation ${order.reference} — Atmiya Ayurveda`,
       customerText,
     ),
+    waApiKey && waSecretKey && waOrderTemplate && customerPhone
+      ? sendGo4WhatsUpTemplate({
+          apiKey: waApiKey,
+          secretKey: waSecretKey,
+          templateId: waOrderTemplate,
+          mobileNo: customerPhone,
+          variablesBody: [
+            { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
+            { variableKey: 'order', variableValue: order.reference },
+            { variableKey: 'products', variableValue: productsSummary },
+            { variableKey: 'total', variableValue: `₹${order.totalAmount}` },
+            { variableKey: 'payment', variableValue: paymentSummary },
+          ],
+        })
+      : Promise.resolve<'not_configured'>('not_configured'),
   ]);
 
   return {
     businessEmail: bizStatus.status === 'sent' ? 'sent' : 'not_configured',
     customerEmail: custStatus.status === 'sent' ? 'sent' : 'not_configured',
-    whatsapp: 'not_configured',
+    whatsapp: waStatus === 'sent' ? 'sent' : 'not_configured',
   };
 }
 
@@ -161,27 +241,49 @@ export async function dispatchConsultationNotificationCf(
     .filter(Boolean)
     .join('\n');
 
-  await sendEmailViaResendOrWebhook(env, businessEmail, subject, text);
-  if (enq.email) {
-    const patientText = [
-      `Namaste ${enq.fullName},`,
-      '',
-      `We have received your consultation request (${enq.reference}).`,
-      enq.doctorName ? `Doctor: ${enq.doctorName}` : '',
-      enq.preferredDate ? `Date: ${enq.preferredDate} ${enq.timeSlot || ''}` : '',
-      `Status: ${enq.status}`,
-      '',
-      'For any assistance, contact us on WhatsApp at +91 97693 65699 or contact@atmiyaayurveda.com.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    await sendEmailViaResendOrWebhook(
-      env,
-      enq.email,
-      `Consultation Request ${enq.reference} — Atmiya Ayurveda`,
-      patientText,
-    );
-  }
+  const waApiKey = cleanEnv(env.WHATSAPP_API_KEY);
+  const waSecretKey = cleanEnv(env.WHATSAPP_SECRET_KEY);
+  const waConsultTemplate = cleanEnv(env.WHATSAPP_CONSULT_TEMPLATE);
+  const patientPhone = normalizeWhatsAppPhone(enq.phone);
+  const dateAndSlot = [enq.preferredDate, enq.timeSlot].filter(Boolean).join(' ') || 'To be confirmed';
+
+  await Promise.all([
+    sendEmailViaResendOrWebhook(env, businessEmail, subject, text),
+    enq.email
+      ? sendEmailViaResendOrWebhook(
+          env,
+          enq.email,
+          `Consultation Request ${enq.reference} — Atmiya Ayurveda`,
+          [
+            `Namaste ${enq.fullName},`,
+            '',
+            `We have received your consultation request (${enq.reference}).`,
+            enq.doctorName ? `Doctor: ${enq.doctorName}` : '',
+            enq.preferredDate ? `Date: ${enq.preferredDate} ${enq.timeSlot || ''}` : '',
+            `Status: ${enq.status}`,
+            '',
+            'For any assistance, contact us on WhatsApp at +91 97693 65699 or contact@atmiyaayurveda.com.',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        )
+      : Promise.resolve(),
+    waApiKey && waSecretKey && waConsultTemplate && patientPhone
+      ? sendGo4WhatsUpTemplate({
+          apiKey: waApiKey,
+          secretKey: waSecretKey,
+          templateId: waConsultTemplate,
+          mobileNo: patientPhone,
+          variablesBody: [
+            { variableKey: 'name', variableValue: enq.fullName || 'Patient' },
+            { variableKey: 'reference', variableValue: enq.reference },
+            { variableKey: 'Doctor', variableValue: enq.doctorName || 'Atmiya Ayurveda Team' },
+            { variableKey: 'date&slot', variableValue: dateAndSlot },
+            { variableKey: 'status', variableValue: enq.status || 'Pending Confirmation' },
+          ],
+        })
+      : Promise.resolve(),
+  ]);
 }
 
 export async function sendTestEmailCf(
