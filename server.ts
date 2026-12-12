@@ -4695,7 +4695,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     return res.json({ ok: true });
   });
 
-  app.post('/api/webhooks/shiprocket', async (req, res) => {
+  app.post(['/api/webhooks/shiprocket', '/api/webhooks/courier-updates'], async (req, res) => {
     const ref = sanitizeText(
       (req.body?.order_id as string) || (req.body?.channel_order_id as string) || '',
       80,

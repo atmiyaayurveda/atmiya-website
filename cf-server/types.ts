@@ -41,6 +41,7 @@ export interface Env {
   SHIPROCKET_EMAIL?: string;
   SHIPROCKET_PASSWORD?: string;
   SHIPROCKET_PICKUP_LOCATION?: string;
+  SHIPROCKET_FORWARD_WEBHOOK_URL?: string;
 }
 
 export interface PagesContext<P = Record<string, string | string[]>> {

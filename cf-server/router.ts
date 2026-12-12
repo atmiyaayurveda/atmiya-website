@@ -1724,10 +1724,18 @@ export async function handleApiRequest(
       });
     }
 
-    if (method === 'POST' && route === '/webhooks/shiprocket') {
+    if (method === 'POST' && (route === '/webhooks/shiprocket' || route === '/webhooks/courier-updates')) {
       const saToken = await getServiceAccountAccessToken(env);
       if (!saToken) return jsonRes({ ok: false, error: 'Database not configured.' }, 503);
       const body = await readJsonBody(req);
+      const forwardUrl = cleanEnv(env.SHIPROCKET_FORWARD_WEBHOOK_URL);
+      if (forwardUrl) {
+        fetch(forwardUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }).catch(() => {});
+      }
       const ref = sanitizeText(
         (body.order_id as string) || (body.channel_order_id as string) || '',
         80,
