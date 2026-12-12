@@ -90,12 +90,11 @@ export async function createShiprocketAdhocOrder(
       }
       if (!authResp.ok || !authData.token) {
         tokenCache.delete(email);
-        const detail = authData.message || (rawText && !rawText.trim().startsWith('<') ? rawText.slice(0, 180) : '');
+        const plainText = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const detail = authData.message || plainText.slice(0, 220) || `empty body (${authResp.headers.get('content-type') || 'no content-type'})`;
         return {
           ok: false,
-          error: detail
-            ? `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`
-            : `Shiprocket login failed (HTTP ${authResp.status}). Make sure SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD are from an API User (not your main Shiprocket dashboard password).`,
+          error: `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`,
         };
       }
       token = authData.token;
