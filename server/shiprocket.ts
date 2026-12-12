@@ -67,7 +67,7 @@ export async function createShiprocketAdhocOrder(
 ): Promise<ShiprocketCreateResult> {
   const email = (input.email || '').trim();
   const password = (input.password || '').trim();
-  const staticToken = (input.token || '').trim();
+  const staticToken = (input.token || '').replace(/[\r\n\s"']+/g, '');
   if (!staticToken && (!email || !password)) {
     return {
       ok: false,
@@ -248,7 +248,7 @@ export async function fetchShiprocketTracking(params: {
 }): Promise<ShiprocketTrackingInfo | null> {
   const email = (params.email || '').trim();
   const password = (params.password || '').trim();
-  const staticToken = (params.token || '').trim();
+  const staticToken = (params.token || '').replace(/[\r\n\s"']+/g, '');
   if (!staticToken && (!email || !password)) return null;
 
   let token = staticToken;
