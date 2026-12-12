@@ -3910,7 +3910,7 @@ export const AdminPage: React.FC = () => {
                                 </button>
                               )}
 
-                              {!isInactive && (
+                              {!isInactive && enq.timeSlot && enq.preferredDate && (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -4554,24 +4554,37 @@ export const AdminPage: React.FC = () => {
                               ₹{enq.feeAmount.toLocaleString('en-IN')} · {enq.paymentStatus || 'pending'}
                             </span>
                           )}
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                              isInactive
-                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
-                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                            }`}
-                          >
-                            {isInactive ? 'Slot Open' : 'Slot Locked'}
-                          </span>
+                          {enq.timeSlot && enq.preferredDate ? (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                isInactive || enq.paymentStatus === 'pending'
+                                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                              }`}
+                            >
+                              {isInactive
+                                ? 'Slot Open'
+                                : enq.paymentStatus === 'pending'
+                                ? 'Awaiting Payment'
+                                : 'Slot Locked'}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/5 dark:bg-white/10 text-[#5c5049] dark:text-[#d6c2b6]">
+                              General Enquiry
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
-                          {enq.consultationType}
-                          {enq.doctorName ? ` · ${enq.doctorName}` : ''}
-                          {' · '}
-                          {enq.preferredDate}
-                          {enq.timeSlot ? ` at ${enq.timeSlot}` : ''}
-                          {' · '}
-                          {enq.city}
+                          {[
+                            enq.consultationType,
+                            enq.doctorName,
+                            enq.preferredDate
+                              ? `${enq.preferredDate}${enq.timeSlot ? ` at ${enq.timeSlot}` : ''}`
+                              : null,
+                            enq.city,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </p>
                         <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
                           {enq.phone} · {enq.email}
@@ -4606,7 +4619,7 @@ export const AdminPage: React.FC = () => {
                             </button>
                           )}
 
-                          {!isInactive && (
+                          {!isInactive && enq.timeSlot && enq.preferredDate && (
                             <button
                               type="button"
                               onClick={async () => {

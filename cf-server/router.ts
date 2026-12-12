@@ -1325,7 +1325,9 @@ export async function handleApiRequest(
       const saToken = await getServiceAccountAccessToken(env);
       if (saToken) {
         await fsSetDoc(`/consultations/${id}`, enq as unknown as Record<string, unknown>, saToken);
-        if (preferredDate && timeSlot) {
+        // Only lock slot immediately for non-Cashfree (clinic/offline) bookings.
+        // Paid Cashfree bookings lock the slot ONLY after payment is verified as PAID.
+        if (paymentMethod !== 'cashfree' && preferredDate && timeSlot) {
           const lockId = toSafeId(`${doctorId}-${preferredDate}-${timeSlot}`);
           const lock: SlotLockRecord = {
             id: lockId,
@@ -1412,6 +1414,21 @@ export async function handleApiRequest(
             enq.paymentStatus = 'paid';
             enq.status = 'Confirmed (Slot Booked)';
             await fsPatchDoc(`/consultations/${matches[0].id}`, { paymentStatus: 'paid', status: enq.status }, saToken);
+            if (enq.preferredDate && enq.timeSlot) {
+              const docId = enq.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
+              const lockId = toSafeId(`${docId}-${enq.preferredDate}-${enq.timeSlot}`);
+              const lock: SlotLockRecord = {
+                id: lockId,
+                doctorId: docId,
+                date: enq.preferredDate,
+                timeSlot: enq.timeSlot,
+                lockedUntil: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                lockedUntilMs: Date.now() + 24 * 60 * 60 * 1000,
+                enquiryReference: enq.reference,
+                createdAt: new Date().toISOString(),
+              };
+              await fsSetDoc(`/booked_slots/${lockId}`, lock as unknown as Record<string, unknown>, saToken);
+            }
             await dispatchConsultationNotificationCf(env, enq);
           }
           return jsonRes({ enquiry: enq });
