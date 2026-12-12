@@ -52,11 +52,16 @@ import {
 import {
   dispatchConsultationNotificationCf,
   dispatchOrderNotificationsCf,
+  dispatchOrderStatusUpdateCf,
   sendPasswordResetOtpEmailCf,
   sendTestEmailCf,
 } from './notifications.ts';
 import { INITIAL_PRODUCTS } from '../server/seedData.ts';
-import { createShiprocketAdhocOrder, fetchShiprocketTracking } from '../server/shiprocket.ts';
+import {
+  createShiprocketAdhocOrder,
+  fetchShiprocketTracking,
+  mapShiprocketStatusToOrderStatus,
+} from '../server/shiprocket.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
   ALL_STAFF_PERMISSIONS,
@@ -1719,6 +1724,51 @@ export async function handleApiRequest(
       });
     }
 
+    if (method === 'POST' && route === '/webhooks/shiprocket') {
+      const saToken = await getServiceAccountAccessToken(env);
+      if (!saToken) return jsonRes({ ok: false, error: 'Database not configured.' }, 503);
+      const body = await readJsonBody(req);
+      const ref = sanitizeText(
+        (body.order_id as string) || (body.channel_order_id as string) || '',
+        80,
+      ).toUpperCase();
+      if (!ref) return jsonRes({ ok: true, ignored: true });
+      const matches = await fsQueryEq('orders', 'reference', ref, saToken, 1);
+      if (!matches[0]) return jsonRes({ ok: true, notFound: true });
+      const existing = matches[0].data as unknown as OrderRecord;
+      const docId = matches[0].id;
+      const srStatusRaw = String(body.current_status || body.status || '').trim();
+      const mappedStatus = mapShiprocketStatusToOrderStatus(srStatusRaw);
+      const nextStatus = mappedStatus || existing.status;
+      const nextShiprocket = {
+        ...(existing.shiprocket || {}),
+        ...(body.sr_order_id ? { orderId: body.sr_order_id as string | number } : {}),
+        ...(body.shipment_id ? { shipmentId: body.shipment_id as string | number } : {}),
+        ...(body.awb ? { awbCode: String(body.awb) } : {}),
+        ...(body.courier_name ? { courierName: String(body.courier_name) } : {}),
+        ...(srStatusRaw ? { status: srStatusRaw } : {}),
+      };
+      const nowIso = new Date().toISOString();
+      await fsPatchDoc(
+        `/orders/${docId}`,
+        {
+          status: nextStatus,
+          shiprocket: nextShiprocket,
+          updatedAt: nowIso,
+        },
+        saToken,
+      );
+      if (nextStatus !== existing.status) {
+        await dispatchOrderStatusUpdateCf(env, {
+          ...existing,
+          status: nextStatus,
+          shiprocket: nextShiprocket,
+          updatedAt: nowIso,
+        });
+      }
+      return jsonRes({ ok: true, status: nextStatus });
+    }
+
     // ==================== ADMIN ROUTES ====================
     if (route.startsWith('/admin/')) {
       const { staffPayload } = await getAuthTokens(req, env);
@@ -2040,20 +2090,40 @@ export async function handleApiRequest(
         return jsonRes({ ok: true });
       }
 
-      if (method === 'PUT' && route.startsWith('/admin/orders/') && !route.endsWith('/resend-email') && !route.endsWith('/shiprocket')) {
+      if (
+        method === 'PUT' &&
+        route.startsWith('/admin/orders/') &&
+        !route.endsWith('/resend-email') &&
+        !route.endsWith('/shiprocket') &&
+        !route.endsWith('/shiprocket-sync')
+      ) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', ''));
         const body = await readJsonBody(req);
+        const existingDoc = await fsGetDoc(`/orders/${id}`, saToken);
+        const existingOrder = existingDoc as unknown as OrderRecord | null;
+        const nowIso = new Date().toISOString();
         await fsPatchDoc(
           `/orders/${id}`,
           {
             ...(body.status ? { status: body.status } : {}),
             ...(body.paymentStatus ? { paymentStatus: body.paymentStatus } : {}),
-            updatedAt: new Date().toISOString(),
+            updatedAt: nowIso,
           },
           saToken,
         );
-        return jsonRes({ ok: true });
+        const updatedOrder = existingOrder
+          ? {
+              ...existingOrder,
+              ...(body.status ? { status: body.status as OrderRecord['status'] } : {}),
+              ...(body.paymentStatus ? { paymentStatus: body.paymentStatus as OrderRecord['paymentStatus'] } : {}),
+              updatedAt: nowIso,
+            }
+          : null;
+        if (updatedOrder && body.status && existingOrder && body.status !== existingOrder.status) {
+          await dispatchOrderStatusUpdateCf(env, updatedOrder);
+        }
+        return jsonRes({ ok: true, order: updatedOrder });
       }
 
       if (method === 'POST' && route.endsWith('/resend-email') && route.startsWith('/admin/orders/')) {
@@ -2072,6 +2142,15 @@ export async function handleApiRequest(
         if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
         const body = await readJsonBody(req);
         const order = doc as unknown as OrderRecord;
+        if (order.shiprocket?.orderId) {
+          return jsonRes(
+            {
+              error: `Order ${order.reference} has already been launched to Shiprocket (#${order.shiprocket.orderId}).`,
+              alreadyShipped: true,
+            },
+            400,
+          );
+        }
         const result = await createShiprocketAdhocOrder({
           order,
           email: cleanEnv(env.SHIPROCKET_EMAIL),
@@ -2095,19 +2174,80 @@ export async function handleApiRequest(
           );
         }
         const nowIso = new Date().toISOString();
+        const mappedStatus = mapShiprocketStatusToOrderStatus(result.shiprocket.status);
+        const nextStatus = mappedStatus || (order.status === 'Confirmed' ? 'Preparing' : order.status);
         await fsPatchDoc(
           `/orders/${id}`,
           {
+            status: nextStatus,
             shiprocket: result.shiprocket,
             updatedAt: nowIso,
           },
           saToken,
         );
+        const updatedOrder: OrderRecord = {
+          ...order,
+          status: nextStatus,
+          shiprocket: result.shiprocket,
+          updatedAt: nowIso,
+        };
+        if (nextStatus !== order.status) {
+          await dispatchOrderStatusUpdateCf(env, updatedOrder);
+        }
         return jsonRes({
           ok: true,
           shiprocket: result.shiprocket,
-          order: { ...order, shiprocket: result.shiprocket, updatedAt: nowIso },
+          order: updatedOrder,
         });
+      }
+
+      if (method === 'POST' && route.endsWith('/shiprocket-sync') && route.startsWith('/admin/orders/')) {
+        if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
+        const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket-sync', ''));
+        const doc = await fsGetDoc(`/orders/${id}`, saToken);
+        if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
+        const order = doc as unknown as OrderRecord;
+        const tracking = await fetchShiprocketTracking({
+          email: cleanEnv(env.SHIPROCKET_EMAIL),
+          password: cleanEnv(env.SHIPROCKET_PASSWORD),
+          awbCode: order.shiprocket?.awbCode,
+          shipmentId: order.shiprocket?.shipmentId,
+          shiprocketOrderId: order.shiprocket?.orderId,
+          orderReference: order.reference,
+        });
+        if (!tracking) {
+          return jsonRes({ ok: true, synced: false, order });
+        }
+        const mappedStatus = mapShiprocketStatusToOrderStatus(tracking.currentStatus);
+        const nextStatus = mappedStatus || order.status;
+        const nextShiprocket = {
+          ...(order.shiprocket || {}),
+          ...(tracking.shiprocketOrderId ? { orderId: tracking.shiprocketOrderId } : {}),
+          ...(tracking.shipmentId ? { shipmentId: tracking.shipmentId } : {}),
+          ...(tracking.awbCode ? { awbCode: tracking.awbCode } : {}),
+          ...(tracking.courierName ? { courierName: tracking.courierName } : {}),
+          ...(tracking.currentStatus ? { status: tracking.currentStatus } : {}),
+        };
+        const nowIso = new Date().toISOString();
+        await fsPatchDoc(
+          `/orders/${id}`,
+          {
+            status: nextStatus,
+            shiprocket: nextShiprocket,
+            updatedAt: nowIso,
+          },
+          saToken,
+        );
+        const updatedOrder: OrderRecord = {
+          ...order,
+          status: nextStatus,
+          shiprocket: nextShiprocket,
+          updatedAt: nowIso,
+        };
+        if (nextStatus !== order.status) {
+          await dispatchOrderStatusUpdateCf(env, updatedOrder);
+        }
+        return jsonRes({ ok: true, synced: true, statusChanged: nextStatus !== order.status, order: updatedOrder });
       }
 
       if (method === 'PUT' && route.startsWith('/admin/enquiries/')) {

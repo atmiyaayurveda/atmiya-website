@@ -113,6 +113,8 @@ export type OrderStatus =
   | 'Confirmed'
   | 'Preparing'
   | 'Dispatched'
+  | 'In Transit'
+  | 'Out for Delivery'
   | 'Delivered'
   | 'Cancelled'
   | 'Payment Failed';

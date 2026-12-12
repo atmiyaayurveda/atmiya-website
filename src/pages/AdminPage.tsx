@@ -122,6 +122,8 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Confirmed',
   'Preparing',
   'Dispatched',
+  'In Transit',
+  'Out for Delivery',
   'Delivered',
   'Cancelled',
   'Payment Failed',
@@ -2601,21 +2603,62 @@ export const AdminPage: React.FC = () => {
                           <option key={s}>{s}</option>
                         ))}
                       </select>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShiprocketOrder(o);
-                          setSrWeightKg(String(o.shiprocket?.weightKg || 0.5));
-                          setSrLengthCm(String(o.shiprocket?.lengthCm || 15));
-                          setSrBreadthCm(String(o.shiprocket?.breadthCm || 10));
-                          setSrHeightCm(String(o.shiprocket?.heightCm || 8));
-                          setSrError('');
-                        }}
-                        className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
-                      >
-                        <Truck className="w-3.5 h-3.5" />
-                        {o.shiprocket?.orderId ? 'Re-launch Shiprocket' : 'Launch Shiprocket'}
-                      </button>
+                      {o.shiprocket?.orderId ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled
+                            className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-soft text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 opacity-75 cursor-not-allowed"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                            Shipped to Shiprocket
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: buildApiHeaders(adminToken),
+                              });
+                              const d = await resp.json().catch(() => ({}));
+                              if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
+                                await saveOrderToFirestore(d.order);
+                              }
+                              await loadDashboard();
+                              if (resp.ok && d.synced) {
+                                showToast(
+                                  d.statusChanged
+                                    ? `Synced ${o.reference}: ${d.order?.status}. Customer notified!`
+                                    : `Synced ${o.reference}: status is ${d.order?.status}.`,
+                                );
+                              } else {
+                                showToast(d.error || 'No new Shiprocket update yet.');
+                              }
+                            }}
+                            className="min-h-[38px] px-3 py-2 rounded-xl sunrise-btn-soft text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            Sync Status
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShiprocketOrder(o);
+                            setSrWeightKg('0.5');
+                            setSrLengthCm('15');
+                            setSrBreadthCm('10');
+                            setSrHeightCm('8');
+                            setSrError('');
+                          }}
+                          className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
+                        >
+                          <Truck className="w-3.5 h-3.5" />
+                          Launch Shiprocket
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={async () => {

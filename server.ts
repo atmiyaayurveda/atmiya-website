@@ -33,6 +33,7 @@ import type {
 import {
   dispatchEnquiryNotification,
   dispatchOrderNotifications,
+  dispatchOrderStatusUpdate,
   getEmailConfigStatus,
   sendAccountLockoutEmail,
   sendPasswordResetEmail,
@@ -46,7 +47,11 @@ import {
   INITIAL_HERBS,
 } from './server/seedData.ts';
 import { buildProjectZipBuffer } from './server/exportZip.ts';
-import { createShiprocketAdhocOrder, fetchShiprocketTracking } from './server/shiprocket.ts';
+import {
+  createShiprocketAdhocOrder,
+  fetchShiprocketTracking,
+  mapShiprocketStatusToOrderStatus,
+} from './server/shiprocket.ts';
 import {
   cacheImageInMemory,
   fetchCouponFromFirestore,
@@ -4690,13 +4695,46 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     return res.json({ ok: true });
   });
 
-  app.put('/api/admin/orders/:id', requireStaff(['orders:status']), (req, res) => {
+  app.post('/api/webhooks/shiprocket', async (req, res) => {
+    const ref = sanitizeText(
+      (req.body?.order_id as string) || (req.body?.channel_order_id as string) || '',
+      80,
+    ).toUpperCase();
+    if (!ref) return res.json({ ok: true, ignored: true });
+    const db = getDb();
+    const order = db.orders.find((o) => o.reference.toUpperCase() === ref);
+    if (!order) return res.json({ ok: true, notFound: true });
+    const prevStatus = order.status;
+    const srStatusRaw = String(req.body?.current_status || req.body?.status || '').trim();
+    const mappedStatus = mapShiprocketStatusToOrderStatus(srStatusRaw);
+    if (mappedStatus) order.status = mappedStatus;
+    order.shiprocket = {
+      ...(order.shiprocket || {}),
+      ...(req.body?.sr_order_id ? { orderId: req.body.sr_order_id } : {}),
+      ...(req.body?.shipment_id ? { shipmentId: req.body.shipment_id } : {}),
+      ...(req.body?.awb ? { awbCode: String(req.body.awb) } : {}),
+      ...(req.body?.courier_name ? { courierName: String(req.body.courier_name) } : {}),
+      ...(srStatusRaw ? { status: srStatusRaw } : {}),
+    };
+    order.updatedAt = new Date().toISOString();
+    saveDb(db);
+    if (order.status !== prevStatus) {
+      await dispatchOrderStatusUpdate(order);
+    }
+    return res.json({ ok: true, status: order.status });
+  });
+
+  app.put('/api/admin/orders/:id', requireStaff(['orders:status']), async (req, res) => {
     const db = getDb();
     const order = db.orders.find((o) => o.id === req.params.id);
     if (!order) return res.status(404).json({ error: 'Order not found.' });
+    const prevStatus = order.status;
     if (req.body?.status) order.status = req.body.status;
     order.updatedAt = new Date().toISOString();
     saveDb(db);
+    if (order.status !== prevStatus) {
+      await dispatchOrderStatusUpdate(order);
+    }
     return res.json({ order });
   });
 
@@ -4720,6 +4758,12 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     const db = getDb();
     const order = db.orders.find((o) => o.id === req.params.id);
     if (!order) return res.status(404).json({ error: 'Order not found.' });
+    if (order.shiprocket?.orderId) {
+      return res.status(400).json({
+        error: `Order ${order.reference} has already been launched to Shiprocket (#${order.shiprocket.orderId}).`,
+        alreadyShipped: true,
+      });
+    }
     const result = await createShiprocketAdhocOrder({
       order,
       email: process.env.SHIPROCKET_EMAIL || '',
@@ -4739,10 +4783,50 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         notConfigured: Boolean(result.notConfigured),
       });
     }
+    const prevStatus = order.status;
+    const mappedStatus = mapShiprocketStatusToOrderStatus(result.shiprocket.status);
+    order.status = mappedStatus || (order.status === 'Confirmed' ? 'Preparing' : order.status);
     order.shiprocket = result.shiprocket;
     order.updatedAt = new Date().toISOString();
     saveDb(db);
+    if (order.status !== prevStatus) {
+      await dispatchOrderStatusUpdate(order);
+    }
     return res.json({ ok: true, shiprocket: result.shiprocket, order });
+  });
+
+  app.post('/api/admin/orders/:id/shiprocket-sync', requireStaff(['orders:status']), async (req, res) => {
+    const db = getDb();
+    const order = db.orders.find((o) => o.id === req.params.id);
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    const tracking = await fetchShiprocketTracking({
+      email: process.env.SHIPROCKET_EMAIL || '',
+      password: process.env.SHIPROCKET_PASSWORD || '',
+      awbCode: order.shiprocket?.awbCode,
+      shipmentId: order.shiprocket?.shipmentId,
+      shiprocketOrderId: order.shiprocket?.orderId,
+      orderReference: order.reference,
+    });
+    if (!tracking) {
+      return res.json({ ok: true, synced: false, order });
+    }
+    const prevStatus = order.status;
+    const mappedStatus = mapShiprocketStatusToOrderStatus(tracking.currentStatus);
+    if (mappedStatus) order.status = mappedStatus;
+    order.shiprocket = {
+      ...(order.shiprocket || {}),
+      ...(tracking.shiprocketOrderId ? { orderId: tracking.shiprocketOrderId } : {}),
+      ...(tracking.shipmentId ? { shipmentId: tracking.shipmentId } : {}),
+      ...(tracking.awbCode ? { awbCode: tracking.awbCode } : {}),
+      ...(tracking.courierName ? { courierName: tracking.courierName } : {}),
+      ...(tracking.currentStatus ? { status: tracking.currentStatus } : {}),
+    };
+    order.updatedAt = new Date().toISOString();
+    saveDb(db);
+    if (order.status !== prevStatus) {
+      await dispatchOrderStatusUpdate(order);
+    }
+    return res.json({ ok: true, synced: true, statusChanged: order.status !== prevStatus, order });
   });
 
   app.get('/api/admin/orders/export.csv', requireStaff(['orders:view', 'orders:status']), (_req, res) => {

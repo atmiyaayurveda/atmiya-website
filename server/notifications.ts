@@ -390,6 +390,56 @@ export async function dispatchOrderNotifications(
   return status;
 }
 
+export async function dispatchOrderStatusUpdate(
+  order: OrderRecord,
+): Promise<{ customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' }> {
+  const result: { customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' } = {
+    customerEmail: 'not_configured',
+    whatsapp: 'not_configured',
+  };
+  const targetBusinessEmail = getTargetBusinessEmail();
+  if (order.customer.email) {
+    const { text } = buildOrderEmailContent(order);
+    const custRes = await sendEmailMessage({
+      to: order.customer.email,
+      replyTo: targetBusinessEmail,
+      subject: `Order ${order.reference} — ${order.status} | Atmiya Ayurveda`,
+      text: `Namaste ${order.customer.fullName},\n\nYour order ${order.reference} status is now: ${order.status}.\n\n${text}`,
+      html: buildTrayaOrderEmailHtml(order),
+    });
+    if (custRes.ok) result.customerEmail = 'sent';
+  }
+
+  const go4ApiKey = (process.env.WHATSAPP_API_KEY || '').trim();
+  const go4SecretKey = (process.env.WHATSAPP_SECRET_KEY || '').trim();
+  const go4OrderTemplate = (process.env.WHATSAPP_ORDER_TEMPLATE || '').trim();
+  const customerPhone = normalizeWhatsAppPhone(order.customer.phone);
+  if (go4ApiKey && go4SecretKey && go4OrderTemplate && customerPhone) {
+    const productsSummary =
+      order.items
+        .map((i, idx) => `${idx + 1}. ${i.name} x${i.quantity}`)
+        .join(' • ')
+        .slice(0, 500) || 'Ayurvedic Formulation';
+    const paymentAndStatus = `${order.status} (${order.paymentMethod === 'cod' ? 'COD' : 'Prepaid'})`;
+    const waRes = await sendGo4WhatsUpTemplate({
+      apiKey: go4ApiKey,
+      secretKey: go4SecretKey,
+      templateId: go4OrderTemplate,
+      mobileNo: customerPhone,
+      variablesBody: [
+        { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
+        { variableKey: 'order', variableValue: order.reference },
+        { variableKey: 'products', variableValue: productsSummary },
+        { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
+        { variableKey: 'payment', variableValue: paymentAndStatus },
+      ],
+    });
+    if (waRes === 'sent') result.whatsapp = 'sent';
+  }
+
+  return result;
+}
+
 export async function dispatchEnquiryNotification(
   enquiry: ConsultationEnquiry,
 ): Promise<'sent' | 'not_configured'> {

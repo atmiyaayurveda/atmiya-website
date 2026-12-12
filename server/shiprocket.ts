@@ -1,4 +1,16 @@
-import type { OrderRecord } from '../src/types.ts';
+import type { OrderRecord, OrderStatus } from '../src/types.ts';
+
+export function mapShiprocketStatusToOrderStatus(rawStatus?: string): OrderStatus | null {
+  const st = String(rawStatus || '').trim().toLowerCase();
+  if (!st) return null;
+  if (st.includes('deliver') && !st.includes('out for') && !st.includes('undeliver')) return 'Delivered';
+  if (st.includes('out for delivery')) return 'Out for Delivery';
+  if (st.includes('in transit') || st.includes('transit')) return 'In Transit';
+  if (st.includes('dispatch') || st.includes('shipped') || st.includes('picked up') || st.includes('pickup')) return 'Dispatched';
+  if (st.includes('manifest') || st.includes('ready to ship') || st.includes('new')) return 'Preparing';
+  if (st.includes('cancel') || st.includes('rto')) return 'Cancelled';
+  return null;
+}
 
 export interface ShiprocketCreateInput {
   order: OrderRecord;

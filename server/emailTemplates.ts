@@ -29,6 +29,18 @@ function resolveEmailAssetUrl(raw: string | null | undefined, baseUrl: string): 
 
 function getOrderHeadline(order: OrderRecord): { title: string; subtitle: string } {
   const st = (order.status || '').toLowerCase();
+  if (st === 'out for delivery') {
+    return {
+      title: 'Your order is out for delivery',
+      subtitle: 'Our delivery partner is on the way to deliver your Atmiya Ayurveda order today.',
+    };
+  }
+  if (st === 'in transit') {
+    return {
+      title: 'Your order is in transit',
+      subtitle: 'Your shipment is moving through the courier network. You can track live progress below.',
+    };
+  }
   if (st === 'dispatched') {
     return {
       title: 'Your order is on the way',

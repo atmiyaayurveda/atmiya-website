@@ -231,6 +231,75 @@ export async function dispatchOrderNotificationsCf(
   };
 }
 
+export async function dispatchOrderStatusUpdateCf(
+  env: Env,
+  order: OrderRecord,
+): Promise<{ customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' }> {
+  const origin = cleanEnv(env.PUBLIC_URL) || cleanEnv(env.APP_URL) || 'https://atmiyaayurveda.com';
+  const custHtml = buildTrayaOrderEmailHtml(order, { origin });
+  const summaryLines = order.items
+    .map((i) => `- ${i.name} (${i.packSize}) x${i.quantity} = ₹${i.lineTotal}`)
+    .join('\n');
+  const awbLine = order.shiprocket?.awbCode
+    ? `Courier: ${order.shiprocket.courierName || 'Courier'} | AWB: ${order.shiprocket.awbCode}`
+    : '';
+  const customerText = [
+    `Namaste ${order.customer.fullName},`,
+    '',
+    `Your Atmiya Ayurveda order ${order.reference} status is now: ${order.status}.`,
+    awbLine,
+    `Track your order: ${origin}/account`,
+    '',
+    'Items:',
+    summaryLines,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const waApiKey = cleanEnv(env.WHATSAPP_API_KEY);
+  const waSecretKey = cleanEnv(env.WHATSAPP_SECRET_KEY);
+  const waOrderTemplate = cleanEnv(env.WHATSAPP_ORDER_TEMPLATE);
+  const customerPhone = normalizeWhatsAppPhone(order.customer.phone);
+  const productsSummary =
+    order.items
+      .map((i, idx) => `${idx + 1}. ${i.name} x${i.quantity}`)
+      .join(' • ')
+      .slice(0, 500) || 'Ayurvedic Formulation';
+  const paymentAndStatus = `${order.status} (${order.paymentMethod === 'cod' ? 'COD' : 'Prepaid'})`;
+
+  const [custStatus, waStatus] = await Promise.all([
+    order.customer.email
+      ? sendEmailViaResendOrWebhook(
+          env,
+          order.customer.email,
+          `Order ${order.reference} — ${order.status} | Atmiya Ayurveda`,
+          customerText,
+          custHtml,
+        )
+      : Promise.resolve({ status: 'not_configured' as const }),
+    waApiKey && waSecretKey && waOrderTemplate && customerPhone
+      ? sendGo4WhatsUpTemplate({
+          apiKey: waApiKey,
+          secretKey: waSecretKey,
+          templateId: waOrderTemplate,
+          mobileNo: customerPhone,
+          variablesBody: [
+            { variableKey: 'name', variableValue: order.customer.fullName || 'Customer' },
+            { variableKey: 'order', variableValue: order.reference },
+            { variableKey: 'products', variableValue: productsSummary },
+            { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
+            { variableKey: 'payment', variableValue: paymentAndStatus },
+          ],
+        })
+      : Promise.resolve<'not_configured'>('not_configured'),
+  ]);
+
+  return {
+    customerEmail: custStatus.status === 'sent' ? 'sent' : 'not_configured',
+    whatsapp: waStatus === 'sent' ? 'sent' : 'not_configured',
+  };
+}
+
 export async function dispatchConsultationNotificationCf(
   env: Env,
   enq: ConsultationEnquiry,
