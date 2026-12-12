@@ -2645,10 +2645,10 @@ export const AdminPage: React.FC = () => {
                 return (
                 <div
                   key={o.id}
-                  className={`sunrise-glass rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 transition-colors ${
+                  className={`rounded-2xl p-5 flex flex-col sm:flex-row justify-between gap-4 transition-colors backdrop-blur-xl ${
                     isLaunchedToShiprocket
-                      ? 'border-2 border-emerald-500/80 bg-emerald-500/12 dark:bg-emerald-950/35 shadow-[0_0_24px_-8px_rgba(16,185,129,0.45)]'
-                      : ''
+                      ? 'border-2 border-emerald-500 bg-emerald-500/15 dark:bg-emerald-950/65 shadow-[0_0_24px_-6px_rgba(16,185,129,0.5)]'
+                      : 'sunrise-glass'
                   }`}
                 >
                   <div className="space-y-1 text-sm">
