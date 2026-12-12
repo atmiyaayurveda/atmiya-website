@@ -676,6 +676,7 @@ function computeTotals(
       unitPrice: product.price,
       quantity: qty,
       lineTotal,
+      imageUrl: product.imageUrl || product.galleryUrls?.[0] || null,
     });
   }
 

@@ -19,6 +19,14 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+function resolveEmailAssetUrl(raw: string | null | undefined, baseUrl: string): string | null {
+  const val = String(raw || '').trim();
+  if (!val || val.startsWith('data:')) return null;
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.startsWith('/')) return `${baseUrl}${val}`;
+  return `${baseUrl}/${val}`;
+}
+
 function getOrderHeadline(order: OrderRecord): { title: string; subtitle: string } {
   const st = (order.status || '').toLowerCase();
   if (st === 'dispatched') {
@@ -77,13 +85,17 @@ export function buildTrayaOrderEmailHtml(
     .join(', ');
 
   const itemRows = order.items
-    .map(
-      (item) => `
-      <tr>
-        <td style="padding:12px 0;vertical-align:middle;width:56px;">
-          <div style="width:48px;height:48px;border-radius:8px;background:#F4EFE6;border:1px solid #E5DEC9;color:#392448;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;line-height:48px;text-align:center;">
+    .map((item) => {
+      const imgUrl = resolveEmailAssetUrl(item.imageUrl, baseUrl);
+      const thumbHtml = imgUrl
+        ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name)}" width="52" height="52" style="display:block;width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #E5DEC9;background:#FAF8F4;" />`
+        : `<div style="width:52px;height:52px;border-radius:8px;background:#F4EFE6;border:1px solid #E5DEC9;color:#392448;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:700;line-height:52px;text-align:center;">
             ${escapeHtml(getInitials(item.name))}
-          </div>
+          </div>`;
+      return `
+      <tr>
+        <td style="padding:12px 0;vertical-align:middle;width:60px;">
+          ${thumbHtml}
         </td>
         <td style="padding:12px 12px 12px 8px;vertical-align:middle;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
           <div style="font-size:14px;line-height:1.45;color:#1F2937;">
@@ -95,8 +107,8 @@ export function buildTrayaOrderEmailHtml(
         <td style="padding:12px 0;vertical-align:middle;text-align:right;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;font-weight:600;color:#111827;">
           &#8377;${item.lineTotal.toLocaleString('en-IN')}
         </td>
-      </tr>`,
-    )
+      </tr>`;
+    })
     .join('');
 
   const ctaUrl = options.isBusinessCopy ? `${baseUrl}/account` : `${baseUrl}/account`;
@@ -112,8 +124,8 @@ export function buildTrayaOrderEmailHtml(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#FFFFFF;border-radius:12px;border:1px solid #EAE5D9;overflow:hidden;">
           <tr>
             <td style="padding:32px 28px 16px;">
-              <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#24152F;margin:0 0 24px;">
-                Atmiya Ayurveda.
+              <div style="margin:0 0 24px;">
+                <img src="${escapeHtml(`${baseUrl}/atmiya-email-logo.png`)}" alt="Atmiya Ayurveda" width="115" style="display:block;height:auto;max-width:115px;border:0;" />
               </div>
               <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#8B6F2E;margin:0 0 8px;">
                 ORDER ${escapeHtml(order.reference)}
@@ -255,8 +267,8 @@ export function buildTrayaConsultationEmailHtml(
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;background:#FFFFFF;border-radius:12px;border:1px solid #EAE5D9;overflow:hidden;">
           <tr>
             <td style="padding:32px 28px 16px;">
-              <div style="font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#24152F;margin:0 0 24px;">
-                Atmiya Ayurveda.
+              <div style="margin:0 0 24px;">
+                <img src="${escapeHtml(`${baseUrl}/atmiya-email-logo.png`)}" alt="Atmiya Ayurveda" width="115" style="display:block;height:auto;max-width:115px;border:0;" />
               </div>
               <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#8B6F2E;margin:0 0 8px;">
                 CONSULTATION ${escapeHtml(enq.reference)}
