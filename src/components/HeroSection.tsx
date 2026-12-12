@@ -338,10 +338,10 @@ export function HeroBotanicalLayer({
     >
       <CanvasErrorBoundary fallback={null}>
         <Canvas
-          dpr={isMobile ? [1, 1.15] : [1, 1.5]}
+          dpr={isMobile ? [1, 1] : [1, 1.2]}
           frameloop={inView ? 'always' : 'never'}
           camera={{ position: [0, 0, 6.2], fov: 40 }}
-          gl={{ antialias: !isMobile, alpha: true, powerPreference: 'high-performance' }}
+          gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
         >
           <FastStudioLights />
           <Suspense fallback={null}>

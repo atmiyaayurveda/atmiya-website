@@ -158,7 +158,7 @@ export const HomePage: React.FC = () => {
       {/* SECTION 02 — OBSIDIAN GLASS TRUST STRIP */}
       <section
         aria-label="Atmiya Ayurveda Commitments"
-        className="bg-white/[0.025] backdrop-blur-[4px] text-[#FFFFFF] border-y border-white/15 py-6 px-4 sm:px-6"
+        className="bg-white/[0.03] text-[#FFFFFF] border-y border-white/15 py-6 px-4 sm:px-6"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
           {[
@@ -684,7 +684,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* SECTION 10 — OBSIDIAN CTA BANNER */}
-      <section className="bg-gradient-to-b from-[#170D21]/65 via-[#25122D]/60 to-[#0C0814]/70 backdrop-blur-[6px] text-[#FFFFFF] py-16 sm:py-20 px-4 sm:px-6 border-y border-white/15">
+      <section className="bg-gradient-to-b from-[#170D21]/92 via-[#25122D]/90 to-[#0C0814]/95 text-[#FFFFFF] py-16 sm:py-20 px-4 sm:px-6 border-y border-white/15">
         <div className="max-w-5xl mx-auto text-center space-y-5">
           <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
             Personalised Care

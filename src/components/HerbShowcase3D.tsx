@@ -111,7 +111,7 @@ export const HerbShowcase3D: React.FC<{
     <div ref={containerRef} className={`relative w-full h-full ${className}`}>
       <StageErrorBoundary fallback={fallback}>
         <Canvas
-          dpr={[1, 1.5]}
+          dpr={[1, 1.25]}
           frameloop={inView ? 'always' : 'never'}
           camera={{ position: [0, 0.08, 3.6], fov: 38 }}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}

@@ -1,9 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import Lenis from 'lenis';
 
-const GLASS_SELECTOR =
-  '[data-lg-surface], .ivory-card, .plum-card, .obsidian-glass';
-
 /**
  * Obsidian Liquid Glass & Lenis Smooth Scroll Coordinator
  * - Activates `html.obsidian-theme` for storefront pages (cleaned up automatically on /admin).
@@ -19,10 +16,9 @@ export const LiquidGlassEngine: React.FC = () => {
     html.classList.add('obsidian-theme');
 
     const lenis = new Lenis({
-      autoRaf: true,
+      autoRaf: false,
       anchors: true,
-      lerp: 0.1,
-      smoothWheel: true,
+      smoothWheel: false,
       respectReducedMotion: true,
       prevent: (node) => Boolean(node?.closest?.('[data-lenis-prevent]')),
     });
@@ -46,17 +42,7 @@ export const LiquidGlassEngine: React.FC = () => {
     let raf = 0;
     let pointerX = 0;
     let pointerY = 0;
-    let activeCard: HTMLElement | null = null;
     let pendingEvent = false;
-
-    const clearActiveCard = () => {
-      if (activeCard) {
-        activeCard.style.setProperty('--lg-hover', '0');
-        activeCard.style.setProperty('--lg-rx', '0deg');
-        activeCard.style.setProperty('--lg-ry', '0deg');
-        activeCard = null;
-      }
-    };
 
     const flush = () => {
       raf = 0;
@@ -68,39 +54,6 @@ export const LiquidGlassEngine: React.FC = () => {
         stageRef.current.style.setProperty('--lg-gy', `${pointerY}px`);
         stageRef.current.style.setProperty('--lg-gactive', '1');
       }
-
-      const target = document.elementFromPoint(pointerX, pointerY);
-      const card = target instanceof Element
-        ? (target.closest(GLASS_SELECTOR) as HTMLElement | null)
-        : null;
-
-      if (activeCard && activeCard !== card) {
-        activeCard.style.setProperty('--lg-hover', '0');
-        activeCard.style.setProperty('--lg-rx', '0deg');
-        activeCard.style.setProperty('--lg-ry', '0deg');
-      }
-
-      if (card) {
-        const rect = card.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          const nx = (pointerX - rect.left) / rect.width;
-          const ny = (pointerY - rect.top) / rect.height;
-          card.style.setProperty('--lg-px', `${(nx * 100).toFixed(1)}%`);
-          card.style.setProperty('--lg-py', `${(ny * 100).toFixed(1)}%`);
-          card.style.setProperty('--lg-hover', '1');
-
-          // Subtle tiltStrength: 0.85 on interactive cards only (keeps large forms & navbars steady)
-          if (card.classList.contains('obsidian-glass-interactive')) {
-            const rx = ((0.5 - ny) * 2.2).toFixed(2);
-            const ry = ((nx - 0.5) * 2.2).toFixed(2);
-            card.style.setProperty('--lg-rx', `${rx}deg`);
-            card.style.setProperty('--lg-ry', `${ry}deg`);
-          }
-          activeCard = card;
-        }
-      } else {
-        activeCard = null;
-      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -111,7 +64,6 @@ export const LiquidGlassEngine: React.FC = () => {
     };
 
     const onPointerLeave = () => {
-      clearActiveCard();
       if (stageRef.current) {
         stageRef.current.style.setProperty('--lg-gactive', '0');
       }
@@ -122,7 +74,6 @@ export const LiquidGlassEngine: React.FC = () => {
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      clearActiveCard();
       lenis.destroy();
       delete (window as Window & { __LENIS__?: Lenis }).__LENIS__;
       html.classList.remove('obsidian-theme');

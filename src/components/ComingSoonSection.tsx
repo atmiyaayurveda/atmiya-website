@@ -176,13 +176,13 @@ export const ComingSoonSection: React.FC = () => {
   };
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#160B1E]/65 via-[#22102C]/60 to-[#0B0613]/70 backdrop-blur-md text-[#FFFFFF] py-10 sm:py-12 px-4 sm:px-6 border-y border-white/15">
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#160B1E]/92 via-[#22102C]/90 to-[#0B0613]/95 text-[#FFFFFF] py-10 sm:py-12 px-4 sm:px-6 border-y border-white/15">
       <div className="max-w-5xl mx-auto relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           {/* LEFT: COMPACT MINIMAL FROSTED GLASS CARD */}
           <div className="md:col-span-6">
             <div
-              className="relative rounded-[24px] p-6 sm:p-7 backdrop-blur-lg text-center"
+              className="relative rounded-[24px] p-6 sm:p-7 text-center"
               style={{
                 background:
                   'linear-gradient(135deg, rgba(255,255,255,0.09) 0%, rgba(164,92,158,0.07) 55%, rgba(231,198,115,0.06) 100%)',

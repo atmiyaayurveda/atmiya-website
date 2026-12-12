@@ -10,7 +10,7 @@ export const Footer: React.FC = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-[#06040C]/80 backdrop-blur-2xl text-[#FFFFFF] border-t border-white/15 pb-32 lg:pb-8 overflow-hidden">
+    <footer className="relative bg-[#06040C]/92 text-[#FFFFFF] border-t border-white/15 pb-32 lg:pb-8 overflow-hidden">
       {/* Subtle Gold Botanical SVG Watermark */}
       <svg
         aria-hidden="true"
