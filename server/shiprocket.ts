@@ -16,6 +16,7 @@ export interface ShiprocketCreateInput {
   order: OrderRecord;
   email: string;
   password: string;
+  token?: string;
   pickupLocation?: string;
   weightKg: number;
   lengthCm: number;
@@ -66,19 +67,22 @@ export async function createShiprocketAdhocOrder(
 ): Promise<ShiprocketCreateResult> {
   const email = (input.email || '').trim();
   const password = (input.password || '').trim();
-  if (!email || !password) {
+  const staticToken = (input.token || '').trim();
+  if (!staticToken && (!email || !password)) {
     return {
       ok: false,
       notConfigured: true,
       error:
-        'Shiprocket API credentials (SHIPROCKET_EMAIL, SHIPROCKET_PASSWORD) are not configured on the server yet.',
+        'Shiprocket API credentials (SHIPROCKET_EMAIL & SHIPROCKET_PASSWORD, or SHIPROCKET_TOKEN) are not configured on the server yet.',
     };
   }
 
-  let token = '';
-  const cached = tokenCache.get(email);
-  if (cached && cached.expiresAt > Date.now()) {
-    token = cached.token;
+  let token = staticToken;
+  if (!token) {
+    const cached = tokenCache.get(email);
+    if (cached && cached.expiresAt > Date.now()) {
+      token = cached.token;
+    }
   }
 
   if (!token) {
@@ -88,7 +92,6 @@ export async function createShiprocketAdhocOrder(
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'User-Agent': 'AtmiyaAyurveda/1.0',
         },
         body: JSON.stringify({ email, password }),
         signal: AbortSignal.timeout(12000),
@@ -237,6 +240,7 @@ export interface ShiprocketTrackingInfo {
 export async function fetchShiprocketTracking(params: {
   email: string;
   password: string;
+  token?: string;
   awbCode?: string;
   shipmentId?: number | string;
   shiprocketOrderId?: number | string;
@@ -244,12 +248,15 @@ export async function fetchShiprocketTracking(params: {
 }): Promise<ShiprocketTrackingInfo | null> {
   const email = (params.email || '').trim();
   const password = (params.password || '').trim();
-  if (!email || !password) return null;
+  const staticToken = (params.token || '').trim();
+  if (!staticToken && (!email || !password)) return null;
 
-  let token = '';
-  const cached = tokenCache.get(email);
-  if (cached && cached.expiresAt > Date.now()) {
-    token = cached.token;
+  let token = staticToken;
+  if (!token) {
+    const cached = tokenCache.get(email);
+    if (cached && cached.expiresAt > Date.now()) {
+      token = cached.token;
+    }
   }
   if (!token) {
     try {
@@ -258,7 +265,6 @@ export async function fetchShiprocketTracking(params: {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'User-Agent': 'AtmiyaAyurveda/1.0',
         },
         body: JSON.stringify({ email, password }),
         signal: AbortSignal.timeout(8000),

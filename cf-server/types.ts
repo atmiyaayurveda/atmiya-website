@@ -40,6 +40,7 @@ export interface Env {
   WHATSAPP_CONSULT_TEMPLATE?: string;
   SHIPROCKET_EMAIL?: string;
   SHIPROCKET_PASSWORD?: string;
+  SHIPROCKET_TOKEN?: string;
   SHIPROCKET_PICKUP_LOCATION?: string;
   SHIPROCKET_FORWARD_WEBHOOK_URL?: string;
 }

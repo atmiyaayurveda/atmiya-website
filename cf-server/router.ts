@@ -1719,6 +1719,7 @@ export async function handleApiRequest(
         ? await fetchShiprocketTracking({
             email: cleanEnv(env.SHIPROCKET_EMAIL),
             password: cleanEnv(env.SHIPROCKET_PASSWORD),
+            token: cleanEnv(env.SHIPROCKET_TOKEN),
             awbCode: order.shiprocket?.awbCode,
             shipmentId: order.shiprocket?.shipmentId,
             shiprocketOrderId: order.shiprocket?.orderId,
@@ -2186,6 +2187,7 @@ export async function handleApiRequest(
           order,
           email: cleanEnv(env.SHIPROCKET_EMAIL),
           password: cleanEnv(env.SHIPROCKET_PASSWORD),
+          token: cleanEnv(env.SHIPROCKET_TOKEN),
           pickupLocation:
             (typeof body.pickupLocation === 'string' && body.pickupLocation.trim()) ||
             cleanEnv(env.SHIPROCKET_PICKUP_LOCATION) ||
@@ -2241,6 +2243,7 @@ export async function handleApiRequest(
         const tracking = await fetchShiprocketTracking({
           email: cleanEnv(env.SHIPROCKET_EMAIL),
           password: cleanEnv(env.SHIPROCKET_PASSWORD),
+          token: cleanEnv(env.SHIPROCKET_TOKEN),
           awbCode: order.shiprocket?.awbCode,
           shipmentId: order.shiprocket?.shipmentId,
           shiprocketOrderId: order.shiprocket?.orderId,
