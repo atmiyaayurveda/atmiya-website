@@ -2440,6 +2440,88 @@ export async function handleApiRequest(
         return jsonRes({ ok: true, synced: true, statusChanged: nextStatus !== order.status, order: updatedOrder });
       }
 
+      if (method === 'POST' && route === '/admin/consultations') {
+        if (!hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
+        const body = await readJsonBody(req);
+        const fullName = sanitizeText(body.fullName, 120);
+        const phone = sanitizeText(body.phone, 24);
+        const email = sanitizeText(body.email, 160);
+        const city = sanitizeText(body.city || 'Mumbai', 100);
+        const doctorId = body.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
+        const doctorName = doctorId === 'doc-pranita' ? 'Dr. Pranita Shah' : 'Dr. Sahaj Shah';
+        const consultationMode = body.consultationMode === 'in-person' ? 'in-person' : 'video';
+        const isFollowUp = Boolean(body.isFollowUp);
+        const preferredDate = sanitizeText(body.preferredDate, 40);
+        const timeSlot = sanitizeText(body.timeSlot, 40);
+        const feeAmount =
+          typeof body.feeAmount === 'number' && body.feeAmount > 0
+            ? Math.round(body.feeAmount)
+            : consultationMode === 'in-person'
+            ? isFollowUp
+              ? 500
+              : 1500
+            : isFollowUp
+            ? 350
+            : 1000;
+        const paymentStatus = body.paymentStatus === 'paid' ? 'paid' : 'pending';
+        if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
+          return jsonRes({ error: 'Please enter valid patient name, phone, and email.' }, 400);
+        }
+        const id = `cons-${randomHex(8)}`;
+        const reference = `ATMC-${Date.now().toString().slice(-6)}-${randomHex(2).toUpperCase()}`;
+        const nowIso = new Date().toISOString();
+        const enquiry: ConsultationEnquiry = {
+          id,
+          reference,
+          userId: null,
+          fullName,
+          phone,
+          email,
+          city,
+          consultationType:
+            consultationMode === 'in-person'
+              ? isFollowUp
+                ? 'In-Person Follow-Up Consultation'
+                : 'In-Person Consultation (Nadi Pariksha)'
+              : isFollowUp
+              ? 'Online Video Follow-Up Consultation'
+              : 'Online Video Consultation',
+          consultationMode,
+          isFollowUp,
+          doctorId,
+          doctorName,
+          preferredDate,
+          timeSlot: timeSlot || undefined,
+          feeAmount,
+          paymentMethod: 'cashfree',
+          paymentStatus,
+          status: 'Confirmed (Slot Booked)',
+          message: sanitizeText(body.message, 1500),
+          createdAt: nowIso,
+        };
+        await fsSetDoc(`/consultations/${id}`, { ...enquiry, userId: 'admin_booked', updatedAt: nowIso }, saToken);
+        let slotLock: SlotLockRecord | null = null;
+        if (preferredDate && timeSlot) {
+          const lockId = toSafeId(`${doctorId}-${preferredDate}-${timeSlot}`);
+          const lockedUntilMs = Date.now() + 24 * 60 * 60 * 1000;
+          slotLock = {
+            id: lockId,
+            doctorId,
+            date: preferredDate,
+            timeSlot,
+            lockedUntil: new Date(lockedUntilMs).toISOString(),
+            lockedUntilMs,
+            enquiryReference: reference,
+            createdAt: nowIso,
+          };
+          await fsSetDoc(`/booked_slots/${lockId}`, slotLock as unknown as Record<string, unknown>, saToken);
+        }
+        if (body.sendNotification !== false) {
+          await dispatchConsultationNotificationCf(env, enquiry);
+        }
+        return jsonRes({ ok: true, enquiry, slotLock }, 201);
+      }
+
       if (method === 'PUT' && route.startsWith('/admin/enquiries/')) {
         if (!hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/enquiries/', ''));

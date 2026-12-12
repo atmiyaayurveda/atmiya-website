@@ -158,8 +158,12 @@ export const AdminPage: React.FC = () => {
   const lastAutoSyncMsRef = useRef<number>(0);
 
   const [tab, setTab] = useState<
-    'overview' | 'products' | 'orders' | 'customers' | 'enquiries' | 'assessments' | 'about' | 'terms' | 'settings' | 'journal' | 'team'
+    'overview' | 'products' | 'orders' | 'customers' | 'consultations' | 'enquiries' | 'assessments' | 'about' | 'terms' | 'settings' | 'journal' | 'team'
   >('overview');
+  const [consultStatusFilter, setConsultStatusFilter] = useState<string>('all');
+  const [consultDoctorFilter, setConsultDoctorFilter] = useState<string>('all');
+  const [consultModeFilter, setConsultModeFilter] = useState<string>('all');
+  const [confirmDeleteConsultId, setConfirmDeleteConsultId] = useState<string | null>(null);
   const [adminDark, setAdminDark] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('atmiya_admin_theme') !== 'light';
@@ -1480,9 +1484,17 @@ export const AdminPage: React.FC = () => {
     ...(hasPerm('enquiries:manage')
       ? [
           {
+            key: 'consultations' as const,
+            label: `User Consultations (${enquiries.length})`,
+            shortLabel: 'Consults',
+            icon: (
+              <Stethoscope className="w-5 h-5" />
+            ),
+          },
+          {
             key: 'enquiries' as const,
-            label: `Consultations (${enquiries.length})`,
-            shortLabel: 'Enquiries',
+            label: `Schedules & Slots`,
+            shortLabel: 'Schedules',
             icon: (
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" />
@@ -3665,6 +3677,306 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* USER CONSULTATIONS MANAGEMENT TAB */}
+        {tab === 'consultations' && (() => {
+          const q = globalSearch.trim().toLowerCase();
+          const filteredConsultations = enquiries.filter((enq) => {
+            if (consultStatusFilter !== 'all' && enq.status !== consultStatusFilter) return false;
+            if (consultDoctorFilter !== 'all' && enq.doctorId !== consultDoctorFilter) return false;
+            if (consultModeFilter !== 'all' && enq.consultationMode !== consultModeFilter) return false;
+            if (q) {
+              return (
+                enq.fullName.toLowerCase().includes(q) ||
+                enq.reference.toLowerCase().includes(q) ||
+                enq.email.toLowerCase().includes(q) ||
+                enq.phone.toLowerCase().includes(q) ||
+                enq.city.toLowerCase().includes(q) ||
+                (enq.doctorName || '').toLowerCase().includes(q)
+              );
+            }
+            return true;
+          });
+          const confirmedCount = enquiries.filter((e) => e.status === 'Confirmed (Slot Booked)').length;
+          const pendingCount = enquiries.filter(
+            (e) => e.status === 'Enquiry Received (Pending Clinic Review)' || e.status === 'Pending Payment',
+          ).length;
+          const completedCount = enquiries.filter((e) => e.status === 'Completed').length;
+
+          return (
+            <div className="space-y-6">
+              <div className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
+                    <Stethoscope className="w-5 h-5 text-[#f2521b]" />
+                    User Consultations &amp; Patient Details
+                  </h2>
+                  <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
+                    View full patient consultation details, filter bookings, update status or payment, reschedule, or delete consultations.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTab('enquiries');
+                    setAdminBookOpen(true);
+                  }}
+                  className="min-h-[42px] px-5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-wider font-semibold inline-flex items-center gap-2 shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  Book New Consultation
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="sunrise-glass rounded-2xl p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-[#8a7768] dark:text-[#a89284]">Total</p>
+                  <p className="text-2xl font-bold text-[#1c1512] dark:text-[#faf3ed] mt-1">{enquiries.length}</p>
+                </div>
+                <div className="sunrise-glass rounded-2xl p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Confirmed</p>
+                  <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-1">{confirmedCount}</p>
+                </div>
+                <div className="sunrise-glass rounded-2xl p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-amber-700 dark:text-amber-400">Pending</p>
+                  <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">{pendingCount}</p>
+                </div>
+                <div className="sunrise-glass rounded-2xl p-4">
+                  <p className="text-[11px] uppercase tracking-wider text-[#f2521b]">Completed</p>
+                  <p className="text-2xl font-bold text-[#1c1512] dark:text-[#faf3ed] mt-1">{completedCount}</p>
+                </div>
+              </div>
+
+              <div className="sunrise-glass rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <select
+                  value={consultStatusFilter}
+                  onChange={(e) => setConsultStatusFilter(e.target.value)}
+                  className="min-h-[40px] px-3 rounded-xl sunrise-input"
+                >
+                  <option value="all">All Statuses</option>
+                  {ENQUIRY_STATUSES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+                <select
+                  value={consultDoctorFilter}
+                  onChange={(e) => setConsultDoctorFilter(e.target.value)}
+                  className="min-h-[40px] px-3 rounded-xl sunrise-input"
+                >
+                  <option value="all">All Doctors</option>
+                  <option value="doc-sahaj">Dr. Sahaj Shah</option>
+                  <option value="doc-pranita">Dr. Pranita Shah</option>
+                </select>
+                <select
+                  value={consultModeFilter}
+                  onChange={(e) => setConsultModeFilter(e.target.value)}
+                  className="min-h-[40px] px-3 rounded-xl sunrise-input"
+                >
+                  <option value="all">All Modes</option>
+                  <option value="in-person">In-Person (Clinic)</option>
+                  <option value="video">Online Video</option>
+                </select>
+              </div>
+
+              {filteredConsultations.length === 0 ? (
+                <div className="sunrise-glass rounded-3xl p-10 text-center text-sm text-[#8a7768] dark:text-[#a89284]">
+                  No consultations match the current filters.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredConsultations.map((enq) => {
+                    const isInactive =
+                      enq.status === 'Cancelled' ||
+                      enq.status === 'Closed' ||
+                      enq.status === 'Payment Failed';
+                    return (
+                      <div key={enq.id} className="sunrise-glass rounded-2xl p-5 space-y-4">
+                        <div className="flex flex-col lg:flex-row justify-between gap-4">
+                          <div className="space-y-2 text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="font-semibold text-base text-[#1c1512] dark:text-[#faf3ed]">
+                                {enq.fullName}
+                              </p>
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/5 dark:bg-white/10 text-[#5c5049] dark:text-[#d6c2b6]">
+                                {enq.reference}
+                              </span>
+                              {typeof enq.feeAmount === 'number' && (
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                    enq.paymentStatus === 'paid'
+                                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                                  }`}
+                                >
+                                  ₹{enq.feeAmount.toLocaleString('en-IN')} · {enq.paymentStatus || 'pending'}
+                                </span>
+                              )}
+                              {enq.isFollowUp && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                                  Follow-up
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                              <p>
+                                <strong>Consultation:</strong> {enq.consultationType || 'General Consultation'}
+                                {enq.consultationMode ? ` (${enq.consultationMode})` : ''}
+                              </p>
+                              <p>
+                                <strong>Doctor:</strong> {enq.doctorName || 'Clinic Assigned'}
+                              </p>
+                              <p>
+                                <strong>Date &amp; Slot:</strong> {enq.preferredDate || 'Flexible'}
+                                {enq.timeSlot ? ` at ${enq.timeSlot}` : ''}
+                              </p>
+                              <p>
+                                <strong>City:</strong> {enq.city || '—'}
+                              </p>
+                              <p>
+                                <strong>Phone:</strong>{' '}
+                                <a href={`tel:${enq.phone}`} className="underline text-[#f2521b] dark:text-[#ff784b]">
+                                  {enq.phone}
+                                </a>
+                              </p>
+                              <p>
+                                <strong>Email:</strong>{' '}
+                                <a href={`mailto:${enq.email}`} className="underline text-[#f2521b] dark:text-[#ff784b]">
+                                  {enq.email}
+                                </a>
+                              </p>
+                            </div>
+
+                            {enq.message && (
+                              <div className="p-3 rounded-xl bg-black/5 dark:bg-white/5 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                                <strong className="block text-[10px] uppercase tracking-wider opacity-75 mb-0.5">
+                                  Patient Notes / Chief Complaint
+                                </strong>
+                                {enq.message}
+                              </div>
+                            )}
+
+                            <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">
+                              Submitted: {new Date(enq.createdAt).toLocaleString('en-IN')}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                            <select
+                              value={enq.status}
+                              onChange={async (e) => {
+                                const nextStatus = e.target.value;
+                                const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                  method: 'PUT',
+                                  credentials: 'same-origin',
+                                  headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                                  body: JSON.stringify({ status: nextStatus }),
+                                });
+                                const d = await resp.json().catch(() => ({}));
+                                if (resp.ok) {
+                                  if (isVerifiedAdminSignedIn() && d.enquiry) {
+                                    await saveConsultationToFirestore(d.enquiry);
+                                  }
+                                  await loadDashboard();
+                                  showToast(`Consultation ${enq.reference} updated to ${nextStatus}.`);
+                                }
+                              }}
+                              className="min-h-[40px] px-3 py-2 rounded-xl sunrise-input text-xs font-medium"
+                            >
+                              {ENQUIRY_STATUSES.map((st) => (
+                                <option key={st} value={st}>{st}</option>
+                              ))}
+                            </select>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              {enq.paymentStatus !== 'paid' && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                      method: 'PUT',
+                                      credentials: 'same-origin',
+                                      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                                      body: JSON.stringify({ paymentStatus: 'paid', status: 'Confirmed (Slot Booked)' }),
+                                    });
+                                    if (resp.ok) {
+                                      await loadDashboard();
+                                      showToast(`Marked ${enq.reference} as Paid & Confirmed.`);
+                                    }
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-semibold uppercase tracking-wider"
+                                >
+                                  Mark Paid
+                                </button>
+                              )}
+
+                              {!isInactive && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setTab('enquiries');
+                                    setRescheduleTarget({
+                                      id: enq.id,
+                                      doctorId: enq.doctorId || 'doc-sahaj',
+                                      date: enq.preferredDate,
+                                      timeSlot: enq.timeSlot || '10:00 AM',
+                                    });
+                                  }}
+                                  className="px-3 py-1.5 rounded-xl sunrise-btn-soft text-[11px] font-semibold uppercase tracking-wider"
+                                >
+                                  Reschedule
+                                </button>
+                              )}
+
+                              {confirmDeleteConsultId === enq.id ? (
+                                <div className="flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      const resp = await fetch(`/api/admin/enquiries/${enq.id}`, {
+                                        method: 'DELETE',
+                                        credentials: 'same-origin',
+                                        headers: buildApiHeaders(adminToken),
+                                      });
+                                      if (resp.ok) {
+                                        setConfirmDeleteConsultId(null);
+                                        await loadDashboard();
+                                        showToast(`Consultation ${enq.reference} deleted.`);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteConsultId(null)}
+                                    className="px-2.5 py-1.5 rounded-lg sunrise-btn-soft text-[11px]"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteConsultId(enq.id)}
+                                  className="px-2.5 py-1.5 rounded-xl text-red-600 dark:text-rose-400 hover:bg-red-500/10 text-[11px] font-semibold inline-flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  Delete
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* ENQUIRIES & APPOINTMENTS TAB */}
         {tab === 'enquiries' && (
