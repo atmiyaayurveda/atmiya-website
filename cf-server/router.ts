@@ -1079,6 +1079,8 @@ export async function handleApiRequest(
 
       if (method === 'POST' && route === '/account/addresses') {
         const body = await readJsonBody(req);
+        const existing = Array.isArray(user.addresses) ? user.addresses : [];
+        const makePrimary = Boolean(body.isPrimary) || existing.length === 0;
         const addr = {
           id: `addr-${randomHex(6)}`,
           label: sanitizeText(body.label || 'Home', 40),
@@ -1091,15 +1093,36 @@ export async function handleApiRequest(
           city: sanitizeText(body.city, 100),
           state: sanitizeText(body.state, 100),
           country: sanitizeText(body.country || 'India', 80),
+          isPrimary: makePrimary,
         };
-        user.addresses = [...(user.addresses || []), addr].slice(0, 20);
+        const normalizedExisting = makePrimary
+          ? existing.map((a) => ({ ...a, isPrimary: false }))
+          : existing;
+        user.addresses = (makePrimary ? [addr, ...normalizedExisting] : [...normalizedExisting, addr]).slice(0, 20);
+        await saveCustomerSplit(user, saToken);
+        return jsonRes({ user: sanitizeUser(user) });
+      }
+
+      if (method === 'PUT' && route.startsWith('/account/addresses/') && route.endsWith('/primary')) {
+        const addrId = route.replace('/account/addresses/', '').replace('/primary', '');
+        const existing = Array.isArray(user.addresses) ? user.addresses : [];
+        if (!existing.some((a) => a.id === addrId)) {
+          return jsonRes({ error: 'Address not found.' }, 404);
+        }
+        const reordered = existing.map((a) => ({ ...a, isPrimary: a.id === addrId }));
+        reordered.sort((a, b) => (a.isPrimary ? -1 : b.isPrimary ? 1 : 0));
+        user.addresses = reordered;
         await saveCustomerSplit(user, saToken);
         return jsonRes({ user: sanitizeUser(user) });
       }
 
       if (method === 'DELETE' && route.startsWith('/account/addresses/')) {
         const addrId = route.replace('/account/addresses/', '');
-        user.addresses = (user.addresses || []).filter((a) => a.id !== addrId);
+        const next = (user.addresses || []).filter((a) => a.id !== addrId);
+        if (next.length > 0 && !next.some((a) => a.isPrimary)) {
+          next[0] = { ...next[0], isPrimary: true };
+        }
+        user.addresses = next;
         await saveCustomerSplit(user, saToken);
         return jsonRes({ user: sanitizeUser(user) });
       }

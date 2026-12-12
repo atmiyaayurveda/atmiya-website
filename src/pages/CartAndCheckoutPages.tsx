@@ -4,9 +4,11 @@ import {
   ArrowRight,
   CheckCircle2,
   CreditCard,
+  MapPin,
   Minus,
   Plus,
   Shield,
+  Star,
   Tag,
   Trash2,
   Truck,
@@ -14,7 +16,7 @@ import {
 import { useStore } from '../context/StoreContext.tsx';
 import { auth } from '../firebase.ts';
 import { saveCustomerToFirestore, saveOrderToFirestore } from '../services/firestoreSync.ts';
-import type { CouponCode, OrderRecord, PaymentMethod } from '../types.ts';
+import type { CouponCode, CustomerUser, OrderRecord, PaymentMethod, SavedAddress } from '../types.ts';
 import { ProductVisualFrame } from '../components/BotanicalArt.tsx';
 import { buildApiHeaders } from '../utils/cookies.ts';
 import { safeJson } from '../utils/api.ts';
@@ -448,6 +450,8 @@ export const CheckoutPage: React.FC = () => {
     cashfreeEnv,
     customerToken,
     customerUser,
+    setCustomerSession,
+    showToast,
     clearCart,
     refreshCatalog,
     navigate,
@@ -458,7 +462,18 @@ export const CheckoutPage: React.FC = () => {
     return params.get('coupon') || '';
   }, []);
 
-  const defaultAddr = customerUser?.addresses?.[0];
+  const savedAddresses = useMemo(() => {
+    const list = customerUser?.addresses || [];
+    return [...list].sort((a, b) => (a.isPrimary ? -1 : b.isPrimary ? 1 : 0));
+  }, [customerUser]);
+  const defaultAddr = savedAddresses.find((a) => a.isPrimary) || savedAddresses[0];
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddr?.id || 'new');
+  const [saveAddressForFuture, setSaveAddressForFuture] = useState<boolean>(!defaultAddr);
+  const [addressTag, setAddressTag] = useState<'Home' | 'Office' | 'Family' | 'Other'>('Home');
+  const [customAddressTag, setCustomAddressTag] = useState('');
+  const [makePrimaryAddress, setMakePrimaryAddress] = useState<boolean>(savedAddresses.length === 0);
+  const [savingPrimaryId, setSavingPrimaryId] = useState<string | null>(null);
+
   const [fullName, setFullName] = useState(defaultAddr?.fullName || customerUser?.name || '');
   const [phone, setPhone] = useState(defaultAddr?.phone || customerUser?.phone || '');
   const [email, setEmail] = useState(customerUser?.email || '');
@@ -489,11 +504,13 @@ export const CheckoutPage: React.FC = () => {
 
   useEffect(() => {
     if (!customerUser) return;
-    const addr = customerUser.addresses?.[0];
+    const addr = customerUser.addresses?.find((a) => a.isPrimary) || customerUser.addresses?.[0];
     setFullName((prev) => prev || addr?.fullName || customerUser.name || '');
     setPhone((prev) => prev || addr?.phone || customerUser.phone || '');
     setEmail((prev) => prev || customerUser.email || '');
     if (addr) {
+      setSelectedAddressId((prev) => (prev === 'new' ? addr.id : prev));
+      setSaveAddressForFuture(false);
       setHouseNo((prev) => prev || addr.houseNo || '');
       setStreet((prev) => prev || addr.street || '');
       setLandmark((prev) => prev || addr.landmark || '');
@@ -503,6 +520,50 @@ export const CheckoutPage: React.FC = () => {
       setCountry((prev) => prev || addr.country || 'India');
     }
   }, [customerUser]);
+
+  const applySavedAddress = (addr: SavedAddress) => {
+    setSelectedAddressId(addr.id);
+    setSaveAddressForFuture(false);
+    setFullName(addr.fullName || customerUser?.name || '');
+    setPhone(addr.phone || customerUser?.phone || '');
+    setHouseNo(addr.houseNo || '');
+    setStreet(addr.street || '');
+    setLandmark(addr.landmark || '');
+    setPinCode(addr.pinCode || '');
+    setCity(addr.city || '');
+    setStateName(addr.state || 'Maharashtra');
+    setCountry(addr.country || 'India');
+  };
+
+  const startNewAddress = () => {
+    setSelectedAddressId('new');
+    setSaveAddressForFuture(true);
+    setMakePrimaryAddress(savedAddresses.length === 0);
+    setHouseNo('');
+    setStreet('');
+    setLandmark('');
+    setPinCode('');
+    setCity('');
+  };
+
+  const handleSetPrimaryAddress = async (addrId: string) => {
+    if (!customerUser) return;
+    setSavingPrimaryId(addrId);
+    try {
+      const resp = await fetch(`/api/account/addresses/${encodeURIComponent(addrId)}/primary`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(customerToken),
+      });
+      const d = await safeJson<{ user?: CustomerUser }>(resp, {});
+      if (resp.ok && d.user) {
+        setCustomerSession(customerToken, d.user);
+        showToast('Primary delivery address updated.');
+      }
+    } finally {
+      setSavingPrimaryId(null);
+    }
+  };
 
   const lines = useMemo(
     () =>
@@ -674,10 +735,44 @@ export const CheckoutPage: React.FC = () => {
       }
 
       const createdOrder: OrderRecord = data.order;
+      let latestUser = customerUser;
+      if (customerUser && saveAddressForFuture) {
+        const finalTag =
+          addressTag === 'Other'
+            ? customAddressTag.trim() || 'Other'
+            : addressTag;
+        try {
+          const addrResp = await fetch('/api/account/addresses', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: buildApiHeaders(customerToken, { 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              label: finalTag,
+              fullName,
+              phone,
+              houseNo,
+              street,
+              landmark,
+              pinCode,
+              city,
+              state: stateName,
+              country,
+              isPrimary: makePrimaryAddress || savedAddresses.length === 0,
+            }),
+          });
+          const addrData = await safeJson<{ user?: CustomerUser }>(addrResp, {});
+          if (addrResp.ok && addrData.user) {
+            latestUser = addrData.user;
+            setCustomerSession(customerToken, addrData.user);
+          }
+        } catch {
+          // Non-blocking address save
+        }
+      }
       if (auth.currentUser && auth.currentUser.emailVerified && createdOrder.userId === auth.currentUser.uid) {
         try {
-          if (customerUser) {
-            await saveCustomerToFirestore(customerUser, 'google');
+          if (latestUser) {
+            await saveCustomerToFirestore(latestUser, 'google');
           }
           await saveOrderToFirestore(createdOrder);
         } catch (syncErr) {
@@ -784,6 +879,92 @@ export const CheckoutPage: React.FC = () => {
             <h2 className="font-editorial text-2xl font-semibold text-[#FFFFFF]">
               Contact &amp; Delivery Address
             </h2>
+
+            {customerUser && savedAddresses.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#E7D3A1] font-semibold inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5" />
+                    Saved Addresses (Slide to Select)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={startNewAddress}
+                    className="text-xs text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                  >
+                    + Add New Address
+                  </button>
+                </div>
+
+                <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
+                  {savedAddresses.map((addr) => {
+                    const isSelected = selectedAddressId === addr.id;
+                    return (
+                      <div
+                        key={addr.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => applySavedAddress(addr)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            applySavedAddress(addr);
+                          }
+                        }}
+                        className={`snap-start shrink-0 w-64 rounded-2xl p-3.5 border text-left transition-all cursor-pointer space-y-1.5 ${
+                          isSelected
+                            ? 'bg-[#D4AF37]/15 border-[#D4AF37] shadow-[0_0_16px_rgba(212,175,55,0.25)]'
+                            : 'bg-white/[0.04] border-white/15 hover:border-[#D4AF37]/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-nav uppercase tracking-wider font-semibold bg-white/10 text-[#E7D3A1]">
+                            {addr.label || 'Saved'}
+                          </span>
+                          {addr.isPrimary ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#D4AF37]">
+                              <Star className="w-3 h-3 fill-[#D4AF37]" /> Primary
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={savingPrimaryId === addr.id}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSetPrimaryAddress(addr.id);
+                              }}
+                              className="text-[10px] text-[#D6D1E0] underline hover:text-[#E7D3A1]"
+                            >
+                              {savingPrimaryId === addr.id ? 'Saving...' : 'Make Primary'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-xs font-semibold text-[#FFFFFF] truncate">
+                          {addr.fullName}
+                        </p>
+                        <p className="text-[11px] text-[#D6D1E0]/85 line-clamp-2 leading-snug">
+                          {addr.houseNo}, {addr.street}, {addr.city} — {addr.pinCode}
+                        </p>
+                        <p className="text-[10px] text-[#D6D1E0]/70 tabular-nums">{addr.phone}</p>
+                      </div>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={startNewAddress}
+                    className={`snap-start shrink-0 w-44 rounded-2xl p-3.5 border border-dashed flex flex-col items-center justify-center gap-1.5 text-xs transition-all ${
+                      selectedAddressId === 'new'
+                        ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#E7D3A1]'
+                        : 'bg-white/[0.02] border-white/25 text-[#D6D1E0] hover:border-[#D4AF37]/60'
+                    }`}
+                  >
+                    <Plus className="w-5 h-5" />
+                    <span className="font-semibold">New Address</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1.5 sm:col-span-2">
@@ -917,6 +1098,65 @@ export const CheckoutPage: React.FC = () => {
                 />
               </label>
             </div>
+
+            {customerUser && (
+              <div className="rounded-2xl bg-white/[0.04] border border-white/15 p-4 space-y-3 text-xs">
+                <label className="flex items-center gap-2.5 cursor-pointer text-[#FFFFFF] font-medium">
+                  <input
+                    type="checkbox"
+                    checked={saveAddressForFuture}
+                    onChange={(e) => setSaveAddressForFuture(e.target.checked)}
+                    className="w-4 h-4 accent-[#D4AF37]"
+                  />
+                  <span>Save this address for future checkouts</span>
+                </label>
+
+                {saveAddressForFuture && (
+                  <div className="space-y-3 pt-1">
+                    <div className="space-y-1.5">
+                      <span className="block text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1]">
+                        Address Tag
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {(['Home', 'Office', 'Family', 'Other'] as const).map((tagOption) => (
+                          <button
+                            key={tagOption}
+                            type="button"
+                            onClick={() => setAddressTag(tagOption)}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-nav uppercase tracking-wider border transition-colors ${
+                              addressTag === tagOption
+                                ? 'bg-[#D4AF37] text-[#24152F] border-[#D4AF37] font-semibold'
+                                : 'bg-white/5 text-[#D6D1E0] border-white/20 hover:border-[#D4AF37]/50'
+                            }`}
+                          >
+                            {tagOption}
+                          </button>
+                        ))}
+                      </div>
+                      {addressTag === 'Other' && (
+                        <input
+                          type="text"
+                          value={customAddressTag}
+                          onChange={(e) => setCustomAddressTag(e.target.value)}
+                          placeholder="Enter custom tag (e.g. Clinic, Parents)"
+                          className="mt-2 w-full min-h-[40px] px-3 py-1.5 rounded-xl ivory-input text-xs"
+                        />
+                      )}
+                    </div>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer text-[#D6D1E0]">
+                      <input
+                        type="checkbox"
+                        checked={makePrimaryAddress}
+                        onChange={(e) => setMakePrimaryAddress(e.target.checked)}
+                        className="w-4 h-4 accent-[#D4AF37]"
+                      />
+                      <span>Make this my Primary address</span>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
 
             <label className="flex items-center gap-2.5 text-sm text-[#E2DFEB] cursor-pointer">
               <input

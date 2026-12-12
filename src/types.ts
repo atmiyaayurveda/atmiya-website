@@ -84,6 +84,7 @@ export interface SavedAddress {
   city: string;
   state: string;
   country: string;
+  isPrimary?: boolean;
 }
 
 export interface CustomerUser {

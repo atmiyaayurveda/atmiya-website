@@ -3704,6 +3704,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     const user = db.users.find((u) => u.id === req.authUser?.sub);
     if (!user) return res.status(404).json({ error: 'Account not found.' });
 
+    const makePrimary = Boolean(req.body?.isPrimary) || user.addresses.length === 0;
     const addr: SavedAddress = {
       id: `addr-${crypto.randomUUID()}`,
       label: sanitizeText(req.body?.label || 'Home', 40),
@@ -3716,13 +3717,32 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       city: sanitizeText(req.body?.city, 100),
       state: sanitizeText(req.body?.state, 100),
       country: sanitizeText(req.body?.country || 'India', 80),
+      isPrimary: makePrimary,
     };
     if (!addr.fullName || !addr.houseNo || !addr.street || !addr.pinCode || !addr.city || !addr.state) {
       return res.status(400).json({ error: 'Please complete all required address fields.' });
     }
-    user.addresses.push(addr);
+    if (makePrimary) {
+      user.addresses = [addr, ...user.addresses.map((a) => ({ ...a, isPrimary: false }))];
+    } else {
+      user.addresses.push(addr);
+    }
     saveDb(db);
     return res.status(201).json({ user: sanitizeUser(user) });
+  });
+
+  app.put('/api/account/addresses/:id/primary', requireCustomer, (req: AuthedRequest, res) => {
+    const db = getDb();
+    const user = db.users.find((u) => u.id === req.authUser?.sub);
+    if (!user) return res.status(404).json({ error: 'Account not found.' });
+    if (!user.addresses.some((a) => a.id === req.params.id)) {
+      return res.status(404).json({ error: 'Address not found.' });
+    }
+    user.addresses = user.addresses
+      .map((a) => ({ ...a, isPrimary: a.id === req.params.id }))
+      .sort((a, b) => (a.isPrimary ? -1 : b.isPrimary ? 1 : 0));
+    saveDb(db);
+    return res.json({ user: sanitizeUser(user) });
   });
 
   app.delete('/api/account/addresses/:id', requireCustomer, (req: AuthedRequest, res) => {
@@ -3730,6 +3750,9 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     const user = db.users.find((u) => u.id === req.authUser?.sub);
     if (!user) return res.status(404).json({ error: 'Account not found.' });
     user.addresses = user.addresses.filter((a) => a.id !== req.params.id);
+    if (user.addresses.length > 0 && !user.addresses.some((a) => a.isPrimary)) {
+      user.addresses[0] = { ...user.addresses[0], isPrimary: true };
+    }
     saveDb(db);
     return res.json({ user: sanitizeUser(user) });
   });
