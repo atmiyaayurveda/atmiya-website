@@ -441,6 +441,10 @@ export async function loadPublicCatalog(env: Env): Promise<{
         d.policiesContent && typeof d.policiesContent === 'object'
           ? (d.policiesContent as StoreSettings['policiesContent'])
           : undefined,
+      comingSoon:
+        d.comingSoon && typeof d.comingSoon === 'object'
+          ? (d.comingSoon as StoreSettings['comingSoon'])
+          : undefined,
     };
   }
 

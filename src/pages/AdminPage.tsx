@@ -5211,7 +5211,17 @@ export const AdminPage: React.FC = () => {
                         <input
                           type="checkbox"
                           checked={cs.enabled !== false}
-                          onChange={(e) => updateCs({ enabled: e.target.checked })}
+                          onChange={(e) => {
+                            const nextEnabled = e.target.checked;
+                            const nextCs = { ...cs, enabled: nextEnabled };
+                            updateCs({ enabled: nextEnabled });
+                            void saveAdminSettingsPatch(
+                              { ...settings, comingSoon: nextCs },
+                              nextEnabled
+                                ? 'Coming Soon showcase enabled on website.'
+                                : 'Coming Soon showcase hidden from website.',
+                            );
+                          }}
                           className="w-4 h-4 accent-[#f2521b]"
                         />
                         Show on Home Page

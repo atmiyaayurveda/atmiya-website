@@ -227,6 +227,9 @@ export async function fetchPublicCatalogFromFirestore(): Promise<{
         ...(parsedDoctorProfiles && Object.keys(parsedDoctorProfiles).length > 0
           ? { doctorProfiles: parsedDoctorProfiles }
           : {}),
+        ...(d.comingSoon && typeof d.comingSoon === 'object'
+          ? { comingSoon: d.comingSoon as StoreSettings['comingSoon'] }
+          : {}),
       };
     }
   } catch (err) {
