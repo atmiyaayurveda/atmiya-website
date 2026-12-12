@@ -65,18 +65,28 @@ export async function createShiprocketAdhocOrder(
   try {
     const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'User-Agent': 'AtmiyaAyurveda/1.0',
+      },
       body: JSON.stringify({ email, password }),
       signal: AbortSignal.timeout(12000),
     });
-    const authData = (await authResp.json().catch(() => ({}))) as {
-      token?: string;
-      message?: string;
-    };
+    const rawText = await authResp.text().catch(() => '');
+    let authData: { token?: string; message?: string } = {};
+    try {
+      authData = rawText ? (JSON.parse(rawText) as { token?: string; message?: string }) : {};
+    } catch {
+      authData = {};
+    }
     if (!authResp.ok || !authData.token) {
+      const detail = authData.message || (rawText && !rawText.trim().startsWith('<') ? rawText.slice(0, 180) : '');
       return {
         ok: false,
-        error: authData.message || `Shiprocket login failed (HTTP ${authResp.status}).`,
+        error: detail
+          ? `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`
+          : `Shiprocket login failed (HTTP ${authResp.status}). Make sure SHIPROCKET_EMAIL and SHIPROCKET_PASSWORD are from an API User (not your main Shiprocket dashboard password).`,
       };
     }
     token = authData.token;
