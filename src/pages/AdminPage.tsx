@@ -2133,23 +2133,41 @@ export const AdminPage: React.FC = () => {
           <div className="space-y-6">
             {isAdmin && settings && (
               <div className="sunrise-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/25 dark:border-white/10">
-                <label className="inline-flex items-start sm:items-center gap-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settings.showProductsOnWebsite !== false}
-                    disabled={savingProductVisibility}
-                    onChange={(e) => handleToggleShowProductsOnWebsite(e.target.checked)}
-                    className="mt-0.5 sm:mt-0 w-4 h-4 accent-[#f2521b] cursor-pointer"
-                  />
-                  <span>
+                <div className="flex items-center justify-between gap-3 w-full">
+                  <div className="space-y-0.5">
                     <span className="block text-sm font-semibold text-[#1c1512] dark:text-[#faf3ed]">
                       Show Products on Website
                     </span>
                     <span className="block text-xs text-[#5c5049] dark:text-[#d6c2b6]">
-                      Checked: products display on the website &amp; shop. Unchecked: Shop shows Coming Soon.
+                      ON: products display on the website &amp; shop. OFF: Shop shows Coming Soon.
                     </span>
-                  </span>
-                </label>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.showProductsOnWebsite !== false}
+                    disabled={savingProductVisibility}
+                    onClick={() => handleToggleShowProductsOnWebsite(settings.showProductsOnWebsite === false)}
+                    className={`relative inline-flex items-center gap-2 shrink-0 h-8 w-20 rounded-full p-1 transition-colors cursor-pointer disabled:opacity-50 ${
+                      settings.showProductsOnWebsite !== false
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-zinc-400 dark:bg-zinc-700 text-white'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block w-6 h-6 rounded-full bg-white shadow transform transition-transform ${
+                        settings.showProductsOnWebsite !== false ? 'translate-x-12' : 'translate-x-0'
+                      }`}
+                    />
+                    <span
+                      className={`absolute text-[10px] font-bold uppercase tracking-wider ${
+                        settings.showProductsOnWebsite !== false ? 'left-2.5' : 'right-2.5'
+                      }`}
+                    >
+                      {settings.showProductsOnWebsite !== false ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                </div>
                 <span
                   className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.08em] shrink-0 ${
                     settings.showProductsOnWebsite !== false
@@ -5026,25 +5044,73 @@ export const AdminPage: React.FC = () => {
                   })}
                 </div>
               </div>
-              <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.showProductsOnWebsite !== false}
+              <div className="flex items-center justify-between gap-3 py-1">
+                <span className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                  Show Products on Website (OFF = Shop Coming Soon)
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.showProductsOnWebsite !== false}
                   disabled={savingProductVisibility}
-                  onChange={(e) => handleToggleShowProductsOnWebsite(e.target.checked)}
-                  className="accent-[#f2521b]"
-                />
-                Show Products on Website (Uncheck for Shop Coming Soon)
-              </label>
-              <label className="inline-flex items-center gap-2 text-sm text-[#5c5049] dark:text-[#d6c2b6] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={settings.codEnabled}
-                  onChange={(e) => setSettings({ ...settings, codEnabled: e.target.checked })}
-                  className="accent-[#f2521b]"
-                />
-                Enable Cash on Delivery (COD)
-              </label>
+                  onClick={() => handleToggleShowProductsOnWebsite(settings.showProductsOnWebsite === false)}
+                  className={`relative inline-flex items-center shrink-0 h-8 w-20 rounded-full p-1 transition-colors cursor-pointer disabled:opacity-50 ${
+                    settings.showProductsOnWebsite !== false
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-zinc-400 dark:bg-zinc-700 text-white'
+                  }`}
+                >
+                  <span
+                    className={`inline-block w-6 h-6 rounded-full bg-white shadow transform transition-transform ${
+                      settings.showProductsOnWebsite !== false ? 'translate-x-12' : 'translate-x-0'
+                    }`}
+                  />
+                  <span
+                    className={`absolute text-[10px] font-bold uppercase tracking-wider ${
+                      settings.showProductsOnWebsite !== false ? 'left-2.5' : 'right-2.5'
+                    }`}
+                  >
+                    {settings.showProductsOnWebsite !== false ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-1">
+                <span className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
+                  Enable Cash on Delivery (COD)
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(settings.codEnabled)}
+                  onClick={() => {
+                    const nextCod = !settings.codEnabled;
+                    const nextSettings = { ...settings, codEnabled: nextCod };
+                    setSettings(nextSettings);
+                    void saveAdminSettingsPatch(
+                      nextSettings,
+                      nextCod ? 'Cash on Delivery enabled.' : 'Cash on Delivery disabled.',
+                    );
+                  }}
+                  className={`relative inline-flex items-center shrink-0 h-8 w-20 rounded-full p-1 transition-colors cursor-pointer ${
+                    settings.codEnabled
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-zinc-400 dark:bg-zinc-700 text-white'
+                  }`}
+                >
+                  <span
+                    className={`inline-block w-6 h-6 rounded-full bg-white shadow transform transition-transform ${
+                      settings.codEnabled ? 'translate-x-12' : 'translate-x-0'
+                    }`}
+                  />
+                  <span
+                    className={`absolute text-[10px] font-bold uppercase tracking-wider ${
+                      settings.codEnabled ? 'left-2.5' : 'right-2.5'
+                    }`}
+                  >
+                    {settings.codEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </button>
+              </div>
               <label className="block space-y-1">
                 <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Confirmed Clinic Hours</span>
                 <input
@@ -5207,25 +5273,45 @@ export const AdminPage: React.FC = () => {
                           Upload a custom PNG or image (transparent PNG recommended) and customize the text for the minimal Coming Soon section.
                         </p>
                       </div>
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed] cursor-pointer shrink-0">
-                        <input
-                          type="checkbox"
-                          checked={cs.enabled !== false}
-                          onChange={(e) => {
-                            const nextEnabled = e.target.checked;
+                      <div className="inline-flex items-center gap-2.5 shrink-0">
+                        <span className="text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                          Show on Home Page
+                        </span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={cs.enabled !== false}
+                          onClick={() => {
+                            const nextEnabled = cs.enabled === false;
                             const nextCs = { ...cs, enabled: nextEnabled };
                             updateCs({ enabled: nextEnabled });
                             void saveAdminSettingsPatch(
                               { ...settings, comingSoon: nextCs },
                               nextEnabled
-                                ? 'Coming Soon showcase enabled on website.'
-                                : 'Coming Soon showcase hidden from website.',
+                                ? 'Coming Soon showcase turned ON.'
+                                : 'Coming Soon showcase turned OFF.',
                             );
                           }}
-                          className="w-4 h-4 accent-[#f2521b]"
-                        />
-                        Show on Home Page
-                      </label>
+                          className={`relative inline-flex items-center shrink-0 h-8 w-20 rounded-full p-1 transition-colors cursor-pointer ${
+                            cs.enabled !== false
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-zinc-400 dark:bg-zinc-700 text-white'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block w-6 h-6 rounded-full bg-white shadow transform transition-transform ${
+                              cs.enabled !== false ? 'translate-x-12' : 'translate-x-0'
+                            }`}
+                          />
+                          <span
+                            className={`absolute text-[10px] font-bold uppercase tracking-wider ${
+                              cs.enabled !== false ? 'left-2.5' : 'right-2.5'
+                            }`}
+                          >
+                            {cs.enabled !== false ? 'ON' : 'OFF'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
