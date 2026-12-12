@@ -42,6 +42,7 @@ export interface Env {
   SHIPROCKET_PASSWORD?: string;
   SHIPROCKET_TOKEN?: string;
   SHIPROCKET_PICKUP_LOCATION?: string;
+  SHIPROCKET_PROXY_URL?: string;
   SHIPROCKET_FORWARD_WEBHOOK_URL?: string;
 }
 

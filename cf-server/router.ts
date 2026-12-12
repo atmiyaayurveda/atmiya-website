@@ -1720,6 +1720,7 @@ export async function handleApiRequest(
             email: cleanEnv(env.SHIPROCKET_EMAIL),
             password: cleanEnv(env.SHIPROCKET_PASSWORD),
             token: cleanEnv(env.SHIPROCKET_TOKEN),
+            proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
             awbCode: order.shiprocket?.awbCode,
             shipmentId: order.shiprocket?.shipmentId,
             shiprocketOrderId: order.shiprocket?.orderId,
@@ -2188,6 +2189,7 @@ export async function handleApiRequest(
           email: cleanEnv(env.SHIPROCKET_EMAIL),
           password: cleanEnv(env.SHIPROCKET_PASSWORD),
           token: cleanEnv(env.SHIPROCKET_TOKEN),
+          proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
           pickupLocation:
             (typeof body.pickupLocation === 'string' && body.pickupLocation.trim()) ||
             cleanEnv(env.SHIPROCKET_PICKUP_LOCATION) ||
@@ -2244,6 +2246,7 @@ export async function handleApiRequest(
           email: cleanEnv(env.SHIPROCKET_EMAIL),
           password: cleanEnv(env.SHIPROCKET_PASSWORD),
           token: cleanEnv(env.SHIPROCKET_TOKEN),
+          proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
           awbCode: order.shiprocket?.awbCode,
           shipmentId: order.shiprocket?.shipmentId,
           shiprocketOrderId: order.shiprocket?.orderId,

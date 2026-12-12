@@ -17,11 +17,55 @@ export interface ShiprocketCreateInput {
   email: string;
   password: string;
   token?: string;
+  proxyUrl?: string;
   pickupLocation?: string;
   weightKg: number;
   lengthCm: number;
   breadthCm: number;
   heightCm: number;
+}
+
+async function shiprocketFetch(
+  targetUrl: string,
+  init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal },
+  proxyUrl?: string,
+): Promise<{ ok: boolean; status: number; text: () => Promise<string>; headers: { get: (k: string) => string | null } }> {
+  const cleanProxy = (proxyUrl || '').trim();
+  if (!cleanProxy) {
+    return fetch(targetUrl, init);
+  }
+  const resp = await fetch(cleanProxy, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      url: targetUrl,
+      method: init.method,
+      headers: init.headers,
+      body: init.body || '',
+    }),
+    signal: init.signal,
+  });
+  const text = await resp.text().catch(() => '');
+  try {
+    const wrapped = JSON.parse(text) as { status?: number; body?: string };
+    if (typeof wrapped.status === 'number' && typeof wrapped.body === 'string') {
+      const st = wrapped.status;
+      return {
+        ok: st >= 200 && st < 300,
+        status: st,
+        text: async () => wrapped.body || '',
+        headers: { get: () => 'application/json' },
+      };
+    }
+  } catch {
+    // Fallback to raw response
+  }
+  return {
+    ok: resp.ok,
+    status: resp.status,
+    text: async () => text,
+    headers: { get: (k: string) => resp.headers.get(k) },
+  };
 }
 
 export interface ShiprocketCreateResult {
@@ -87,15 +131,19 @@ export async function createShiprocketAdhocOrder(
 
   if (!token) {
     try {
-      const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+      const authResp = await shiprocketFetch(
+        'https://apiv2.shiprocket.in/v1/external/auth/login',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+          signal: AbortSignal.timeout(12000),
         },
-        body: JSON.stringify({ email, password }),
-        signal: AbortSignal.timeout(12000),
-      });
+        input.proxyUrl,
+      );
       const rawText = await authResp.text().catch(() => '');
       let authData: { token?: string; message?: string } = {};
       try {
@@ -168,16 +216,20 @@ export async function createShiprocketAdhocOrder(
   };
 
   try {
-    const createResp = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
+    const createResp = await shiprocketFetch(
+      'https://apiv2.shiprocket.in/v1/external/orders/create/adhoc',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000),
       },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(15000),
-    });
+      input.proxyUrl,
+    );
     const rawCreateText = await createResp.text().catch(() => '');
     let data: {
       order_id?: number;
@@ -249,6 +301,7 @@ export async function fetchShiprocketTracking(params: {
   email: string;
   password: string;
   token?: string;
+  proxyUrl?: string;
   awbCode?: string;
   shipmentId?: number | string;
   shiprocketOrderId?: number | string;
@@ -268,16 +321,21 @@ export async function fetchShiprocketTracking(params: {
   }
   if (!token) {
     try {
-      const authResp = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
+      const authResp = await shiprocketFetch(
+        'https://apiv2.shiprocket.in/v1/external/auth/login',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+          signal: AbortSignal.timeout(8000),
         },
-        body: JSON.stringify({ email, password }),
-        signal: AbortSignal.timeout(8000),
-      });
-      const authData = (await authResp.json().catch(() => ({}))) as { token?: string };
+        params.proxyUrl,
+      );
+      const authRaw = await authResp.text().catch(() => '');
+      const authData = (authRaw ? JSON.parse(authRaw) : {}) as { token?: string };
       if (!authResp.ok || !authData.token) return null;
       token = authData.token;
       tokenCache.set(email, { token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
@@ -298,17 +356,21 @@ export async function fetchShiprocketTracking(params: {
   }
 
   try {
-    const resp = await fetch(trackUrlEndpoint, {
-      method: 'GET',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        'User-Agent': 'AtmiyaAyurveda/1.0',
+    const resp = await shiprocketFetch(
+      trackUrlEndpoint,
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        signal: AbortSignal.timeout(8000),
       },
-      signal: AbortSignal.timeout(8000),
-    });
+      params.proxyUrl,
+    );
     if (!resp.ok) return null;
-    const raw = (await resp.json().catch(() => null)) as {
+    const respText = await resp.text().catch(() => '');
+    const raw = (respText ? JSON.parse(respText) : null) as {
       tracking_data?: {
         track_url?: string;
         etd?: string;
@@ -349,20 +411,21 @@ export async function fetchShiprocketTracking(params: {
     }
 
     if (params.shiprocketOrderId) {
-      const orderResp = await fetch(
+      const orderResp = await shiprocketFetch(
         `https://apiv2.shiprocket.in/v1/external/orders/show/${encodeURIComponent(String(params.shiprocketOrderId))}`,
         {
           method: 'GET',
           headers: {
             Accept: 'application/json',
             Authorization: `Bearer ${token}`,
-            'User-Agent': 'AtmiyaAyurveda/1.0',
           },
           signal: AbortSignal.timeout(8000),
         },
+        params.proxyUrl,
       );
       if (orderResp.ok) {
-        const orderJson = (await orderResp.json().catch(() => null)) as {
+        const orderText = await orderResp.text().catch(() => '');
+        const orderJson = (orderText ? JSON.parse(orderText) : null) as {
           data?: {
             id?: number;
             status?: string;

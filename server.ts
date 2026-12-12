@@ -3072,6 +3072,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
           email: process.env.SHIPROCKET_EMAIL || '',
           password: process.env.SHIPROCKET_PASSWORD || '',
           token: process.env.SHIPROCKET_TOKEN || '',
+          proxyUrl: process.env.SHIPROCKET_PROXY_URL || '',
           awbCode: order.shiprocket?.awbCode,
           shipmentId: order.shiprocket?.shipmentId,
           shiprocketOrderId: order.shiprocket?.orderId,
@@ -4793,6 +4794,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       email: process.env.SHIPROCKET_EMAIL || '',
       password: process.env.SHIPROCKET_PASSWORD || '',
       token: process.env.SHIPROCKET_TOKEN || '',
+      proxyUrl: process.env.SHIPROCKET_PROXY_URL || '',
       pickupLocation:
         (typeof req.body?.pickupLocation === 'string' && req.body.pickupLocation.trim()) ||
         process.env.SHIPROCKET_PICKUP_LOCATION ||
@@ -4828,6 +4830,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       email: process.env.SHIPROCKET_EMAIL || '',
       password: process.env.SHIPROCKET_PASSWORD || '',
       token: process.env.SHIPROCKET_TOKEN || '',
+      proxyUrl: process.env.SHIPROCKET_PROXY_URL || '',
       awbCode: order.shiprocket?.awbCode,
       shipmentId: order.shiprocket?.shipmentId,
       shiprocketOrderId: order.shiprocket?.orderId,
