@@ -486,6 +486,38 @@ export const AdminPage: React.FC = () => {
     loadDashboard();
   }, [loadDashboard]);
 
+  const autoShiprocketSyncRef = useRef(false);
+  useEffect(() => {
+    if (!isAuthenticated || tab !== 'orders' || autoShiprocketSyncRef.current) return;
+    const targets = orders.filter(
+      (o) => o.shiprocket?.orderId && o.status !== 'Delivered' && o.status !== 'Cancelled',
+    );
+    if (targets.length === 0) return;
+    autoShiprocketSyncRef.current = true;
+    (async () => {
+      let anyChanged = false;
+      for (const o of targets) {
+        const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildApiHeaders(adminToken),
+        }).catch(() => null);
+        if (resp && resp.ok) {
+          const d = await resp.json().catch(() => ({}));
+          if (d.statusChanged) {
+            anyChanged = true;
+            if (isVerifiedAdminSignedIn() && d.order) {
+              await saveOrderToFirestore(d.order).catch(() => {});
+            }
+          }
+        }
+      }
+      if (anyChanged) {
+        await loadDashboard();
+      }
+    })();
+  }, [adminToken, isAuthenticated, loadDashboard, orders, tab]);
+
   const runCloudSync = useCallback(
     async (silent = false) => {
       if (!isAuthenticated || staffSession?.role !== 'admin' || !isVerifiedAdminSignedIn()) {

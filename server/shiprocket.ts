@@ -368,9 +368,7 @@ export async function fetchShiprocketTracking(params: {
       },
       params.proxyUrl,
     );
-    if (!resp.ok) return null;
-    const respText = await resp.text().catch(() => '');
-    const raw = (respText ? JSON.parse(respText) : null) as {
+    type ShiprocketTrackResp = {
       tracking_data?: {
         track_url?: string;
         etd?: string;
@@ -386,7 +384,16 @@ export async function fetchShiprocketTracking(params: {
           location?: string;
         }>;
       };
-    } | null;
+    };
+    let raw: ShiprocketTrackResp | null = null;
+    if (resp.ok) {
+      const respText = await resp.text().catch(() => '');
+      try {
+        raw = respText ? (JSON.parse(respText) as ShiprocketTrackResp) : null;
+      } catch {
+        raw = null;
+      }
+    }
 
     const td = raw?.tracking_data;
     const firstTrack = Array.isArray(td?.shipment_track) ? td.shipment_track[0] : undefined;
