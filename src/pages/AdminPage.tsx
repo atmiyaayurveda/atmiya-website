@@ -129,6 +129,17 @@ const ORDER_STATUSES: OrderStatus[] = [
   'Payment Failed',
 ];
 
+const ENQUIRY_STATUSES = [
+  'Pending Payment',
+  'Confirmed (Slot Booked)',
+  'Enquiry Received (Pending Clinic Review)',
+  'Scheduled by Clinic',
+  'Completed',
+  'Cancelled',
+  'Payment Failed',
+  'Closed',
+];
+
 export const AdminPage: React.FC = () => {
   const {
     authReady,
