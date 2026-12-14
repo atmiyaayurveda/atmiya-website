@@ -62,6 +62,8 @@ import {
   fetchShiprocketTracking,
   mapShiprocketStatusToOrderStatus,
 } from '../server/shiprocket.ts';
+import { readShiprocketWebhook } from '../server/shiprocketSync.ts';
+import { findShiprocketOrder, updateShiprocketOrder } from './shiprocketSync.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
   ALL_STAFF_PERMISSIONS,
@@ -1767,56 +1769,25 @@ export async function handleApiRequest(
     }
 
     if (method === 'POST' && (route === '/webhooks/shiprocket' || route === '/webhooks/courier-updates')) {
+      const secret = cleanEnv(env.SHIPROCKET_WEBHOOK_SECRET);
+      if (!secret || !timingSafeEqualStrings(req.headers.get('x-api-key') || '', secret)) {
+        return jsonRes({ error: 'Invalid webhook token.' }, 401);
+      }
       const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) return jsonRes({ ok: false, error: 'Database not configured.' }, 503);
+      if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
       const body = await readJsonBody(req);
+      const id = await findShiprocketOrder(saToken, body);
+      const result = id ? await updateShiprocketOrder(env, saToken, id, readShiprocketWebhook(body)) : null;
       const forwardUrl = cleanEnv(env.SHIPROCKET_FORWARD_WEBHOOK_URL);
       if (forwardUrl) {
-        fetch(forwardUrl, {
+        await fetch(forwardUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
+          signal: AbortSignal.timeout(5000),
         }).catch(() => {});
       }
-      const ref = sanitizeText(
-        (body.channel_order_id as string) || (body.order_id as string) || '',
-        80,
-      ).toUpperCase();
-      if (!ref) return jsonRes({ ok: true, ignored: true });
-      const matches = await fsQueryEq('orders', 'reference', ref, saToken, 1);
-      if (!matches[0]) return jsonRes({ ok: true, notFound: true });
-      const existing = matches[0].data as unknown as OrderRecord;
-      const docId = matches[0].id;
-      const srStatusRaw = String(body.current_status || body.order_status || body.status || '').trim();
-      const mappedStatus = mapShiprocketStatusToOrderStatus(srStatusRaw);
-      const nextStatus = mappedStatus || existing.status;
-      const nextShiprocket = {
-        ...(existing.shiprocket || {}),
-        ...(body.sr_order_id ? { orderId: body.sr_order_id as string | number } : {}),
-        ...(body.shipment_id ? { shipmentId: body.shipment_id as string | number } : {}),
-        ...(body.awb ? { awbCode: String(body.awb) } : {}),
-        ...(body.courier_name ? { courierName: String(body.courier_name) } : {}),
-        ...(srStatusRaw ? { status: srStatusRaw } : {}),
-      };
-      const nowIso = new Date().toISOString();
-      await fsPatchDoc(
-        `/orders/${docId}`,
-        {
-          status: nextStatus,
-          shiprocket: nextShiprocket,
-          updatedAt: nowIso,
-        },
-        saToken,
-      );
-      if (nextStatus !== existing.status) {
-        await dispatchOrderStatusUpdateCf(env, {
-          ...existing,
-          status: nextStatus,
-          shiprocket: nextShiprocket,
-          updatedAt: nowIso,
-        });
-      }
-      return jsonRes({ ok: true, status: nextStatus });
+      return jsonRes({ ok: true, status: result?.order.status });
     }
 
     // ==================== ADMIN ROUTES ====================
@@ -2052,6 +2023,12 @@ export async function handleApiRequest(
         });
       }
 
+      if (method === 'GET' && route === '/admin/orders') {
+        if (!hasPerm('orders:view') && !hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
+        if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
+        return jsonRes({ orders: await loadAllOrders(saToken) });
+      }
+
       if (method === 'GET' && route === '/admin/orders/export.csv') {
         if (!hasPerm('orders:view')) return jsonRes({ error: 'Permission denied.' }, 403);
         const orders = await loadAllOrders(saToken);
@@ -2262,7 +2239,7 @@ export async function handleApiRequest(
         const totalAmount = Math.max(1, subtotal - discountAmount + shippingCharge + taxAmount);
         const paymentMethod = body.paymentMethod === 'cashfree' ? 'cashfree' : 'cod';
         const paymentStatus: OrderRecord['paymentStatus'] =
-          paymentMethod === 'cod' ? 'cod' : body.paymentStatus === 'pending' ? 'pending' : 'paid';
+          paymentMethod === 'cod' ? 'cod_pending' : body.paymentStatus === 'pending' ? 'pending' : 'paid';
 
         const reference = `ATMIYA-${Date.now().toString().slice(-6)}-${randomHex(2).toUpperCase()}`;
         const nowIso = new Date().toISOString();
@@ -2409,52 +2386,9 @@ export async function handleApiRequest(
       if (method === 'POST' && route.endsWith('/shiprocket-sync') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket-sync', ''));
-        const doc = await fsGetDoc(`/orders/${id}`, saToken);
-        if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
-        const order = doc as unknown as OrderRecord;
-        const tracking = await fetchShiprocketTracking({
-          email: cleanEnv(env.SHIPROCKET_EMAIL),
-          password: cleanEnv(env.SHIPROCKET_PASSWORD),
-          token: cleanEnv(env.SHIPROCKET_TOKEN),
-          proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
-          awbCode: order.shiprocket?.awbCode,
-          shipmentId: order.shiprocket?.shipmentId,
-          shiprocketOrderId: order.shiprocket?.orderId,
-          orderReference: order.reference,
-        });
-        if (!tracking) {
-          return jsonRes({ ok: true, synced: false, order });
-        }
-        const mappedStatus = mapShiprocketStatusToOrderStatus(tracking.currentStatus);
-        const nextStatus = mappedStatus || order.status;
-        const nextShiprocket = {
-          ...(order.shiprocket || {}),
-          ...(tracking.shiprocketOrderId ? { orderId: tracking.shiprocketOrderId } : {}),
-          ...(tracking.shipmentId ? { shipmentId: tracking.shipmentId } : {}),
-          ...(tracking.awbCode ? { awbCode: tracking.awbCode } : {}),
-          ...(tracking.courierName ? { courierName: tracking.courierName } : {}),
-          ...(tracking.currentStatus ? { status: tracking.currentStatus } : {}),
-        };
-        const nowIso = new Date().toISOString();
-        await fsPatchDoc(
-          `/orders/${id}`,
-          {
-            status: nextStatus,
-            shiprocket: nextShiprocket,
-            updatedAt: nowIso,
-          },
-          saToken,
-        );
-        const updatedOrder: OrderRecord = {
-          ...order,
-          status: nextStatus,
-          shiprocket: nextShiprocket,
-          updatedAt: nowIso,
-        };
-        if (nextStatus !== order.status) {
-          await dispatchOrderStatusUpdateCf(env, updatedOrder);
-        }
-        return jsonRes({ ok: true, synced: true, statusChanged: nextStatus !== order.status, order: updatedOrder });
+        if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
+        const result = await updateShiprocketOrder(env, saToken, id);
+        return result ? jsonRes({ ok: true, ...result }) : jsonRes({ error: 'Order not found.' }, 404);
       }
 
       if (method === 'POST' && route === '/admin/consultations') {

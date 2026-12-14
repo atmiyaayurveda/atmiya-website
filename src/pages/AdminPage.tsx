@@ -523,37 +523,32 @@ export const AdminPage: React.FC = () => {
     loadDashboard();
   }, [loadDashboard]);
 
-  const autoShiprocketSyncRef = useRef(false);
   useEffect(() => {
-    if (!isAuthenticated || tab !== 'orders' || autoShiprocketSyncRef.current) return;
-    const targets = orders.filter(
-      (o) => o.shiprocket?.orderId && o.status !== 'Delivered' && o.status !== 'Cancelled',
-    );
-    if (targets.length === 0) return;
-    autoShiprocketSyncRef.current = true;
-    (async () => {
-      let anyChanged = false;
-      for (const o of targets) {
-        const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
-          method: 'POST',
+    if (!isAuthenticated || tab !== 'orders') return;
+    const controller = new AbortController();
+    const refreshOrders = async () => {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        const resp = await fetch('/api/admin/orders', {
           credentials: 'same-origin',
           headers: buildApiHeaders(adminToken),
-        }).catch(() => null);
-        if (resp && resp.ok) {
-          const d = await resp.json().catch(() => ({}));
-          if (d.statusChanged) {
-            anyChanged = true;
-            if (isVerifiedAdminSignedIn() && d.order) {
-              await saveOrderToFirestore(d.order).catch(() => {});
-            }
-          }
-        }
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!resp.ok) return;
+        const data = await safeJson<{ orders?: OrderRecord[] }>(resp);
+        if (!controller.signal.aborted && Array.isArray(data.orders)) setOrders(data.orders);
+      } catch {
+        // Keep the current list until the next successful refresh.
       }
-      if (anyChanged) {
-        await loadDashboard();
-      }
-    })();
-  }, [adminToken, isAuthenticated, loadDashboard, orders, tab]);
+    };
+    void refreshOrders();
+    const timer = window.setInterval(refreshOrders, 30_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [adminToken, isAuthenticated, tab]);
 
   const runCloudSync = useCallback(
     async (silent = false) => {
@@ -2642,26 +2637,20 @@ export const AdminPage: React.FC = () => {
                     return;
                   }
                   let updatedCount = 0;
+                  let syncedCount = 0;
                   for (const o of targets) {
                     const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
                       method: 'POST',
                       credentials: 'same-origin',
                       headers: buildApiHeaders(adminToken),
-                    });
+                    }).catch(() => null);
+                    if (!resp?.ok) continue;
                     const d = await resp.json().catch(() => ({}));
-                    if (resp.ok && d.statusChanged) {
-                      updatedCount += 1;
-                      if (isVerifiedAdminSignedIn() && d.order) {
-                        await saveOrderToFirestore(d.order);
-                      }
-                    }
+                    if (d.synced) syncedCount += 1;
+                    if (d.statusChanged) updatedCount += 1;
                   }
                   await loadDashboard();
-                  showToast(
-                    updatedCount > 0
-                      ? `Synced ${targets.length} order(s): ${updatedCount} status update(s) applied & notified.`
-                      : `Checked ${targets.length} order(s): all statuses up to date.`,
-                  );
+                  showToast(`Shiprocket synced ${syncedCount} of ${targets.length} orders. ${updatedCount} statuses changed.`);
                 }}
                 className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs tracking-[0.1em] uppercase inline-flex items-center gap-2"
               >
@@ -2743,6 +2732,12 @@ export const AdminPage: React.FC = () => {
                         </a>
                       </p>
                     )}
+                    {o.shiprocket?.statusNotification?.status === o.status && (
+                      <p className="text-[11px] text-[#5c5049] dark:text-[#d6c2b6]">
+                        Status update · Email {o.customer.email ? (o.shiprocket.statusNotification.emailSent ? 'sent' : 'pending') : 'unavailable'}
+                        {' · '}WhatsApp {o.customer.phone ? (o.shiprocket.statusNotification.whatsappSent ? 'sent' : 'pending') : 'unavailable'}
+                      </p>
+                    )}
                   </div>
                   {hasPerm('orders:status') && (
                     <div className="flex flex-col sm:items-end gap-2 self-start">
@@ -2788,14 +2783,11 @@ export const AdminPage: React.FC = () => {
                                 headers: buildApiHeaders(adminToken),
                               });
                               const d = await resp.json().catch(() => ({}));
-                              if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
-                                await saveOrderToFirestore(d.order);
-                              }
                               await loadDashboard();
                               if (resp.ok && d.synced) {
                                 showToast(
                                   d.statusChanged
-                                    ? `Synced ${o.reference}: ${d.order?.status}. Customer notified!`
+                                    ? `Synced ${o.reference}: ${d.order?.status}.`
                                     : `Synced ${o.reference}: status is ${d.order?.status}.`,
                                 );
                               } else {
@@ -2844,7 +2836,7 @@ export const AdminPage: React.FC = () => {
                               }
                               await loadDashboard();
                               showToast(
-                                `Shiprocket order #${d.shiprocket?.orderId || o.reference} launched! Customer notified via Email & WhatsApp.`,
+                                `Shiprocket order #${d.shiprocket?.orderId || o.reference} launched.`,
                               );
                             } catch {
                               showToast('Network error while launching to Shiprocket.');
@@ -7610,7 +7602,7 @@ Second paragraph follows here..."
                     d.shiprocketError
                       ? `Order ${d.order.reference} created, but Shiprocket failed: ${d.shiprocketError}`
                       : d.order.shiprocket?.orderId
-                      ? `Order ${d.order.reference} created & launched to Shiprocket! Email & WhatsApp sent.`
+                      ? `Order ${d.order.reference} created and launched to Shiprocket.`
                       : `Order ${d.order.reference} created & customer notified via Email & WhatsApp.`,
                   );
                 } catch {

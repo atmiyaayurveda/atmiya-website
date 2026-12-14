@@ -3,12 +3,12 @@ import type { OrderRecord, OrderStatus } from '../src/types.ts';
 export function mapShiprocketStatusToOrderStatus(rawStatus?: string): OrderStatus | null {
   const st = String(rawStatus || '').trim().toLowerCase();
   if (!st) return null;
-  if (st.includes('deliver') && !st.includes('out for') && !st.includes('undeliver')) return 'Delivered';
+  if (/\b(?:cancel\w*|rto)\b/.test(st)) return 'Cancelled';
   if (st.includes('out for delivery')) return 'Out for Delivery';
-  if (st.includes('in transit') || st.includes('transit')) return 'In Transit';
-  if (st.includes('dispatch') || st.includes('shipped') || st.includes('picked up') || st.includes('pickup')) return 'Dispatched';
-  if (st.includes('manifest') || st.includes('ready to ship') || st.includes('new')) return 'Preparing';
-  if (st.includes('cancel') || st.includes('rto')) return 'Cancelled';
+  if (/^(?:successfully )?delivered(?: successfully)?$/.test(st)) return 'Delivered';
+  if (st.includes('transit')) return 'In Transit';
+  if (/dispatch|shipped|picked up|pickup done|handover to courier/.test(st)) return 'Dispatched';
+  if (/manifest|ready to ship|^new$|awb assigned|pickup scheduled/.test(st)) return 'Preparing';
   return null;
 }
 
@@ -376,6 +376,8 @@ export async function fetchShiprocketTracking(params: {
           current_status?: string;
           courier_name?: string;
           awb_code?: string;
+          shipment_id?: number | string;
+          order_id?: number | string;
           edd?: string;
         }>;
         shipment_track_activities?: Array<{
@@ -389,7 +391,8 @@ export async function fetchShiprocketTracking(params: {
     if (resp.ok) {
       const respText = await resp.text().catch(() => '');
       try {
-        raw = respText ? (JSON.parse(respText) as ShiprocketTrackResp) : null;
+        const data = respText ? JSON.parse(respText) as ShiprocketTrackResp | ShiprocketTrackResp[] : null;
+        raw = Array.isArray(data) ? data.find((shipment) => shipment.tracking_data?.shipment_track?.length) ?? null : data;
       } catch {
         raw = null;
       }
@@ -400,9 +403,9 @@ export async function fetchShiprocketTracking(params: {
     if (td && (firstTrack || (Array.isArray(td.shipment_track_activities) && td.shipment_track_activities.length > 0))) {
       const awb = firstTrack?.awb_code || params.awbCode;
       return {
-        currentStatus: firstTrack?.current_status || undefined,
-        shiprocketOrderId: params.shiprocketOrderId,
-        shipmentId: params.shipmentId,
+        currentStatus: firstTrack?.current_status || td.shipment_track_activities?.[0]?.activity,
+        shiprocketOrderId: firstTrack?.order_id || params.shiprocketOrderId,
+        shipmentId: firstTrack?.shipment_id || params.shipmentId,
         courierName: firstTrack?.courier_name || undefined,
         awbCode: awb || undefined,
         etd: td.etd || firstTrack?.edd || undefined,
@@ -451,9 +454,7 @@ export async function fetchShiprocketTracking(params: {
         if (d) {
           const awb = sh?.awb || params.awbCode;
           const fallbackStatus =
-            d.status ||
-            sh?.status ||
-            (d.status_code === 5 || d.status_code === 8 ? 'CANCELED' : undefined);
+            mapShiprocketStatusToOrderStatus(sh?.status) ? sh?.status : d.status || sh?.status;
           return {
             currentStatus: fallbackStatus,
             shiprocketOrderId: d.id || params.shiprocketOrderId,

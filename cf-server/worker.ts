@@ -1,6 +1,7 @@
 import { getServiceAccountAccessToken } from './crypto.ts';
 import { fsGetDoc } from './firestore.ts';
 import { handleApiRequest } from './router.ts';
+import { syncShiprocketOrders } from './shiprocketSync.ts';
 import type { Env } from './types.ts';
 
 async function handleDbImage(imageId: string, env: Env): Promise<Response> {
@@ -32,6 +33,10 @@ async function handleDbImage(imageId: string, env: Env): Promise<Response> {
 }
 
 export default {
+  scheduled(_event: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): void {
+    ctx.waitUntil(syncShiprocketOrders(env));
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const pathname = url.pathname;

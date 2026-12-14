@@ -177,6 +177,12 @@ export interface OrderRecord {
     breadthCm?: number;
     heightCm?: number;
     pushedAt?: string;
+    statusNotification?: {
+      status: OrderStatus;
+      emailSent: boolean;
+      whatsappSent: boolean;
+      retryAfter: number;
+    };
   };
   createdAt: string;
   updatedAt: string;

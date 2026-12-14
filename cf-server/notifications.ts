@@ -77,6 +77,7 @@ async function sendEmailViaResendOrWebhook(
           Authorization: `Bearer ${resendKey}`,
         },
         body: JSON.stringify({ from, to: [to], subject, text, ...(html ? { html } : {}) }),
+        signal: AbortSignal.timeout(10000),
       });
       if (resp.ok) return { status: 'sent' };
       const errBody = await resp.text().catch(() => '');
@@ -94,6 +95,7 @@ async function sendEmailViaResendOrWebhook(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ to, subject, text, html }),
+        signal: AbortSignal.timeout(10000),
       });
       if (resp.ok) return { status: 'sent' };
       const errBody = await resp.text().catch(() => '');
@@ -234,6 +236,7 @@ export async function dispatchOrderNotificationsCf(
 export async function dispatchOrderStatusUpdateCf(
   env: Env,
   order: OrderRecord,
+  channels = { email: true, whatsapp: true },
 ): Promise<{ customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' }> {
   const origin = cleanEnv(env.PUBLIC_URL) || cleanEnv(env.APP_URL) || 'https://atmiyaayurveda.com';
   const custHtml = buildTrayaOrderEmailHtml(order, { origin });
@@ -268,7 +271,7 @@ export async function dispatchOrderStatusUpdateCf(
   const paymentAndStatus = `${order.status} (${order.paymentMethod === 'cod' ? 'COD' : 'Prepaid'})`;
 
   const [custStatus, waStatus] = await Promise.all([
-    order.customer.email
+    channels.email && order.customer.email
       ? sendEmailViaResendOrWebhook(
           env,
           order.customer.email,
@@ -277,7 +280,7 @@ export async function dispatchOrderStatusUpdateCf(
           custHtml,
         )
       : Promise.resolve({ status: 'not_configured' as const }),
-    waApiKey && waSecretKey && waOrderTemplate && customerPhone
+    channels.whatsapp && waApiKey && waSecretKey && waOrderTemplate && customerPhone
       ? sendGo4WhatsUpTemplate({
           apiKey: waApiKey,
           secretKey: waSecretKey,

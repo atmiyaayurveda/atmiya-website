@@ -138,15 +138,22 @@ export async function fsGetDoc(
   docPath: string,
   accessToken?: string | null,
 ): Promise<Record<string, unknown> | null> {
+  return (await fsGetVersionedDoc(docPath, accessToken))?.data ?? null;
+}
+
+export async function fsGetVersionedDoc(
+  docPath: string,
+  accessToken?: string | null,
+): Promise<{ data: Record<string, unknown>; updateTime: string } | null> {
   try {
     const cleanPath = docPath.startsWith('/') ? docPath : `/${docPath}`;
     const resp = await fetch(buildUrl(cleanPath, accessToken), {
       headers: buildHeaders(accessToken),
     });
     if (!resp.ok) return null;
-    const json = (await resp.json()) as { fields?: Record<string, Record<string, unknown>> };
+    const json = (await resp.json()) as { fields?: Record<string, Record<string, unknown>>; updateTime: string };
     if (!json.fields) return null;
-    return decodeFirestoreFields(json.fields);
+    return { data: decodeFirestoreFields(json.fields), updateTime: json.updateTime };
   } catch {
     return null;
   }
@@ -174,6 +181,7 @@ export async function fsPatchDoc(
   docPath: string,
   data: Record<string, unknown>,
   accessToken: string,
+  updateTime?: string,
 ): Promise<boolean> {
   try {
     const cleanPath = docPath.startsWith('/') ? docPath : `/${docPath}`;
@@ -181,6 +189,7 @@ export async function fsPatchDoc(
     if (keys.length === 0) return true;
     const params = new URLSearchParams();
     for (const k of keys) params.append('updateMask.fieldPaths', k);
+    if (updateTime) params.set('currentDocument.updateTime', updateTime);
     const resp = await fetch(`${FIRESTORE_BASE}${cleanPath}?${params.toString()}`, {
       method: 'PATCH',
       headers: buildHeaders(accessToken),
@@ -241,10 +250,32 @@ export async function fsListCollection(
   }
 }
 
+export async function* listShipmentOrders(accessToken: string) {
+  let pageToken = '';
+  do {
+    const params = new URLSearchParams({ pageSize: '200' });
+    params.append('mask.fieldPaths', 'status');
+    params.append('mask.fieldPaths', 'shiprocket');
+    if (pageToken) params.set('pageToken', pageToken);
+    const resp = await fetch(buildUrl(`/orders?${params}`, accessToken), {
+      headers: buildHeaders(accessToken),
+    });
+    if (!resp.ok) throw new Error(`Could not list shipment orders (HTTP ${resp.status}).`);
+    const page = await resp.json() as {
+      documents?: Array<{ name: string; fields?: Record<string, Record<string, unknown>> }>;
+      nextPageToken?: string;
+    };
+    for (const doc of page.documents ?? []) {
+      yield { id: doc.name.split('/').pop()!, order: decodeFirestoreFields(doc.fields) as unknown as OrderRecord };
+    }
+    pageToken = page.nextPageToken || '';
+  } while (pageToken);
+}
+
 export async function fsQueryEq(
   collectionId: string,
   fieldPath: string,
-  value: string,
+  value: string | number,
   accessToken: string,
   limit = 100,
 ): Promise<Array<{ id: string; data: Record<string, unknown> }>> {
@@ -259,7 +290,7 @@ export async function fsQueryEq(
             fieldFilter: {
               field: { fieldPath },
               op: 'EQUAL',
-              value: { stringValue: value },
+              value: encodeFirestoreValue(value),
             },
           },
           limit,

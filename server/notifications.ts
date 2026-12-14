@@ -392,13 +392,14 @@ export async function dispatchOrderNotifications(
 
 export async function dispatchOrderStatusUpdate(
   order: OrderRecord,
+  channels = { email: true, whatsapp: true },
 ): Promise<{ customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' }> {
   const result: { customerEmail: 'sent' | 'not_configured'; whatsapp: 'sent' | 'not_configured' } = {
     customerEmail: 'not_configured',
     whatsapp: 'not_configured',
   };
   const targetBusinessEmail = getTargetBusinessEmail();
-  if (order.customer.email) {
+  if (channels.email && order.customer.email) {
     const { text } = buildOrderEmailContent(order);
     const custRes = await sendEmailMessage({
       to: order.customer.email,
@@ -414,7 +415,7 @@ export async function dispatchOrderStatusUpdate(
   const go4SecretKey = (process.env.WHATSAPP_SECRET_KEY || '').trim();
   const go4OrderTemplate = (process.env.WHATSAPP_ORDER_TEMPLATE || '').trim();
   const customerPhone = normalizeWhatsAppPhone(order.customer.phone);
-  if (go4ApiKey && go4SecretKey && go4OrderTemplate && customerPhone) {
+  if (channels.whatsapp && go4ApiKey && go4SecretKey && go4OrderTemplate && customerPhone) {
     const productsSummary =
       order.items
         .map((i, idx) => `${idx + 1}. ${i.name} x${i.quantity}`)

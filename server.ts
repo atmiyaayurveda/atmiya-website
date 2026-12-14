@@ -53,6 +53,14 @@ import {
   mapShiprocketStatusToOrderStatus,
 } from './server/shiprocket.ts';
 import {
+  applyShipmentUpdate,
+  fetchOrderShipment,
+  hasPendingShipmentNotification,
+  isActiveShipment,
+  readShiprocketWebhook,
+  SHIPROCKET_SYNC_INTERVAL,
+} from './server/shiprocketSync.ts';
+import {
   cacheImageInMemory,
   fetchCouponFromFirestore,
   fetchProductImageBytes,
@@ -4382,7 +4390,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     if (Array.isArray(payload.orders)) {
       const orderMap = new Map(db.orders.map((o) => [o.id, o]));
       for (const o of payload.orders as OrderRecord[]) {
-        if (o?.id) orderMap.set(o.id, o);
+        if (o?.id && !orderMap.get(o.id)?.shiprocket) orderMap.set(o.id, o);
       }
       db.orders = Array.from(orderMap.values()).sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -4720,33 +4728,60 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     return res.json({ ok: true });
   });
 
-  app.post(['/api/webhooks/shiprocket', '/api/webhooks/courier-updates'], async (req, res) => {
-    const ref = sanitizeText(
-      (req.body?.order_id as string) || (req.body?.channel_order_id as string) || '',
-      80,
-    ).toUpperCase();
-    if (!ref) return res.json({ ok: true, ignored: true });
-    const db = getDb();
-    const order = db.orders.find((o) => o.reference.toUpperCase() === ref);
-    if (!order) return res.json({ ok: true, notFound: true });
-    const prevStatus = order.status;
-    const srStatusRaw = String(req.body?.current_status || req.body?.status || '').trim();
-    const mappedStatus = mapShiprocketStatusToOrderStatus(srStatusRaw);
-    if (mappedStatus) order.status = mappedStatus;
-    order.shiprocket = {
-      ...(order.shiprocket || {}),
-      ...(req.body?.sr_order_id ? { orderId: req.body.sr_order_id } : {}),
-      ...(req.body?.shipment_id ? { shipmentId: req.body.shipment_id } : {}),
-      ...(req.body?.awb ? { awbCode: String(req.body.awb) } : {}),
-      ...(req.body?.courier_name ? { courierName: String(req.body.courier_name) } : {}),
-      ...(srStatusRaw ? { status: srStatusRaw } : {}),
+  async function updateLocalShipment(id: string, webhook?: ReturnType<typeof readShiprocketWebhook>) {
+    const read = async () => {
+      const current = getDb().orders.find((order) => order.id === id);
+      if (!current) return null;
+      const order = { ...current };
+      return {
+        order,
+        save: (patch: Partial<OrderRecord>) => {
+          const db = getDb();
+          const latest = db.orders.find((entry) => entry.id === id);
+          if (latest !== current || latest.updatedAt !== order.updatedAt
+            || latest.status !== order.status || latest.shiprocket !== order.shiprocket) return false;
+          Object.assign(latest, patch);
+          saveDb(db);
+          return true;
+        },
+      };
     };
-    order.updatedAt = new Date().toISOString();
-    saveDb(db);
-    if (order.status !== prevStatus) {
-      await dispatchOrderStatusUpdate(order);
+    const snapshot = await read();
+    if (!snapshot) return null;
+    const { order } = snapshot;
+    const tracking = webhook ?? (isActiveShipment(order) ? await fetchOrderShipment(order, {
+      email: process.env.SHIPROCKET_EMAIL || '',
+      password: process.env.SHIPROCKET_PASSWORD || '',
+      token: process.env.SHIPROCKET_TOKEN,
+      proxyUrl: process.env.SHIPROCKET_PROXY_URL,
+    }) : null);
+    const updated = await applyShipmentUpdate(read, tracking, dispatchOrderStatusUpdate,
+      webhook ? undefined : order.shiprocket);
+    return updated ? { ...updated, synced: Boolean(tracking) } : null;
+  }
+
+  app.post(['/api/webhooks/shiprocket', '/api/webhooks/courier-updates'], async (req, res, next) => {
+    const secret = process.env.SHIPROCKET_WEBHOOK_SECRET?.trim();
+    if (!secret || !constantTimeEqualStr(req.get('x-api-key') || '', secret)) {
+      return res.status(401).json({ error: 'Invalid webhook token.' });
     }
-    return res.json({ ok: true, status: order.status });
+    const body = req.body || {};
+    const tracking = readShiprocketWebhook(body);
+    const refs = [body.channel_order_id, body.order_id].map((value) =>
+      sanitizeText(String(value ?? ''), 80).toUpperCase()).filter(Boolean);
+    const orders = getDb().orders;
+    const sameId = (a?: string | number, b?: string | number) => Boolean(a && b && String(a) === String(b));
+    const order = orders.find((entry) => refs.includes(entry.reference.toUpperCase()))
+      || orders.find(({ shiprocket }) => sameId(shiprocket?.awbCode, tracking.awbCode)
+        || sameId(shiprocket?.shipmentId, tracking.shipmentId)
+        || sameId(shiprocket?.orderId, tracking.shiprocketOrderId)
+        || sameId(shiprocket?.orderId, body.order_id));
+    try {
+      const result = order ? await updateLocalShipment(order.id, tracking) : null;
+      return res.json({ ok: true, status: result?.order.status });
+    } catch (error) {
+      return next(error);
+    }
   });
 
   app.put('/api/admin/orders/:id', requireStaff(['orders:status']), async (req, res) => {
@@ -4822,40 +4857,17 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     return res.json({ ok: true, shiprocket: result.shiprocket, order });
   });
 
-  app.post('/api/admin/orders/:id/shiprocket-sync', requireStaff(['orders:status']), async (req, res) => {
-    const db = getDb();
-    const order = db.orders.find((o) => o.id === req.params.id);
-    if (!order) return res.status(404).json({ error: 'Order not found.' });
-    const tracking = await fetchShiprocketTracking({
-      email: process.env.SHIPROCKET_EMAIL || '',
-      password: process.env.SHIPROCKET_PASSWORD || '',
-      token: process.env.SHIPROCKET_TOKEN || '',
-      proxyUrl: process.env.SHIPROCKET_PROXY_URL || '',
-      awbCode: order.shiprocket?.awbCode,
-      shipmentId: order.shiprocket?.shipmentId,
-      shiprocketOrderId: order.shiprocket?.orderId,
-      orderReference: order.reference,
-    });
-    if (!tracking) {
-      return res.json({ ok: true, synced: false, order });
+  app.post('/api/admin/orders/:id/shiprocket-sync', requireStaff(['orders:status']), async (req, res, next) => {
+    try {
+      const result = await updateLocalShipment(req.params.id);
+      return result ? res.json({ ok: true, ...result }) : res.status(404).json({ error: 'Order not found.' });
+    } catch (error) {
+      return next(error);
     }
-    const prevStatus = order.status;
-    const mappedStatus = mapShiprocketStatusToOrderStatus(tracking.currentStatus);
-    if (mappedStatus) order.status = mappedStatus;
-    order.shiprocket = {
-      ...(order.shiprocket || {}),
-      ...(tracking.shiprocketOrderId ? { orderId: tracking.shiprocketOrderId } : {}),
-      ...(tracking.shipmentId ? { shipmentId: tracking.shipmentId } : {}),
-      ...(tracking.awbCode ? { awbCode: tracking.awbCode } : {}),
-      ...(tracking.courierName ? { courierName: tracking.courierName } : {}),
-      ...(tracking.currentStatus ? { status: tracking.currentStatus } : {}),
-    };
-    order.updatedAt = new Date().toISOString();
-    saveDb(db);
-    if (order.status !== prevStatus) {
-      await dispatchOrderStatusUpdate(order);
-    }
-    return res.json({ ok: true, synced: true, statusChanged: order.status !== prevStatus, order });
+  });
+
+  app.get('/api/admin/orders', requireStaff(['orders:view', 'orders:status']), (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ orders: getDb().orders });
   });
 
   app.get('/api/admin/orders/export.csv', requireStaff(['orders:view', 'orders:status']), (_req, res) => {
@@ -5653,8 +5665,27 @@ export class ErrorOverlay extends BaseEl {}
 
   httpServer.requestTimeout = 30_000;
   httpServer.headersTimeout = 15_000;
+  let shipmentSyncRunning = false;
+  const syncShipments = async () => {
+    if (shipmentSyncRunning) return;
+    shipmentSyncRunning = true;
+    try {
+      for (const order of getDb().orders) {
+        if (!isActiveShipment(order) && !hasPendingShipmentNotification(order)) continue;
+        await updateLocalShipment(order.id).catch((error) => {
+          console.error('Scheduled shipment sync failed for order', order.id, error);
+        });
+      }
+    } finally {
+      shipmentSyncRunning = false;
+    }
+  };
+  const shipmentSyncTimer = setInterval(() => void syncShipments(), SHIPROCKET_SYNC_INTERVAL);
+  shipmentSyncTimer.unref();
+  httpServer.once('close', () => clearInterval(shipmentSyncTimer));
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Atmiya Ayurveda server running on http://0.0.0.0:${PORT}`);
+    if (process.env.NODE_ENV === 'production') void syncShipments();
   });
 }
 

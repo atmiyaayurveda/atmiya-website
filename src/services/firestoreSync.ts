@@ -882,6 +882,7 @@ function mapOrderDoc(id: string, d: Record<string, unknown>): OrderRecord {
         customerEmail: 'not_configured',
         whatsapp: 'not_configured',
       },
+    shiprocket: d.shiprocket as OrderRecord['shiprocket'],
     createdAt: tsToIso(d.createdAt),
     updatedAt: tsToIso(d.updatedAt),
   };
@@ -1201,7 +1202,10 @@ export async function syncAdminDatabaseWithFirestore(localState: {
 
   const mergedOrdersMap = new Map<string, OrderRecord>();
   for (const o of localState.orders) mergedOrdersMap.set(o.id, o);
-  for (const o of cloudOrders) mergedOrdersMap.set(o.id, o);
+  for (const o of cloudOrders) {
+    const serverOrder = mergedOrdersMap.get(o.id);
+    if (!serverOrder?.shiprocket) mergedOrdersMap.set(o.id, o);
+  }
   const mergedOrders = Array.from(mergedOrdersMap.values()).sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
