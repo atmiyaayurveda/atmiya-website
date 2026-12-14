@@ -1,6 +1,7 @@
 import type { OrderRecord } from '../src/types.ts';
 import {
   applyShipmentUpdate,
+  type AdminOrderUpdate,
   fetchOrderShipment,
   hasPendingShipmentNotification,
   isActiveShipment,
@@ -15,8 +16,9 @@ export async function updateShiprocketOrder(
   env: Env,
   token: string,
   id: string,
-  webhook?: ReturnType<typeof readShiprocketWebhook>,
+  options: { webhook?: ReturnType<typeof readShiprocketWebhook>; adminUpdate?: AdminOrderUpdate } = {},
 ) {
+  const { webhook, adminUpdate } = options;
   const path = `/orders/${encodeURIComponent(id)}`;
   const read = async () => {
     const doc = await fsGetVersionedDoc(path, token);
@@ -29,7 +31,7 @@ export async function updateShiprocketOrder(
   const snapshot = await read();
   if (!snapshot) return null;
   const { order } = snapshot;
-  const tracking = webhook ?? (isActiveShipment(order)
+  const tracking = webhook ?? (!adminUpdate && isActiveShipment(order)
     ? await fetchOrderShipment(order, {
       email: cleanEnv(env.SHIPROCKET_EMAIL),
       password: cleanEnv(env.SHIPROCKET_PASSWORD),
@@ -46,7 +48,7 @@ export async function updateShiprocketOrder(
     initial = null;
     return current;
   }, tracking, (current, channels) => dispatchOrderStatusUpdateCf(env, current, channels),
-  webhook ? undefined : order.shiprocket);
+  { expectedShipment: webhook || adminUpdate ? undefined : order.shiprocket, adminUpdate });
   return updated ? { ...updated, synced: Boolean(tracking) } : null;
 }
 

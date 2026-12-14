@@ -62,7 +62,7 @@ import {
   fetchShiprocketTracking,
   mapShiprocketStatusToOrderStatus,
 } from '../server/shiprocket.ts';
-import { readShiprocketWebhook } from '../server/shiprocketSync.ts';
+import { readAdminOrderUpdate, readShiprocketWebhook } from '../server/shiprocketSync.ts';
 import { findShiprocketOrder, updateShiprocketOrder } from './shiprocketSync.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shipping.ts';
 import {
@@ -1777,7 +1777,7 @@ export async function handleApiRequest(
       if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
       const body = await readJsonBody(req);
       const id = await findShiprocketOrder(saToken, body);
-      const result = id ? await updateShiprocketOrder(env, saToken, id, readShiprocketWebhook(body)) : null;
+      const result = id ? await updateShiprocketOrder(env, saToken, id, { webhook: readShiprocketWebhook(body) }) : null;
       const forwardUrl = cleanEnv(env.SHIPROCKET_FORWARD_WEBHOOK_URL);
       if (forwardUrl) {
         await fetch(forwardUrl, {
@@ -2127,30 +2127,10 @@ export async function handleApiRequest(
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', ''));
         const body = await readJsonBody(req);
-        const existingDoc = await fsGetDoc(`/orders/${id}`, saToken);
-        const existingOrder = existingDoc as unknown as OrderRecord | null;
-        const nowIso = new Date().toISOString();
-        await fsPatchDoc(
-          `/orders/${id}`,
-          {
-            ...(body.status ? { status: body.status } : {}),
-            ...(body.paymentStatus ? { paymentStatus: body.paymentStatus } : {}),
-            updatedAt: nowIso,
-          },
-          saToken,
-        );
-        const updatedOrder = existingOrder
-          ? {
-              ...existingOrder,
-              ...(body.status ? { status: body.status as OrderRecord['status'] } : {}),
-              ...(body.paymentStatus ? { paymentStatus: body.paymentStatus as OrderRecord['paymentStatus'] } : {}),
-              updatedAt: nowIso,
-            }
-          : null;
-        if (updatedOrder && body.status && existingOrder && body.status !== existingOrder.status) {
-          await dispatchOrderStatusUpdateCf(env, updatedOrder);
-        }
-        return jsonRes({ ok: true, order: updatedOrder });
+        const adminUpdate = readAdminOrderUpdate(body);
+        if (!adminUpdate) return jsonRes({ error: 'Invalid order status or payment status.' }, 400);
+        const result = await updateShiprocketOrder(env, saToken, id, { adminUpdate });
+        return result ? jsonRes({ ok: true, ...result }) : jsonRes({ error: 'Order not found.' }, 404);
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/orders/')) {

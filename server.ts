@@ -54,6 +54,8 @@ import {
 } from './server/shiprocket.ts';
 import {
   applyShipmentUpdate,
+  type AdminOrderUpdate,
+  readAdminOrderUpdate,
   fetchOrderShipment,
   hasPendingShipmentNotification,
   isActiveShipment,
@@ -4390,7 +4392,9 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     if (Array.isArray(payload.orders)) {
       const orderMap = new Map(db.orders.map((o) => [o.id, o]));
       for (const o of payload.orders as OrderRecord[]) {
-        if (o?.id && !orderMap.get(o.id)?.shiprocket) orderMap.set(o.id, o);
+        if (!o?.id) continue;
+        const existing = orderMap.get(o.id);
+        if (!existing?.shiprocket && !existing?.notificationStatus?.statusUpdate) orderMap.set(o.id, o);
       }
       db.orders = Array.from(orderMap.values()).sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -4728,7 +4732,10 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     return res.json({ ok: true });
   });
 
-  async function updateLocalShipment(id: string, webhook?: ReturnType<typeof readShiprocketWebhook>) {
+  async function updateLocalShipment(
+    id: string,
+    { webhook, adminUpdate }: { webhook?: ReturnType<typeof readShiprocketWebhook>; adminUpdate?: AdminOrderUpdate } = {},
+  ) {
     const read = async () => {
       const current = getDb().orders.find((order) => order.id === id);
       if (!current) return null;
@@ -4739,7 +4746,8 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
           const db = getDb();
           const latest = db.orders.find((entry) => entry.id === id);
           if (latest !== current || latest.updatedAt !== order.updatedAt
-            || latest.status !== order.status || latest.shiprocket !== order.shiprocket) return false;
+            || latest.status !== order.status || latest.shiprocket !== order.shiprocket
+            || latest.notificationStatus !== order.notificationStatus) return false;
           Object.assign(latest, patch);
           saveDb(db);
           return true;
@@ -4749,14 +4757,14 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     const snapshot = await read();
     if (!snapshot) return null;
     const { order } = snapshot;
-    const tracking = webhook ?? (isActiveShipment(order) ? await fetchOrderShipment(order, {
+    const tracking = webhook ?? (!adminUpdate && isActiveShipment(order) ? await fetchOrderShipment(order, {
       email: process.env.SHIPROCKET_EMAIL || '',
       password: process.env.SHIPROCKET_PASSWORD || '',
       token: process.env.SHIPROCKET_TOKEN,
       proxyUrl: process.env.SHIPROCKET_PROXY_URL,
     }) : null);
     const updated = await applyShipmentUpdate(read, tracking, dispatchOrderStatusUpdate,
-      webhook ? undefined : order.shiprocket);
+      { expectedShipment: webhook || adminUpdate ? undefined : order.shiprocket, adminUpdate });
     return updated ? { ...updated, synced: Boolean(tracking) } : null;
   }
 
@@ -4777,32 +4785,30 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         || sameId(shiprocket?.orderId, tracking.shiprocketOrderId)
         || sameId(shiprocket?.orderId, body.order_id));
     try {
-      const result = order ? await updateLocalShipment(order.id, tracking) : null;
+      const result = order ? await updateLocalShipment(order.id, { webhook: tracking }) : null;
       return res.json({ ok: true, status: result?.order.status });
     } catch (error) {
       return next(error);
     }
   });
 
-  app.put('/api/admin/orders/:id', requireStaff(['orders:status']), async (req, res) => {
-    const db = getDb();
-    const order = db.orders.find((o) => o.id === req.params.id);
-    if (!order) return res.status(404).json({ error: 'Order not found.' });
-    const prevStatus = order.status;
-    if (req.body?.status) order.status = req.body.status;
-    order.updatedAt = new Date().toISOString();
-    saveDb(db);
-    if (order.status !== prevStatus) {
-      await dispatchOrderStatusUpdate(order);
+  app.put('/api/admin/orders/:id', requireStaff(['orders:status']), async (req, res, next) => {
+    const adminUpdate = readAdminOrderUpdate(req.body || {});
+    if (!adminUpdate) return res.status(400).json({ error: 'Invalid order status or payment status.' });
+    try {
+      const result = await updateLocalShipment(req.params.id, { adminUpdate });
+      return result ? res.json(result) : res.status(404).json({ error: 'Order not found.' });
+    } catch (error) {
+      return next(error);
     }
-    return res.json({ order });
   });
 
   app.post('/api/admin/orders/:id/resend-email', requireStaff(['orders:status']), async (req, res) => {
     const db = getDb();
     const order = db.orders.find((o) => o.id === req.params.id);
     if (!order) return res.status(404).json({ error: 'Order not found.' });
-    order.notificationStatus = await dispatchOrderNotifications(order);
+    const delivery = await dispatchOrderNotifications(order);
+    order.notificationStatus = { ...order.notificationStatus, ...delivery };
     order.updatedAt = new Date().toISOString();
     saveDb(db);
     if (order.notificationStatus.businessEmail !== 'sent') {

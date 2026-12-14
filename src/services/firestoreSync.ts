@@ -1204,7 +1204,7 @@ export async function syncAdminDatabaseWithFirestore(localState: {
   for (const o of localState.orders) mergedOrdersMap.set(o.id, o);
   for (const o of cloudOrders) {
     const serverOrder = mergedOrdersMap.get(o.id);
-    if (!serverOrder?.shiprocket) mergedOrdersMap.set(o.id, o);
+    if (!serverOrder?.shiprocket && !serverOrder?.notificationStatus?.statusUpdate) mergedOrdersMap.set(o.id, o);
   }
   const mergedOrders = Array.from(mergedOrdersMap.values()).sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),

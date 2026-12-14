@@ -256,6 +256,7 @@ export async function* listShipmentOrders(accessToken: string) {
     const params = new URLSearchParams({ pageSize: '200' });
     params.append('mask.fieldPaths', 'status');
     params.append('mask.fieldPaths', 'shiprocket');
+    params.append('mask.fieldPaths', 'notificationStatus.statusUpdate');
     if (pageToken) params.set('pageToken', pageToken);
     const resp = await fetch(buildUrl(`/orders?${params}`, accessToken), {
       headers: buildHeaders(accessToken),

@@ -109,16 +109,19 @@ export interface OrderItemSnapshot {
   imageUrl?: string | null;
 }
 
-export type OrderStatus =
-  | 'Pending Payment'
-  | 'Confirmed'
-  | 'Preparing'
-  | 'Dispatched'
-  | 'In Transit'
-  | 'Out for Delivery'
-  | 'Delivered'
-  | 'Cancelled'
-  | 'Payment Failed';
+export const ORDER_STATUSES = [
+  'Pending Payment', 'Confirmed', 'Preparing', 'Dispatched', 'In Transit',
+  'Out for Delivery', 'Delivered', 'Cancelled', 'Payment Failed',
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export interface OrderStatusNotification {
+  status: OrderStatus;
+  emailSent: boolean;
+  whatsappSent: boolean;
+  retryAfter: number;
+}
 
 export type PaymentMethod = 'cashfree' | 'cod';
 
@@ -161,11 +164,7 @@ export interface OrderRecord {
   cashfreeOrderId?: string;
   cashfreePaymentId?: string;
   status: OrderStatus;
-  notificationStatus: {
-    businessEmail: 'sent' | 'not_configured';
-    customerEmail: 'sent' | 'not_configured';
-    whatsapp: 'sent' | 'not_configured';
-  };
+  notificationStatus: NotificationDeliveryStatus & { statusUpdate?: OrderStatusNotification };
   shiprocket?: {
     orderId?: number | string;
     shipmentId?: number | string;
@@ -177,12 +176,7 @@ export interface OrderRecord {
     breadthCm?: number;
     heightCm?: number;
     pushedAt?: string;
-    statusNotification?: {
-      status: OrderStatus;
-      emailSent: boolean;
-      whatsappSent: boolean;
-      retryAfter: number;
-    };
+    statusNotification?: OrderStatusNotification;
   };
   createdAt: string;
   updatedAt: string;

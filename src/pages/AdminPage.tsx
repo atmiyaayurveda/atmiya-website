@@ -70,6 +70,7 @@ import {
   DEFAULT_POLICIES_CONTENT,
   POLICY_PAGES_META,
 } from '../data/aboutDefaults.ts';
+import { ORDER_STATUSES } from '../types.ts';
 import type {
   AboutUsConfig,
   ConsultationEnquiry,
@@ -79,7 +80,6 @@ import type {
   DoctorScheduleConfig,
   JournalArticle,
   OrderRecord,
-  OrderStatus,
   Product,
   ProductCategory,
   SavedAddress,
@@ -116,18 +116,6 @@ const buildLockDocId = (dId?: string, dt?: string, ts?: string) =>
   dId && dt && ts
     ? `${dId}_${dt}_${ts.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '')}`
     : null;
-
-const ORDER_STATUSES: OrderStatus[] = [
-  'Pending Payment',
-  'Confirmed',
-  'Preparing',
-  'Dispatched',
-  'In Transit',
-  'Out for Delivery',
-  'Delivered',
-  'Cancelled',
-  'Payment Failed',
-];
 
 const ENQUIRY_STATUSES = [
   'Pending Payment',
@@ -518,6 +506,27 @@ export const AdminPage: React.FC = () => {
     setMgrEditDrafts(nextDrafts);
     if (d.summary) setSummary(d.summary);
   }, [adminToken, isAuthenticated, setStaffSession]);
+
+  const changeOrderStatus = async (order: OrderRecord, status: string) => {
+    try {
+      const resp = await fetch(`/api/admin/orders/${order.id}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status }),
+      });
+      const data = await safeJson<{ order?: OrderRecord; error?: string }>(resp);
+      if (!resp.ok || !data.order) {
+        showToast(data.error || 'Could not update the order status.');
+        return;
+      }
+      const updated = data.order;
+      setOrders((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
+      showToast(`Order ${order.reference} status is ${updated.status}.`);
+    } catch {
+      showToast('Could not confirm the order status update.');
+    }
+  };
 
   useEffect(() => {
     loadDashboard();
@@ -2674,6 +2683,7 @@ export const AdminPage: React.FC = () => {
             ) : (
               visibleOrders.map((o) => {
                 const isLaunchedToShiprocket = Boolean(o.shiprocket?.orderId);
+                const statusUpdate = o.notificationStatus?.statusUpdate ?? o.shiprocket?.statusNotification;
                 return (
                 <div
                   key={o.id}
@@ -2732,10 +2742,10 @@ export const AdminPage: React.FC = () => {
                         </a>
                       </p>
                     )}
-                    {o.shiprocket?.statusNotification?.status === o.status && (
+                    {statusUpdate?.status === o.status && (
                       <p className="text-[11px] text-[#5c5049] dark:text-[#d6c2b6]">
-                        Status update · Email {o.customer.email ? (o.shiprocket.statusNotification.emailSent ? 'sent' : 'pending') : 'unavailable'}
-                        {' · '}WhatsApp {o.customer.phone ? (o.shiprocket.statusNotification.whatsappSent ? 'sent' : 'pending') : 'unavailable'}
+                        Status update · Email {o.customer.email ? (statusUpdate.emailSent ? 'sent' : 'pending') : 'unavailable'}
+                        {' · '}WhatsApp {o.customer.phone ? (statusUpdate.whatsappSent ? 'sent' : 'pending') : 'unavailable'}
                       </p>
                     )}
                   </div>
@@ -2743,21 +2753,7 @@ export const AdminPage: React.FC = () => {
                     <div className="flex flex-col sm:items-end gap-2 self-start">
                       <select
                         value={o.status}
-                        onChange={async (e) => {
-                          const resp = await fetch(`/api/admin/orders/${o.id}`, {
-                            method: 'PUT',
-                            credentials: 'same-origin',
-                            headers: buildApiHeaders(adminToken, {
-                              'Content-Type': 'application/json',
-                            }),
-                            body: JSON.stringify({ status: e.target.value }),
-                          });
-                          const d = await resp.json().catch(() => ({}));
-                          if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
-                            await saveOrderToFirestore(d.order);
-                          }
-                          await loadDashboard();
-                        }}
+                        onChange={(e) => void changeOrderStatus(o, e.target.value)}
                         className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input text-xs"
                       >
                         {ORDER_STATUSES.map((s) => (
@@ -3415,23 +3411,7 @@ export const AdminPage: React.FC = () => {
                                 <span className="text-[11px] text-[#8a7768] dark:text-[#a89284]">Update Status:</span>
                                 <select
                                   value={o.status}
-                                  onChange={async (e) => {
-                                    const nextStatus = e.target.value;
-                                    const resp = await fetch(`/api/admin/orders/${o.id}`, {
-                                      method: 'PUT',
-                                      credentials: 'same-origin',
-                                      headers: buildApiHeaders(adminToken, {
-                                        'Content-Type': 'application/json',
-                                      }),
-                                      body: JSON.stringify({ status: nextStatus }),
-                                    });
-                                    const d = await resp.json().catch(() => ({}));
-                                    if (resp.ok && isVerifiedAdminSignedIn() && d.order) {
-                                      await saveOrderToFirestore(d.order);
-                                    }
-                                    await loadDashboard();
-                                    showToast(`Order ${o.reference} status updated to ${nextStatus}.`);
-                                  }}
+                                  onChange={(e) => void changeOrderStatus(o, e.target.value)}
                                   className="min-h-[34px] px-2.5 py-1 rounded-lg sunrise-input text-xs"
                                 >
                                   {ORDER_STATUSES.map((s) => (
