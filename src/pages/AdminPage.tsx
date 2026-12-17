@@ -507,6 +507,44 @@ export const AdminPage: React.FC = () => {
     if (d.summary) setSummary(d.summary);
   }, [adminToken, isAuthenticated, setStaffSession]);
 
+  useEffect(() => {
+    if (!isAuthenticated || tab !== 'orders') return;
+    let cancelled = false;
+    const syncActiveShiprocketOrders = async () => {
+      const targets = orders.filter(
+        (o) => o.shiprocket?.orderId && o.status !== 'Delivered' && o.status !== 'Cancelled',
+      );
+      if (targets.length === 0) return;
+      let anyChanged = false;
+      for (const o of targets) {
+        if (cancelled) return;
+        const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket-sync`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: buildApiHeaders(adminToken),
+        }).catch(() => null);
+        if (resp && resp.ok) {
+          const d = await resp.json().catch(() => ({}));
+          if (d.statusChanged) {
+            anyChanged = true;
+            if (isVerifiedAdminSignedIn() && d.order) {
+              await saveOrderToFirestore(d.order).catch(() => {});
+            }
+          }
+        }
+      }
+      if (!cancelled && anyChanged) {
+        await loadDashboard();
+      }
+    };
+    syncActiveShiprocketOrders();
+    const timer = window.setInterval(syncActiveShiprocketOrders, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [adminToken, isAuthenticated, loadDashboard, orders, tab]);
+
   const changeOrderStatus = async (order: OrderRecord, status: string) => {
     try {
       const resp = await fetch(`/api/admin/orders/${order.id}`, {
