@@ -618,6 +618,63 @@ export async function handleApiRequest(
         return jsonRes({ error: 'Message is required.' }, 400);
       }
 
+      const lastUserMsg = [...contents].reverse().find((c) => c.role === 'user')?.parts?.[0]?.text || '';
+      const lowerQ = lastUserMsg.toLowerCase();
+
+      if (/\b(my\s+order|my\s+orders|track\s+my\s+order|order\s+status)\b/i.test(lowerQ)) {
+        const { customerPayload } = await getAuthTokens(req, env);
+        const saToken = await getServiceAccountAccessToken(env);
+        if (!customerPayload) {
+          return jsonRes({
+            reply:
+              'To view your personal order history, please sign in on the Account page (/account) or use Track an Order there. For help with an order, you can also message our team on WhatsApp at +91 97693 65699: https://wa.me/919769365699',
+          });
+        }
+        if (saToken) {
+          const orderDocs = await fsQueryEq('orders', 'userId', customerPayload.sub, saToken, 10);
+          if (orderDocs.length === 0) {
+            return jsonRes({
+              reply:
+                "I checked your account, and you don't have any placed orders yet. You can explore our formulations in the Shop (/shop) or message WhatsApp +91 97693 65699: https://wa.me/919769365699",
+            });
+          }
+          const lines = orderDocs.slice(0, 5).map(({ data }) => {
+            const o = data as unknown as OrderRecord;
+            return `- **${o.reference}** (${o.status}) — ₹${Number(o.totalAmount || 0).toLocaleString('en-IN')} (${String(o.paymentMethod || 'cod').toUpperCase()})`;
+          });
+          return jsonRes({
+            reply: `Here are your recent orders:\n${lines.join('\n')}\n\nYou can view full details in your Account page (/account) or message WhatsApp +91 97693 65699: https://wa.me/919769365699`,
+          });
+        }
+      }
+
+      if (/\b(my\s+appointment|my\s+appointments|my\s+consultation|my\s+consultations|my\s+booking)\b/i.test(lowerQ)) {
+        const { customerPayload } = await getAuthTokens(req, env);
+        const saToken = await getServiceAccountAccessToken(env);
+        if (!customerPayload) {
+          return jsonRes({
+            reply:
+              'To view your booked appointments, please sign in on the Account page (/account) under the Appointments tab. Need help? Message us on WhatsApp at +91 97693 65699: https://wa.me/919769365699',
+          });
+        }
+        if (saToken) {
+          const apptDocs = await fsQueryEq('consultations', 'userId', customerPayload.sub, saToken, 10);
+          if (apptDocs.length === 0) {
+            return jsonRes({
+              reply:
+                "You don't have any consultation bookings on your account yet. You can book online at /consultations or message WhatsApp +91 97693 65699: https://wa.me/919769365699",
+            });
+          }
+          const lines = apptDocs.slice(0, 5).map(({ data }) => {
+            const a = data as unknown as ConsultationEnquiry;
+            return `- **${a.reference}** (${a.status})${a.doctorName ? ` with ${a.doctorName}` : ''}${a.preferredDate ? ` on ${a.preferredDate}` : ''}${a.timeSlot ? ` at ${a.timeSlot}` : ''}`;
+          });
+          return jsonRes({
+            reply: `Here are your recent consultations:\n${lines.join('\n')}\n\nFor rescheduling or updates, message WhatsApp +91 97693 65699: https://wa.me/919769365699`,
+          });
+        }
+      }
+
       const geminiKey = cleanEnv(env.GEMINI_API_KEY);
       if (!geminiKey) {
         return jsonRes({
