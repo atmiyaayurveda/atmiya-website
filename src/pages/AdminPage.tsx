@@ -2799,51 +2799,18 @@ export const AdminPage: React.FC = () => {
                       ) : (
                         <button
                           type="button"
-                          disabled={launchingOrderId === o.id}
-                          onClick={async () => {
-                            setLaunchingOrderId(o.id);
-                            try {
-                              const resp = await fetch(`/api/admin/orders/${o.id}/shiprocket`, {
-                                method: 'POST',
-                                credentials: 'same-origin',
-                                headers: buildApiHeaders(adminToken, {
-                                  'Content-Type': 'application/json',
-                                }),
-                                body: JSON.stringify({
-                                  pickupLocation: srPickupLocation.trim() || 'Primary',
-                                  weightKg: 0.5,
-                                  lengthCm: 15,
-                                  breadthCm: 10,
-                                  heightCm: 8,
-                                }),
-                              });
-                              const d = await resp.json().catch(() => ({}));
-                              if (!resp.ok) {
-                                setShiprocketOrder(o);
-                                setSrWeightKg('0.5');
-                                setSrLengthCm('15');
-                                setSrBreadthCm('10');
-                                setSrHeightCm('8');
-                                setSrError(d.error || 'Could not push order to Shiprocket.');
-                                return;
-                              }
-                              if (isVerifiedAdminSignedIn() && d.order) {
-                                await saveOrderToFirestore(d.order);
-                              }
-                              await loadDashboard();
-                              showToast(
-                                `Shiprocket order #${d.shiprocket?.orderId || o.reference} launched.`,
-                              );
-                            } catch {
-                              showToast('Network error while launching to Shiprocket.');
-                            } finally {
-                              setLaunchingOrderId(null);
-                            }
+                          onClick={() => {
+                            setShiprocketOrder(o);
+                            setSrWeightKg('0.5');
+                            setSrLengthCm('15');
+                            setSrBreadthCm('10');
+                            setSrHeightCm('8');
+                            setSrError('');
                           }}
-                          className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5 disabled:opacity-50"
+                          className="min-h-[38px] px-3.5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.08em] inline-flex items-center gap-1.5"
                         >
                           <Truck className="w-3.5 h-3.5" />
-                          {launchingOrderId === o.id ? 'Launching...' : 'Launch Shiprocket'}
+                          Launch Shiprocket
                         </button>
                       )}
                       <button
