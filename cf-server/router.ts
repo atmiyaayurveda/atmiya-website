@@ -593,12 +593,26 @@ export async function handleApiRequest(
         .filter((x): x is { role: 'user' | 'model'; parts: Array<{ text: string }> } => Boolean(x));
 
       const singleMessage = sanitizeText(body.message, 512);
-      const contents =
+      const rawContents =
         parsedMessages.length > 0
           ? parsedMessages
           : singleMessage
             ? [{ role: 'user' as const, parts: [{ text: singleMessage }] }]
             : [];
+
+      // Gemini requires contents to start with a 'user' turn
+      while (rawContents.length > 0 && rawContents[0].role !== 'user') {
+        rawContents.shift();
+      }
+      const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+      for (const item of rawContents) {
+        const last = contents[contents.length - 1];
+        if (last && last.role === item.role) {
+          last.parts[0].text = `${last.parts[0].text}\n${item.parts[0].text}`;
+        } else {
+          contents.push({ role: item.role, parts: [{ text: item.parts[0].text }] });
+        }
+      }
 
       if (contents.length === 0) {
         return jsonRes({ error: 'Message is required.' }, 400);
@@ -623,25 +637,35 @@ export async function handleApiRequest(
         .join('\n');
       const systemPrompt = `You are "Atmiya", the warm, caring virtual Ayurveda assistant for Atmiya Ayurveda (https://atmiyaayurveda.com), led by Dr. Sahaj Shah and Dr. Pranita Shah (15+ years experience). Never diagnose or prescribe; gently suggest a consultation. Official contact: WhatsApp/phone +91 97693 65699 (https://wa.me/919769365699) and email contact@atmiyaayurveda.com. Clinics in Mumbai: Andheri West (Amboli) and Malad West (by prior appointment, 10:00 am–2:00 pm & 4:00 pm–8:00 pm). Online video consultations across India & globally. Fees: in-person with pulse reading ₹1,500; online first consultation ₹1,000; follow-up ₹750.\n\nAvailable Formulations:\n${prodLines}`;
 
-      const gemResp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(
-          geminiKey,
-        )}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
-          }),
-        },
-      );
-      const gemData = (await gemResp.json().catch(() => ({}))) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
+      let replyText = '';
+      for (const modelName of ['gemini-flash-lite-latest', 'gemini-2.5-flash']) {
+        const gemResp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
+            geminiKey,
+          )}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents,
+              generationConfig: { temperature: 0.4, maxOutputTokens: 1024 },
+            }),
+          },
+        ).catch(() => null);
+        if (gemResp && gemResp.ok) {
+          const gemData = (await gemResp.json().catch(() => ({}))) as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const candidate = gemData.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+          if (candidate) {
+            replyText = candidate;
+            break;
+          }
+        }
+      }
       const reply =
-        gemData.candidates?.[0]?.content?.parts?.[0]?.text ||
+        replyText ||
         "Sorry, I'm having trouble responding right now. You can message the Atmiya Ayurveda team on WhatsApp at +91 97693 65699: https://wa.me/919769365699";
       return jsonRes({ reply });
     }
