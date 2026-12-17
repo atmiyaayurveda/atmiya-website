@@ -547,10 +547,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (hashPart) {
       window.setTimeout(() => {
         const el = document.getElementById(hashPart);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
+        const lenis = (window as Window & { __LENIS__?: { scrollTo?: (target: HTMLElement | number, opts?: { offset?: number; immediate?: boolean }) => void } }).__LENIS__;
+        if (el) {
+          if (lenis?.scrollTo) lenis.scrollTo(el, { offset: -96 });
+          else el.scrollIntoView({ behavior: 'smooth' });
+        }
       }, 60);
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const lenis = (window as Window & { __LENIS__?: { scrollTo?: (target: number, opts?: { immediate?: boolean }) => void } }).__LENIS__;
+      if (lenis?.scrollTo) {
+        lenis.scrollTo(0, { immediate: true });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     }
   }, []);
 

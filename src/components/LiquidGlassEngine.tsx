@@ -16,9 +16,12 @@ export const LiquidGlassEngine: React.FC = () => {
     html.classList.add('obsidian-theme');
 
     const lenis = new Lenis({
-      autoRaf: false,
+      autoRaf: true,
       anchors: true,
-      smoothWheel: false,
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+      allowNestedScroll: true,
       respectReducedMotion: true,
       prevent: (node) => Boolean(node?.closest?.('[data-lenis-prevent]')),
     });

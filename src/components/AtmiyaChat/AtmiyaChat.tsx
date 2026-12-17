@@ -209,7 +209,7 @@ export const AtmiyaChat: React.FC = () => {
       )}
 
       {open && (
-        <section role="dialog" aria-label="Atmiya chat" className="atmiya-window">
+        <section role="dialog" aria-label="Atmiya chat" className="atmiya-window" data-lenis-prevent>
           <header className="atmiya-header">
             <div>
               <h2 className="atmiya-title">Atmiya</h2>
