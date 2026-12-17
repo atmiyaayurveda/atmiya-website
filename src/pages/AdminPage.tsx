@@ -7918,15 +7918,16 @@ Second paragraph follows here..."
                       }
                       if (d.order) {
                         setOrders((prev) => prev.map((x) => (x.id === d.order.id ? d.order : x)));
-                        if (isVerifiedAdminSignedIn()) {
-                          await saveOrderToFirestore(d.order);
-                        }
                       }
-                      await loadDashboard();
-                      showToast(
-                        `Shiprocket order #${d.shiprocket?.orderId || shiprocketOrder.reference} created!`,
-                      );
+                      const refLabel = d.shiprocket?.orderId || shiprocketOrder.reference;
                       setShiprocketOrder(null);
+                      showToast(`Shiprocket order #${refLabel} created!`);
+                      if (d.order && isVerifiedAdminSignedIn()) {
+                        await saveOrderToFirestore(d.order).catch(() => {});
+                      }
+                      await loadDashboard().catch(() => {});
+                    } catch {
+                      setSrError('Network error while creating Shiprocket order.');
                     } finally {
                       setSrSubmitting(false);
                     }
