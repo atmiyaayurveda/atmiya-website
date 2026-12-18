@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import {
   Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Cloud,
   Copy,
@@ -216,6 +218,12 @@ export const AdminPage: React.FC = () => {
   const [articles, setArticles] = useState<JournalArticle[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [savingPageContent, setSavingPageContent] = useState(false);
+  const [orderDateRange, setOrderDateRange] = useState<
+    'all' | 'today' | 'yesterday' | 'last7' | 'last30' | 'thisMonth' | 'lastMonth' | 'custom'
+  >('all');
+  const [orderDateFrom, setOrderDateFrom] = useState('');
+  const [orderDateTo, setOrderDateTo] = useState('');
+  const [orderRangeMenuOpen, setOrderRangeMenuOpen] = useState(false);
   const [shiprocketOrder, setShiprocketOrder] = useState<OrderRecord | null>(null);
   const [srWeightKg, setSrWeightKg] = useState('0.5');
   const [srLengthCm, setSrLengthCm] = useState('15');
@@ -1133,18 +1141,82 @@ export const AdminPage: React.FC = () => {
 
   const handleExportCsv = async () => {
     if (!isAuthenticated) return;
-    const resp = await fetch('/api/admin/orders/export.csv', {
-      credentials: 'same-origin',
-      headers: buildApiHeaders(adminToken),
+    if (orderDateRange === 'all' && !normalizedGlobalSearch) {
+      const resp = await fetch('/api/admin/orders/export.csv', {
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken),
+      });
+      if (!resp.ok) return;
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'atmiya-ayurveda-orders.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const esc = (v: unknown) => {
+      const s = String(v ?? '');
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const headers = [
+      'Reference',
+      'Created At (IST)',
+      'Customer',
+      'Phone',
+      'Email',
+      'Address',
+      'Items',
+      'Subtotal',
+      'Discount',
+      'Shipping',
+      'Tax',
+      'Total',
+      'Payment Method',
+      'Payment Status',
+      'Order Status',
+      'Shiprocket Order ID',
+      'AWB',
+    ];
+    const rows = visibleOrders.map((o) => {
+      const a = o.customer.shippingAddress;
+      const addr = [a.houseNo, a.street, a.landmark, a.city, a.state, a.pinCode, a.country]
+        .filter(Boolean)
+        .join(', ');
+      const itemsText = o.items.map((i) => `${i.name} (${i.packSize}) x${i.quantity}`).join('; ');
+      const istTime = new Date(o.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      return [
+        o.reference,
+        istTime,
+        o.customer.fullName,
+        o.customer.phone,
+        o.customer.email,
+        addr,
+        itemsText,
+        o.subtotal,
+        o.discountAmount,
+        o.shippingCharge,
+        o.taxAmount,
+        o.totalAmount,
+        o.paymentMethod.toUpperCase(),
+        o.paymentStatus,
+        o.status,
+        o.shiprocket?.orderId || '',
+        o.shiprocket?.awbCode || '',
+      ]
+        .map(esc)
+        .join(',');
     });
-    if (!resp.ok) return;
-    const blob = await resp.blob();
+    const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'atmiya-ayurveda-orders.csv';
+    a.download = `atmiya-ayurveda-orders-${orderDateRange}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    showToast(`Exported ${visibleOrders.length} order(s) to CSV.`);
   };
 
   const handleExportCustomersCsv = async () => {
@@ -1666,15 +1738,56 @@ export const AdminPage: React.FC = () => {
           p.packSize.toLowerCase().includes(normalizedGlobalSearch),
       )
     : products;
-  const visibleOrders = normalizedGlobalSearch
-    ? orders.filter(
-        (o) =>
-          o.reference.toLowerCase().includes(normalizedGlobalSearch) ||
-          o.customer.fullName.toLowerCase().includes(normalizedGlobalSearch) ||
-          o.customer.email.toLowerCase().includes(normalizedGlobalSearch) ||
-          o.items.some((i) => i.name.toLowerCase().includes(normalizedGlobalSearch)),
-      )
-    : orders;
+  const getOrderIstYmd = (iso: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(iso));
+
+  const getIstBounds = () => {
+    const todayYmd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const shiftYmd = (days: number) => {
+      const d = new Date(`${todayYmd}T12:00:00+05:30`);
+      d.setUTCDate(d.getUTCDate() + days);
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+    };
+    const [yr, mo] = todayYmd.split('-').map(Number);
+    if (orderDateRange === 'today') return { from: todayYmd, to: todayYmd };
+    if (orderDateRange === 'yesterday') {
+      const y = shiftYmd(-1);
+      return { from: y, to: y };
+    }
+    if (orderDateRange === 'last7') return { from: shiftYmd(-6), to: todayYmd };
+    if (orderDateRange === 'last30') return { from: shiftYmd(-29), to: todayYmd };
+    if (orderDateRange === 'thisMonth') {
+      return { from: `${yr}-${String(mo).padStart(2, '0')}-01`, to: todayYmd };
+    }
+    if (orderDateRange === 'lastMonth') {
+      const prevMo = mo === 1 ? 12 : mo - 1;
+      const prevYr = mo === 1 ? yr - 1 : yr;
+      const lastDay = new Date(Date.UTC(prevYr, prevMo, 0)).getUTCDate();
+      return {
+        from: `${prevYr}-${String(prevMo).padStart(2, '0')}-01`,
+        to: `${prevYr}-${String(prevMo).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`,
+      };
+    }
+    if (orderDateRange === 'custom') {
+      return { from: orderDateFrom || '0000-01-01', to: orderDateTo || '9999-12-31' };
+    }
+    return null;
+  };
+
+  const activeOrderBounds = getIstBounds();
+  const visibleOrders = orders.filter((o) => {
+    if (activeOrderBounds) {
+      const ymd = getOrderIstYmd(o.createdAt);
+      if (ymd < activeOrderBounds.from || ymd > activeOrderBounds.to) return false;
+    }
+    if (!normalizedGlobalSearch) return true;
+    return (
+      o.reference.toLowerCase().includes(normalizedGlobalSearch) ||
+      o.customer.fullName.toLowerCase().includes(normalizedGlobalSearch) ||
+      o.customer.email.toLowerCase().includes(normalizedGlobalSearch) ||
+      o.items.some((i) => i.name.toLowerCase().includes(normalizedGlobalSearch))
+    );
+  });
 
   return (
     <div className={`admin-shell isolate z-0 relative min-h-screen ${adminDark ? 'dark' : ''}`}>
@@ -2660,7 +2773,89 @@ export const AdminPage: React.FC = () => {
         {/* ORDERS TAB */}
         {tab === 'orders' && (
           <div className="space-y-4">
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOrderRangeMenuOpen((prev) => !prev)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs font-medium inline-flex items-center gap-2.5"
+                >
+                  <Calendar className="w-4 h-4 text-[#f2521b]" />
+                  <span>
+                    {
+                      (
+                        {
+                          all: 'All Time',
+                          today: 'Today',
+                          yesterday: 'Yesterday',
+                          last7: 'Last 7 days',
+                          last30: 'Last 30 days',
+                          thisMonth: 'This Month',
+                          lastMonth: 'Last Month',
+                          custom: 'Custom',
+                        } as const
+                      )[orderDateRange]
+                    }
+                  </span>
+                  <ChevronDown className="w-4 h-4 opacity-70" />
+                </button>
+
+                {orderRangeMenuOpen && (
+                  <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-52 rounded-2xl sunrise-glass bg-white/95 dark:bg-[#1a110e]/95 border border-black/10 dark:border-white/15 shadow-2xl p-1.5 space-y-0.5">
+                    {(
+                      [
+                        ['all', 'All Time'],
+                        ['today', 'Today'],
+                        ['yesterday', 'Yesterday'],
+                        ['last7', 'Last 7 days'],
+                        ['last30', 'Last 30 days'],
+                        ['thisMonth', 'This Month'],
+                        ['lastMonth', 'Last Month'],
+                        ['custom', 'Custom'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setOrderDateRange(key);
+                          setOrderRangeMenuOpen(false);
+                        }}
+                        className={`w-full px-3 py-2 rounded-xl text-xs flex items-center justify-between text-left transition-colors ${
+                          orderDateRange === key
+                            ? 'bg-[#f2521b]/12 text-[#f2521b] font-semibold'
+                            : 'text-[#1c1512] dark:text-[#faf3ed] hover:bg-black/5 dark:hover:bg-white/10'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {orderDateRange === key && <Check className="w-3.5 h-3.5 text-[#f2521b]" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {orderDateRange === 'custom' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="date"
+                      value={orderDateFrom}
+                      onChange={(e) => setOrderDateFrom(e.target.value)}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl sunrise-input text-xs"
+                      aria-label="From date"
+                    />
+                    <span className="text-xs text-[#8a7768]">to</span>
+                    <input
+                      type="date"
+                      value={orderDateTo}
+                      onChange={(e) => setOrderDateTo(e.target.value)}
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl sunrise-input text-xs"
+                      aria-label="To date"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-end gap-2">
               {hasPerm('orders:status') && (
                 <button
                   type="button"
@@ -2717,6 +2912,7 @@ export const AdminPage: React.FC = () => {
                 <Download className="w-4 h-4" />
                 Export Orders CSV
               </button>
+              </div>
             </div>
 
             {visibleOrders.length === 0 ? (
