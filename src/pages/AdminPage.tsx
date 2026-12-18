@@ -1691,7 +1691,7 @@ export const AdminPage: React.FC = () => {
           }`}
         >
           {/* Official Atmiya Ayurveda Brand Header & Collapse Toggle */}
-          <div className={`flex flex-col gap-5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}>
+          <div className={`flex flex-col gap-5 w-full flex-1 min-h-0 ${sidebarCollapsed ? 'items-center' : ''}`}>
             <div
               className={`flex items-center w-full ${
                 sidebarCollapsed ? 'flex-col gap-2.5' : 'justify-between gap-2 px-1'

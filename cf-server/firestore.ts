@@ -561,6 +561,7 @@ export async function loadCouponByCode(env: Env, code: string): Promise<CouponCo
       value: Math.max(1, Number(doc.value || 10)),
       minSubtotal: Math.max(0, Number(doc.minSubtotal || 0)),
       active: Boolean(doc.active),
+      scope: doc.scope === 'consultation' ? 'consultation' : 'checkout',
     };
   }
   return INITIAL_COUPONS.find((c) => c.code.toUpperCase() === safeCode) || null;
