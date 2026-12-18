@@ -1312,7 +1312,46 @@ export async function handleApiRequest(
     }
 
     if (method === 'GET' && route === '/consultations/fee-check') {
-      return jsonRes({ isFollowUp: false, feeAmount: 500 });
+      const url = new URL(req.url);
+      const mode = url.searchParams.get('mode') === 'video' ? 'video' : 'in-person';
+      const emailQ = sanitizeText(url.searchParams.get('email'), 160).toLowerCase();
+      const phoneQ = sanitizeText(url.searchParams.get('phone'), 24).replace(/\D/g, '').slice(-10);
+      const { customerPayload } = await getAuthTokens(req, env);
+      const saToken = await getServiceAccountAccessToken(env);
+
+      let isFollowUp = false;
+      if (saToken && (customerPayload?.sub || emailQ || phoneQ.length >= 10)) {
+        const docs = customerPayload?.sub
+          ? await fsQueryEq('consultations', 'userId', customerPayload.sub, saToken, 20)
+          : emailQ
+            ? await fsQueryEq('consultations', 'email', emailQ, saToken, 20)
+            : [];
+        isFollowUp = docs.some(({ data }) => {
+          const c = data as unknown as ConsultationEnquiry;
+          return (
+            c.status !== 'Cancelled' &&
+            c.status !== 'Closed' &&
+            c.status !== 'Payment Failed' &&
+            c.paymentStatus !== 'failed' &&
+            (c.paymentStatus === 'paid' ||
+              c.status === 'Confirmed (Slot Booked)' ||
+              c.status === 'Scheduled by Clinic' ||
+              c.status === 'Completed' ||
+              c.status === 'Enquiry Received (Pending Clinic Review)')
+          );
+        });
+      }
+
+      const feeAmount =
+        mode === 'in-person'
+          ? isFollowUp
+            ? 500
+            : 1500
+          : isFollowUp
+            ? 350
+            : 1000;
+
+      return jsonRes({ isFollowUp, feeAmount });
     }
 
     if (method === 'POST' && route === '/enquiries') {
