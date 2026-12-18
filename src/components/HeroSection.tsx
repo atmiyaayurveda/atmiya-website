@@ -1,13 +1,6 @@
-import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import * as THREE from 'three';
 import { MagneticButton } from './LuxuryChrome.tsx';
-
-/* -------------------------------------------------------------------------- */
-/* Accessibility & Visibility Hooks                                           */
-/* -------------------------------------------------------------------------- */
 
 function useReducedMotionOrLowPower() {
   const [reduced, setReduced] = useState(false);
@@ -24,297 +17,127 @@ function useReducedMotionOrLowPower() {
   return reduced;
 }
 
-function useInView(ref: React.RefObject<HTMLElement | null>) {
-  const [inView, setInView] = useState(true);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]) setInView(entries[0].isIntersecting);
-      },
-      { rootMargin: '120px' },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [ref]);
-  return inView;
-}
-
-class CanvasErrorBoundary extends Component<
-  { fallback: React.ReactNode; children: React.ReactNode },
-  { hasError: boolean }
-> {
-  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  render() {
-    if (this.state.hasError) return this.props.fallback;
-    return this.props.children;
-  }
-}
-
-/* -------------------------------------------------------------------------- */
-/* Normalized 3D GLB Mesh + Neutral Studio Lights + Cursor Scatter Rig        */
-/* -------------------------------------------------------------------------- */
-
-const MODEL_URLS = [
-  '/models/ashwagandha.glb',
-  '/models/brahmi.glb',
-  '/models/guduchi.glb',
-  '/models/jatamansi.glb',
-  '/models/pudina.glb',
-] as const;
-
-MODEL_URLS.forEach((url) => useGLTF.preload(url));
-
-function useNormalizedGltf(url: string, targetSize = 1.18) {
-  const { scene } = useGLTF(url);
-  return useMemo(() => {
-    const cloned = scene.clone(true);
-    cloned.updateMatrixWorld(true);
-    cloned.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const mesh = obj as THREE.Mesh;
-        if (mesh.geometry && !mesh.geometry.attributes.normal) {
-          mesh.geometry.computeVertexNormals();
-        }
-      }
-    });
-    const box = new THREE.Box3().setFromObject(cloned);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-
-    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-    const fitScale = targetSize / maxDim;
-
-    const wrapper = new THREE.Group();
-    cloned.position.sub(center);
-    wrapper.add(cloned);
-    wrapper.scale.setScalar(fitScale);
-    return wrapper;
-  }, [scene, targetSize]);
-}
-
-function FastStudioLights() {
-  return (
-    <>
-      <ambientLight intensity={0.9} color="#ffffff" />
-      <hemisphereLight args={['#fffaf2', '#4a2b46', 1.2]} />
-      <directionalLight position={[4, 6, 5]} intensity={2.2} color="#ffffff" />
-      <directionalLight position={[-4, 3, 2]} intensity={1.2} color="#fffaf0" />
-      <directionalLight position={[0, -2, -4]} intensity={0.85} color="#e7d3a1" />
-    </>
-  );
-}
-
 interface HeroHerbSpec {
   url: string;
+  alt: string;
   mobileUrl?: string;
   nx: number; // normalized screen X (-0.5 left to +0.5 right)
   ny: number; // normalized screen Y (-0.5 bottom to +0.5 top)
-  z: number;
-  scale: number;
-  baseRot: [number, number, number];
+  sizePx: number;
+  baseRotDeg: number;
   phase: number;
   mobile?: boolean;
   mobileNx?: number;
   mobileNy?: number;
-  mobileScale?: number;
+  mobileSizePx?: number;
 }
 
 const BACK_HERBS: HeroHerbSpec[] = [
   {
-    url: '/models/ashwagandha.glb',
+    url: '/hero-herbs/ashwagandha.png',
+    alt: 'Ashwagandha',
     nx: -0.4,
     ny: -0.04,
-    z: -0.4,
-    scale: 1.15,
-    baseRot: [0.1, -Math.PI / 2, 0.05],
+    sizePx: 230,
+    baseRotDeg: -6,
     phase: 0.2,
     mobile: true,
     mobileNx: -0.36,
     mobileNy: 0.29,
-    mobileScale: 0.68,
+    mobileSizePx: 120,
   },
   {
-    url: '/models/ashwagandha.glb',
-    mobileUrl: '/models/brahmi.glb',
+    url: '/hero-herbs/ashwagandha.png',
+    alt: 'Brahmi',
+    mobileUrl: '/hero-herbs/brahmi.png',
     nx: 0.4,
     ny: -0.02,
-    z: -0.3,
-    scale: 1.12,
-    baseRot: [0.1, -Math.PI / 2, -0.05],
+    sizePx: 220,
+    baseRotDeg: 6,
     phase: 1.4,
     mobile: true,
     mobileNx: 0.36,
     mobileNy: 0.29,
-    mobileScale: 0.68,
+    mobileSizePx: 126,
   },
   {
-    url: '/models/guduchi.glb',
+    url: '/hero-herbs/guduchi.png',
+    alt: 'Guduchi',
     nx: -0.22,
     ny: -0.32,
-    z: -0.2,
-    scale: 1.0,
-    baseRot: [0.1, -Math.PI / 2, 0.04],
+    sizePx: 205,
+    baseRotDeg: -5,
     phase: 2.1,
     mobile: true,
     mobileNx: -0.32,
     mobileNy: -0.36,
-    mobileScale: 0.72,
+    mobileSizePx: 124,
   },
   {
-    url: '/models/pudina.glb',
+    url: '/hero-herbs/pudina.png',
+    alt: 'Pudina',
     nx: 0.22,
     ny: -0.32,
-    z: -0.2,
-    scale: 1.0,
-    baseRot: [0.1, -Math.PI / 2, -0.04],
+    sizePx: 205,
+    baseRotDeg: 5,
     phase: 3.0,
     mobile: true,
     mobileNx: 0.32,
     mobileNy: -0.36,
-    mobileScale: 0.72,
+    mobileSizePx: 124,
   },
   {
-    url: '/models/jatamansi.glb',
+    url: '/hero-herbs/jatamansi.png',
+    alt: 'Jatamansi',
     nx: -0.41,
     ny: 0.22,
-    z: -0.6,
-    scale: 0.94,
-    baseRot: [0.12, -Math.PI / 2, 0.06],
+    sizePx: 188,
+    baseRotDeg: -8,
     phase: 4.1,
   },
   {
-    url: '/models/brahmi.glb',
+    url: '/hero-herbs/brahmi.png',
+    alt: 'Brahmi',
     nx: 0.41,
     ny: 0.23,
-    z: -0.6,
-    scale: 0.92,
-    baseRot: [0.12, -Math.PI / 2, -0.06],
+    sizePx: 196,
+    baseRotDeg: 6,
     phase: 5.2,
   },
 ];
 
 const FRONT_HERBS: HeroHerbSpec[] = [
   {
-    url: '/models/pudina.glb',
+    url: '/hero-herbs/pudina.png',
+    alt: 'Pudina',
     nx: -0.38,
     ny: -0.27,
-    z: 0.45,
-    scale: 1.02,
-    baseRot: [0.08, -Math.PI / 2, 0.05],
+    sizePx: 210,
+    baseRotDeg: -7,
     phase: 0.8,
   },
   {
-    url: '/models/jatamansi.glb',
+    url: '/hero-herbs/jatamansi.png',
+    alt: 'Jatamansi',
     nx: 0.38,
     ny: -0.26,
-    z: 0.45,
-    scale: 1.02,
-    baseRot: [0.08, -Math.PI / 2, -0.05],
+    sizePx: 210,
+    baseRotDeg: 7,
     phase: 2.4,
   },
 ];
 
-function ScatterHerb({
-  spec,
-  pointerRef,
-  isMobile,
-}: {
-  spec: HeroHerbSpec;
-  pointerRef: React.MutableRefObject<{ x: number; y: number; active: boolean }>;
-  isMobile: boolean;
-}) {
-  const targetUrl = isMobile && spec.mobileUrl ? spec.mobileUrl : spec.url;
-  const normalized = useNormalizedGltf(targetUrl);
-  const groupRef = useRef<THREE.Group>(null);
-  const { viewport } = useThree();
-  const offsetRef = useRef({ x: 0, y: 0, rotZ: 0, rotX: 0 });
-
-  const targetNx = isMobile && spec.mobileNx !== undefined ? spec.mobileNx : spec.nx;
-  const targetNy = isMobile && spec.mobileNy !== undefined ? spec.mobileNy : spec.ny;
-  const targetScale = isMobile && spec.mobileScale !== undefined ? spec.mobileScale : spec.scale;
-
-  useFrame((state, delta) => {
-    const grp = groupRef.current;
-    if (!grp) return;
-
-    const w = viewport.width;
-    const h = viewport.height;
-    const baseX = targetNx * w;
-    const baseY = targetNy * h;
-
-    // Gentle organic breeze sway
-    const t = state.clock.elapsedTime;
-    const breezeZ = Math.sin(t * 0.85 + spec.phase) * 0.04;
-    const breezeY = Math.cos(t * 0.65 + spec.phase) * 0.035;
-
-    // Smooth cursor repulsion
-    let targetOffX = 0;
-    let targetOffY = 0;
-    let targetTiltZ = 0;
-    let targetTiltX = 0;
-
-    if (pointerRef.current.active) {
-      const cursorX = pointerRef.current.x * (w * 0.5);
-      const cursorY = pointerRef.current.y * (h * 0.5);
-      const dx = baseX - cursorX;
-      const dy = baseY - cursorY;
-      const dist = Math.hypot(dx, dy);
-      const repelRadius = Math.max(2.1, w * 0.24);
-
-      if (dist < repelRadius && dist > 0.001) {
-        const force = Math.pow(1 - dist / repelRadius, 1.75);
-        const nx = dx / dist;
-        const ny = dy / dist;
-        targetOffX = nx * force * 1.15;
-        targetOffY = ny * force * 0.75;
-        targetTiltZ = -nx * force * 0.36;
-        targetTiltX = ny * force * 0.22;
-      }
-    }
-
-    const damp = Math.min(1, delta * 6.5);
-    const off = offsetRef.current;
-    off.x = THREE.MathUtils.lerp(off.x, targetOffX, damp);
-    off.y = THREE.MathUtils.lerp(off.y, targetOffY, damp);
-    off.rotZ = THREE.MathUtils.lerp(off.rotZ, targetTiltZ, damp);
-    off.rotX = THREE.MathUtils.lerp(off.rotX, targetTiltX, damp);
-
-    grp.position.set(baseX + off.x, baseY + breezeY + off.y, spec.z);
-    grp.rotation.set(
-      spec.baseRot[0] + off.rotX,
-      spec.baseRot[1] + Math.sin(t * 0.4 + spec.phase) * 0.08,
-      spec.baseRot[2] + breezeZ + off.rotZ,
-    );
-  });
-
-  return (
-    <group ref={groupRef} scale={targetScale}>
-      <primitive object={normalized} />
-    </group>
-  );
-}
-
-export function HeroBotanicalLayer({
+function HeroBotanicalLayer({
   layer,
   pointerRef,
 }: {
   layer: 'back' | 'front';
   pointerRef: React.MutableRefObject<{ x: number; y: number; active: boolean }>;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(containerRef);
   const reduced = useReducedMotionOrLowPower();
   const [isMobile, setIsMobile] = useState(false);
+  const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const offsetsRef = useRef<Array<{ x: number; y: number; rot: number }>>([]);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -328,37 +151,108 @@ export function HeroBotanicalLayer({
     return isMobile ? list.filter((s) => s.mobile) : list;
   }, [layer, isMobile]);
 
+  useEffect(() => {
+    if (reduced || isMobile) return;
+    let raf = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = now / 1000;
+      const damp = Math.min(1, dt * 6.5);
+
+      specs.forEach((spec, idx) => {
+        const el = itemRefs.current[idx];
+        if (!el) return;
+        if (!offsetsRef.current[idx]) {
+          offsetsRef.current[idx] = { x: 0, y: 0, rot: 0 };
+        }
+        const off = offsetsRef.current[idx];
+
+        let targetX = 0;
+        let targetY = 0;
+        let targetRot = 0;
+
+        if (pointerRef.current.active) {
+          const cursorNx = pointerRef.current.x * 0.5;
+          const cursorNy = pointerRef.current.y * 0.5;
+          const dx = spec.nx - cursorNx;
+          const dy = spec.ny - cursorNy;
+          const dist = Math.hypot(dx, dy);
+          const repelRadius = 0.28;
+          if (dist < repelRadius && dist > 0.001) {
+            const force = Math.pow(1 - dist / repelRadius, 1.75);
+            const ux = dx / dist;
+            const uy = dy / dist;
+            targetX = ux * force * 64;
+            targetY = -uy * force * 44;
+            targetRot = ux * force * 14;
+          }
+        }
+
+        off.x += (targetX - off.x) * damp;
+        off.y += (targetY - off.y) * damp;
+        off.rot += (targetRot - off.rot) * damp;
+
+        const breezeY = Math.cos(t * 0.7 + spec.phase) * 6;
+        const breezeRot = Math.sin(t * 0.85 + spec.phase) * 2.2;
+
+        el.style.transform = `translate3d(calc(-50% + ${(off.x).toFixed(1)}px), calc(-50% + ${(
+          breezeY + off.y
+        ).toFixed(1)}px), 0) rotate(${(spec.baseRotDeg + breezeRot + off.rot).toFixed(2)}deg)`;
+      });
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isMobile, pointerRef, reduced, specs]);
+
   if (reduced) return null;
 
   return (
     <div
-      ref={containerRef}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 ${layer === 'front' ? 'z-[12]' : 'z-[2]'}`}
+      className={`pointer-events-none absolute inset-0 overflow-hidden ${
+        layer === 'front' ? 'z-[12]' : 'z-[2]'
+      }`}
     >
-      <CanvasErrorBoundary fallback={null}>
-        <Canvas
-          dpr={isMobile ? [1, 1] : [1, 1.2]}
-          frameloop={inView ? 'always' : 'never'}
-          camera={{ position: [0, 0, 6.2], fov: 40 }}
-          gl={{ antialias: false, alpha: true, powerPreference: 'high-performance' }}
-        >
-          <FastStudioLights />
-          <Suspense fallback={null}>
-            {specs.map((spec, idx) => {
-              const activeUrl = isMobile && spec.mobileUrl ? spec.mobileUrl : spec.url;
-              return (
-                <ScatterHerb
-                  key={`${layer}-${activeUrl}-${idx}`}
-                  spec={spec}
-                  pointerRef={pointerRef}
-                  isMobile={isMobile}
-                />
-              );
-            })}
-          </Suspense>
-        </Canvas>
-      </CanvasErrorBoundary>
+      {specs.map((spec, idx) => {
+        const activeUrl = isMobile && spec.mobileUrl ? spec.mobileUrl : spec.url;
+        const nx = isMobile && spec.mobileNx !== undefined ? spec.mobileNx : spec.nx;
+        const ny = isMobile && spec.mobileNy !== undefined ? spec.mobileNy : spec.ny;
+        const sizePx = isMobile && spec.mobileSizePx !== undefined ? spec.mobileSizePx : spec.sizePx;
+        const leftPct = (0.5 + nx) * 100;
+        const topPct = (0.5 - ny) * 100;
+
+        return (
+          <div
+            key={`${layer}-${activeUrl}-${idx}`}
+            ref={(node) => {
+              itemRefs.current[idx] = node;
+            }}
+            style={{
+              left: `${leftPct}%`,
+              top: `${topPct}%`,
+              width: `${sizePx}px`,
+              transform: `translate3d(-50%, -50%, 0) rotate(${spec.baseRotDeg}deg)`,
+              willChange: isMobile ? undefined : 'transform',
+            }}
+            className="absolute select-none"
+          >
+            <img
+              src={activeUrl}
+              alt={spec.alt}
+              loading="eager"
+              decoding="async"
+              draggable={false}
+              className="w-full h-auto object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -404,7 +298,7 @@ export const HeroSection: React.FC = () => {
         className="pointer-events-none absolute inset-0"
       />
 
-      {/* Back 3D Botanical Layer (behind headline) */}
+      {/* Back Botanical PNG Layer (behind headline) */}
       <HeroBotanicalLayer layer="back" pointerRef={heroPointerRef} />
 
       {/* Centered Editorial Headline & CTAs */}
@@ -432,7 +326,7 @@ export const HeroSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Front 3D Botanical Layer (scatters away from cursor) */}
+      {/* Front Botanical PNG Layer (scatters away from cursor) */}
       <HeroBotanicalLayer layer="front" pointerRef={heroPointerRef} />
 
       {/* Soft Organic Ground Horizon Fade */}
