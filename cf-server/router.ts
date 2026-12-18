@@ -2656,6 +2656,7 @@ export async function handleApiRequest(
           value: Math.max(1, Number(body.value || 10)),
           minSubtotal: Math.max(0, Number(body.minSubtotal || 0)),
           active: body.active !== false,
+          scope: body.scope === 'consultation' ? 'consultation' : 'checkout',
         };
         await fsSetDoc(`/coupons/${code}`, { ...coupon, updatedAt: new Date().toISOString() }, saToken);
         return jsonRes({ coupon });

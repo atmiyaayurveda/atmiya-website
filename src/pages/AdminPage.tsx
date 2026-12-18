@@ -1744,7 +1744,12 @@ export const AdminPage: React.FC = () => {
               </button>
             </div>
 
-            <nav className={`flex flex-col gap-1.5 w-full ${sidebarCollapsed ? 'items-center' : ''}`}>
+            <nav
+              data-lenis-prevent
+              className={`flex flex-col gap-1.5 w-full flex-1 min-h-0 overflow-y-auto pr-0.5 no-scrollbar my-2 ${
+                sidebarCollapsed ? 'items-center' : ''
+              }`}
+            >
               {visibleTabs.map((item) => {
                 const active = tab === item.key;
                 return (
@@ -1755,7 +1760,7 @@ export const AdminPage: React.FC = () => {
                     title={item.label}
                     aria-label={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`rounded-2xl inline-flex items-center transition-all ${
+                    className={`rounded-2xl inline-flex items-center shrink-0 transition-all ${
                       sidebarCollapsed
                         ? 'w-12 h-12 justify-center'
                         : 'w-full h-11 px-3 gap-3 text-left'

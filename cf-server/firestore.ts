@@ -544,6 +544,7 @@ export async function loadAllCoupons(env: Env): Promise<CouponCode[]> {
       value: Math.max(1, Number(d.value || 10)),
       minSubtotal: Math.max(0, Number(d.minSubtotal || 0)),
       active: Boolean(d.active),
+      scope: d.scope === 'consultation' ? 'consultation' : 'checkout',
     });
   }
   return Array.from(map.values());
