@@ -540,14 +540,23 @@ export async function handleApiRequest(
     }
 
     if (method === 'GET' && route === '/coupons/active') {
+      const url = new URL(req.url);
+      const scopeParam = url.searchParams.get('scope');
+      const scope = scopeParam === 'consultation' || scopeParam === 'checkout' ? scopeParam : null;
       const coupons = await loadAllCoupons(env);
       const active = coupons
-        .filter((c) => c.active)
+        .filter((c) => {
+          if (!c.active) return false;
+          if (!scope) return true;
+          const couponScope = c.scope || 'checkout';
+          return couponScope === scope;
+        })
         .map((c) => ({
           code: c.code,
           type: c.type,
           value: c.value,
           minSubtotal: c.minSubtotal,
+          scope: c.scope || 'checkout',
         }));
       return jsonRes({ coupons: active });
     }
@@ -556,10 +565,22 @@ export async function handleApiRequest(
       const body = await readJsonBody(req);
       const code = sanitizeText(body.code, 40).toUpperCase();
       const subtotal = Number(body.subtotal || 0);
+      const scope = body.scope === 'consultation' || body.scope === 'checkout' ? body.scope : null;
       if (!code) return jsonRes({ error: 'Coupon code is required.' }, 400);
       const coupon = await loadCouponByCode(env, code);
       if (!coupon || !coupon.active) {
         return jsonRes({ error: 'Invalid or expired coupon code.' }, 404);
+      }
+      const couponScope = coupon.scope || 'checkout';
+      if (scope && couponScope !== scope) {
+        return jsonRes(
+          {
+            error: `Coupon ${coupon.code} is only valid for ${
+              couponScope === 'consultation' ? 'consultation bookings' : 'product checkout'
+            }.`,
+          },
+          400,
+        );
       }
       if (subtotal < coupon.minSubtotal) {
         return jsonRes(
