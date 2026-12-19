@@ -521,6 +521,34 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [customerUser]);
 
+  // Auto-fill city and state from PIN code using India Post API
+  useEffect(() => {
+    const cleanPin = pinCode.trim();
+    if (!/^\d{6}$/.test(cleanPin)) return;
+
+    const controller = new AbortController();
+    fetch(`https://api.postalpincode.in/pincode/${cleanPin}`, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data) => {
+        if (
+          Array.isArray(data) &&
+          data[0]?.Status === 'Success' &&
+          Array.isArray(data[0].PostOffice) &&
+          data[0].PostOffice.length > 0
+        ) {
+          const po = data[0].PostOffice[0];
+          const district = po.District || po.Block || po.Circle || '';
+          const state = po.State || '';
+          if (district) setCity(district);
+          if (state) setStateName(state);
+        }
+      })
+      .catch(() => {
+        // Ignore network/abort errors
+      });
+    return () => controller.abort();
+  }, [pinCode]);
+
   const applySavedAddress = (addr: SavedAddress) => {
     setSelectedAddressId(addr.id);
     setSaveAddressForFuture(false);
