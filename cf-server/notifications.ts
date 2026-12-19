@@ -308,7 +308,10 @@ export async function dispatchConsultationNotificationCf(
   enq: ConsultationEnquiry,
 ): Promise<void> {
   const businessEmail = cleanEnv(env.ORDER_NOTIFICATION_EMAIL) || 'atmiyaayurveda@gmail.com';
-  const subject = `Consultation ${enq.reference} — ${enq.fullName}`;
+  const isGeneralEnquiry = !enq.preferredDate;
+  const subject = isGeneralEnquiry
+    ? `General Enquiry ${enq.reference} — ${enq.fullName}`
+    : `Consultation ${enq.reference} — ${enq.fullName}`;
   const text = [
     `Reference: ${enq.reference}`,
     `Name: ${enq.fullName}`,

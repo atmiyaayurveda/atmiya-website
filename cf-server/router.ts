@@ -1377,12 +1377,15 @@ export async function handleApiRequest(
 
     if (method === 'POST' && route === '/enquiries') {
       const body = await readJsonBody(req);
+      if (typeof body.website === 'string' && body.website.trim().length > 0) {
+        return jsonRes({ error: 'Unable to process submission.' }, 400);
+      }
       const fullName = sanitizeText(body.fullName || body.name, 120);
       const phone = sanitizeText(body.phone, 24);
       const email = sanitizeText(body.email, 160);
       const city = sanitizeText(body.city || 'Mumbai', 100);
       const message = sanitizeText(body.message, 1500);
-      const consultationType = sanitizeText(body.consultationType || 'General Enquiry', 120);
+      const consultationType = sanitizeText(body.topic || body.consultationType || 'General Enquiry', 120);
       if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
         return jsonRes({ error: 'Please provide valid name, phone, and email.' }, 400);
       }

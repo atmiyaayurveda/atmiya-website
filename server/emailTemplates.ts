@@ -223,14 +223,21 @@ export function buildTrayaConsultationEmailHtml(
   options: { isBusinessCopy?: boolean; origin?: string } = {},
 ): string {
   const baseUrl = (options.origin || 'https://atmiyaayurveda.com').replace(/\/+$/, '');
+  const isGeneralEnquiry = !enq.preferredDate;
   const title = options.isBusinessCopy
-    ? `New consultation: ${enq.fullName}`
+    ? isGeneralEnquiry
+      ? `New general enquiry: ${enq.fullName}`
+      : `New consultation: ${enq.fullName}`
+    : isGeneralEnquiry
+    ? 'We received your enquiry'
     : enq.paymentStatus === 'paid'
     ? 'Your consultation is confirmed'
     : 'Consultation request received';
 
   const subtitle = options.isBusinessCopy
     ? `Status: ${enq.status}${enq.paymentStatus ? ` · Payment: ${enq.paymentStatus.toUpperCase()}` : ''}`
+    : isGeneralEnquiry
+    ? 'Thank you for reaching out to Atmiya Ayurveda. Our clinic team will review your message shortly.'
     : 'Thank you for booking with Atmiya Ayurveda. You can view your appointment details using the button below.';
 
   const modeDisplay =
@@ -242,13 +249,19 @@ export function buildTrayaConsultationEmailHtml(
       ? 'In-Person Consultation (Mumbai)'
       : enq.consultationType;
 
-  const details: Array<[string, string]> = [
-    ['Patient', enq.fullName],
-    ['Doctor', enq.doctorName || 'Atmiya Ayurveda Team'],
-    ['Date & Slot', [enq.preferredDate, enq.timeSlot].filter(Boolean).join(' · ') || 'To be confirmed'],
-    ['Mode', modeDisplay],
-    ['Status', enq.status],
-  ];
+  const details: Array<[string, string]> = isGeneralEnquiry
+    ? [
+        ['Name', enq.fullName],
+        ['Topic', enq.consultationType || 'General Enquiry'],
+        ['Status', enq.status],
+      ]
+    : [
+        ['Patient', enq.fullName],
+        ['Doctor', enq.doctorName || 'Atmiya Ayurveda Team'],
+        ['Date & Slot', [enq.preferredDate, enq.timeSlot].filter(Boolean).join(' · ') || 'To be confirmed'],
+        ['Mode', modeDisplay],
+        ['Status', enq.status],
+      ];
   if (typeof enq.feeAmount === 'number') {
     details.push(['Consultation Fee', `₹${enq.feeAmount.toLocaleString('en-IN')}`]);
   }
@@ -283,7 +296,7 @@ export function buildTrayaConsultationEmailHtml(
                 <img src="${escapeHtml(`${baseUrl}/atmiya-email-logo.png`)}" alt="Atmiya Ayurveda" width="115" style="display:block;height:auto;max-width:115px;border:0;" />
               </div>
               <div style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#8B6F2E;margin:0 0 8px;">
-                CONSULTATION ${escapeHtml(enq.reference)}
+                ${isGeneralEnquiry ? 'GENERAL ENQUIRY' : 'CONSULTATION'} ${escapeHtml(enq.reference)}
               </div>
               <h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;font-weight:600;color:#111827;">
                 ${escapeHtml(title)}
