@@ -1,8 +1,26 @@
+import {
+  INITIAL_ARTICLES,
+  INITIAL_DOCTORS,
+  INITIAL_PRODUCTS,
+  INITIAL_SETTINGS,
+} from '../server/seedData.ts';
+import { injectSeoIntoHtml } from '../src/seo/htmlInjector.ts';
+import {
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  getLegacyRedirectTarget,
+  resolveSeoForRoute,
+  type SeoContextData,
+} from '../src/seo/seoConfig.ts';
 import { getServiceAccountAccessToken } from './crypto.ts';
-import { fsGetDoc } from './firestore.ts';
+import { fsGetDoc, loadPublicCatalog } from './firestore.ts';
 import { handleApiRequest } from './router.ts';
 import { syncShiprocketOrders } from './shiprocketSync.ts';
 import type { Env } from './types.ts';
+
+const STATIC_FILE_EXT_RE =
+  /\.(?:js|mjs|css|map|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|glb|gltf|json|zip|pdf|mp4|webm|txt|xml|html)$/i;
 
 async function handleDbImage(imageId: string, env: Env): Promise<Response> {
   if (!/^[a-zA-Z0-9_\-]+$/.test(imageId)) {
@@ -32,6 +50,25 @@ async function handleDbImage(imageId: string, env: Env): Promise<Response> {
   });
 }
 
+async function getSafeSeoCatalog(env: Env): Promise<SeoContextData> {
+  try {
+    const catalog = await loadPublicCatalog(env);
+    return {
+      products: catalog.products,
+      articles: catalog.articles,
+      doctors: catalog.doctors,
+      settings: catalog.settings,
+    };
+  } catch {
+    return {
+      products: INITIAL_PRODUCTS,
+      articles: INITIAL_ARTICLES,
+      doctors: INITIAL_DOCTORS,
+      settings: INITIAL_SETTINGS,
+    };
+  }
+}
+
 export default {
   scheduled(_event: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): void {
     ctx.waitUntil(syncShiprocketOrders(env));
@@ -55,7 +92,83 @@ export default {
       return handleDbImage(imageId, env);
     }
 
+    // 1. Legacy WordPress 301 permanent redirects
+    const redirectTarget = getLegacyRedirectTarget(pathname);
+    if (redirectTarget && redirectTarget !== pathname) {
+      return Response.redirect(`${url.origin}${redirectTarget}`, 301);
+    }
+
+    // 2. Dynamic robots.txt
+    if (pathname === '/robots.txt') {
+      return new Response(buildRobotsTxt(), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
+
+    // 3. Dynamic XML Sitemap
+    if (pathname === '/sitemap.xml') {
+      const catalog = await getSafeSeoCatalog(env);
+      return new Response(buildSitemapXml(catalog), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
+
+    // 4. Plain-text llms.txt
+    if (pathname === '/llms.txt') {
+      const catalog = await getSafeSeoCatalog(env);
+      return new Response(buildLlmsTxt(catalog), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
+
+    // 5. Static asset pass-through
+    if (
+      pathname.startsWith('/assets/') ||
+      pathname.startsWith('/models/') ||
+      pathname.startsWith('/download/') ||
+      pathname.startsWith('/.well-known/') ||
+      STATIC_FILE_EXT_RE.test(pathname)
+    ) {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
+      return new Response('Not found', { status: 404 });
+    }
+
+    // 6. HTML route handling with initial metadata injection + real HTTP 404s
     if (env.ASSETS) {
+      const indexUrl = new URL('/index.html', url.origin);
+      const assetResp = await env.ASSETS.fetch(new Request(indexUrl.toString(), { method: 'GET' }));
+      if (assetResp.ok) {
+        const html = await assetResp.text();
+        const catalog = await getSafeSeoCatalog(env);
+        const seo = resolveSeoForRoute(pathname, catalog);
+        const injectedHtml = injectSeoIntoHtml(html, seo);
+
+        const headers = new Headers(assetResp.headers);
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        headers.set('Cache-Control', 'no-cache');
+        if (seo.statusCode === 404) {
+          headers.set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return new Response(injectedHtml, {
+          status: seo.statusCode,
+          headers,
+        });
+      }
       return env.ASSETS.fetch(request);
     }
 

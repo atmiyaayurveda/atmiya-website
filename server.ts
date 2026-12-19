@@ -8,6 +8,14 @@ import http from 'http';
 import path from 'path';
 import { z } from 'zod';
 import { ATMIYA_SYSTEM_INSTRUCTION } from './server/atmiyaPrompt.ts';
+import { injectSeoIntoHtml } from './src/seo/htmlInjector.ts';
+import {
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  getLegacyRedirectTarget,
+  resolveSeoForRoute,
+} from './src/seo/seoConfig.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from './src/utils/shipping.ts';
 import type {
   ConsultationEnquiry,
@@ -5580,6 +5588,50 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
 
   const httpServer = http.createServer(app);
 
+  // ---------- SEO ENDPOINTS & LEGACY REDIRECTS ----------
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const target = getLegacyRedirectTarget(req.path);
+    if (target && target !== req.path) {
+      return res.redirect(301, target);
+    }
+    return next();
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.type('text/plain; charset=utf-8').send(buildRobotsTxt());
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const db = getDb();
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res
+      .type('application/xml; charset=utf-8')
+      .send(
+        buildSitemapXml({
+          products: db.products,
+          articles: db.articles,
+          settings: db.settings,
+        })
+      );
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    const db = getDb();
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res
+      .type('text/plain; charset=utf-8')
+      .send(
+        buildLlmsTxt({
+          products: db.products,
+          articles: db.articles,
+          doctors: db.doctors,
+          settings: db.settings,
+        })
+      );
+  });
+
   // ---------- VITE DEV MIDDLEWARE OR PRODUCTION STATIC ----------
   if (process.env.NODE_ENV !== 'production') {
     if (process.env.DISABLE_HMR === 'true') {
@@ -5653,9 +5705,27 @@ export class ErrorOverlay extends BaseEl {}
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    const distIndexPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (req, res) => {
+      try {
+        const html = fs.readFileSync(distIndexPath, 'utf-8');
+        const db = getDb();
+        const seo = resolveSeoForRoute(req.path, {
+          products: db.products,
+          articles: db.articles,
+          doctors: db.doctors,
+          settings: db.settings,
+        });
+        const injected = injectSeoIntoHtml(html, seo);
+        res.setHeader('Cache-Control', 'no-cache');
+        if (seo.statusCode === 404) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
+        return res.status(seo.statusCode).type('text/html; charset=utf-8').send(injected);
+      } catch {
+        return res.sendFile(distIndexPath);
+      }
     });
   }
 

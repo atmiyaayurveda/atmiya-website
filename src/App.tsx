@@ -26,11 +26,11 @@ import {
   PolicyPage,
 } from './pages/EditorialPages.tsx';
 import { HomePage } from './pages/HomePage.tsx';
+import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import { AssessmentsPage } from './pages/AssessmentsPage.tsx';
 import { ProductDetailPage } from './pages/ProductDetailPage.tsx';
 import { ShopPage } from './pages/ShopPage.tsx';
-
-const TITLE_BASE = 'Atmiya Ayurveda | Personalised Ayurvedic Care & Premium Herbal Formulations';
+import { SeoHead } from './components/SeoHead.tsx';
 
 const AppRouter: React.FC = () => {
   const { currentPath, navigate, cartOpen, searchOpen } = useStore();
@@ -230,69 +230,48 @@ const AppRouter: React.FC = () => {
     };
   }, [clearMotionTimers]);
 
-  useEffect(() => {
-    const map: Record<string, string> = {
-      '/': TITLE_BASE,
-      '/shop': 'Shop Herbal Formulations | Atmiya Ayurveda',
-      '/cart': 'Shopping Bag | Atmiya Ayurveda',
-      '/checkout': 'Checkout | Atmiya Ayurveda',
-      '/order-confirmation': 'Order Confirmation | Atmiya Ayurveda',
-      '/about': 'About Us | Atmiya Ayurveda',
-      '/about-us': 'About Us | Atmiya Ayurveda',
-      '/philosophy': 'About Us | Atmiya Ayurveda',
-      '/consultations': 'Personalised Consultations | Atmiya Ayurveda',
-      '/doctors': 'Our Doctors | Atmiya Ayurveda',
-      '/journal': 'Botanical Journal | Atmiya Ayurveda',
-      '/assessments': 'Ayurvedic Assessments | Atmiya Ayurveda',
-      '/contact': 'Contact & Clinic Hours | Atmiya Ayurveda',
-      '/account': 'Customer Account | Atmiya Ayurveda',
-      '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114': 'Clinic Administration | Atmiya Ayurveda',
-      '/privacy-policy': 'Privacy Policy | Atmiya Ayurveda',
-      '/terms': 'Terms and Conditions | Atmiya Ayurveda',
-      '/shipping-policy': 'Shipping Policy | Atmiya Ayurveda',
-      '/refund-policy': 'Return and Refund Policy | Atmiya Ayurveda',
-      '/cancellation-policy': 'Cancellation Policy | Atmiya Ayurveda',
-      '/medical-disclaimer': 'Medical Disclaimer | Atmiya Ayurveda',
-    };
-    document.title = map[currentPath] || TITLE_BASE;
-  }, [currentPath]);
+  const normalizedPath =
+    currentPath.length > 1 && currentPath.endsWith('/')
+      ? currentPath.slice(0, -1)
+      : currentPath || '/';
 
   const renderPage = () => {
-    if (currentPath === '/' || currentPath === '') return <HomePage />;
-    if (currentPath === '/shop') return <ShopPage />;
-    if (currentPath.startsWith('/product/')) {
-      return <ProductDetailPage slug={currentPath.replace('/product/', '')} />;
+    if (normalizedPath === '/') return <HomePage />;
+    if (normalizedPath === '/shop') return <ShopPage />;
+    if (normalizedPath.startsWith('/product/')) {
+      return <ProductDetailPage slug={normalizedPath.replace('/product/', '')} />;
     }
-    if (currentPath === '/cart') return <CartPage />;
-    if (currentPath === '/checkout') return <CheckoutPage />;
-    if (currentPath === '/order-confirmation') return <OrderConfirmationPage />;
-    if (currentPath === '/about' || currentPath === '/about-us' || currentPath === '/philosophy') {
+    if (normalizedPath === '/cart') return <CartPage />;
+    if (normalizedPath === '/checkout') return <CheckoutPage />;
+    if (normalizedPath === '/order-confirmation') return <OrderConfirmationPage />;
+    if (normalizedPath === '/about' || normalizedPath === '/about-us' || normalizedPath === '/philosophy') {
       return <PhilosophyPage />;
     }
-    if (currentPath === '/consultations') return <ConsultationsPage />;
-    if (currentPath === '/doctors') return <DoctorsPage />;
-    if (currentPath === '/journal') return <JournalPage />;
-    if (currentPath.startsWith('/journal/')) {
-      return <ArticleDetailPage slug={currentPath.replace('/journal/', '')} />;
+    if (normalizedPath === '/consultations') return <ConsultationsPage />;
+    if (normalizedPath === '/doctors') return <DoctorsPage />;
+    if (normalizedPath === '/journal') return <JournalPage />;
+    if (normalizedPath.startsWith('/journal/')) {
+      return <ArticleDetailPage slug={normalizedPath.replace('/journal/', '')} />;
     }
-    if (currentPath === '/assessments') return <AssessmentsPage />;
-    if (currentPath === '/contact') return <ContactPage />;
-    if (currentPath === '/account') return <AccountPage />;
-    if (currentPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114') return <AdminPage />;
-    if (currentPath === '/privacy-policy') return <PolicyPage type="privacy" />;
-    if (currentPath === '/terms') return <PolicyPage type="terms" />;
-    if (currentPath === '/shipping-policy') return <PolicyPage type="shipping" />;
-    if (currentPath === '/refund-policy') return <PolicyPage type="refund" />;
-    if (currentPath === '/cancellation-policy') return <PolicyPage type="cancellation" />;
-    if (currentPath === '/medical-disclaimer') return <PolicyPage type="disclaimer" />;
-    return <HomePage />;
+    if (normalizedPath === '/assessments') return <AssessmentsPage />;
+    if (normalizedPath === '/contact') return <ContactPage />;
+    if (normalizedPath === '/account') return <AccountPage />;
+    if (normalizedPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114') return <AdminPage />;
+    if (normalizedPath === '/privacy-policy') return <PolicyPage type="privacy" />;
+    if (normalizedPath === '/terms') return <PolicyPage type="terms" />;
+    if (normalizedPath === '/shipping-policy') return <PolicyPage type="shipping" />;
+    if (normalizedPath === '/refund-policy') return <PolicyPage type="refund" />;
+    if (normalizedPath === '/cancellation-policy') return <PolicyPage type="cancellation" />;
+    if (normalizedPath === '/medical-disclaimer') return <PolicyPage type="disclaimer" />;
+    return <NotFoundPage />;
   };
 
-  const isAdminRoute = currentPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114';
+  const isAdminRoute = normalizedPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114';
 
   if (isAdminRoute) {
     return (
       <div className="relative min-h-screen flex flex-col">
+        <SeoHead />
         <main className="flex-1">{renderPage()}</main>
         <Overlays />
       </div>
@@ -320,6 +299,7 @@ const AppRouter: React.FC = () => {
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[#030305] text-[#FFFFFF] antialiased">
+      <SeoHead />
       {/* Layer 1: Upright Dark Push-Over Navigation Menu Underneath */}
       <MobilePushMenu
         isOpen={mobileMenuOpen}

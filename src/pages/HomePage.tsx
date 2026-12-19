@@ -585,6 +585,8 @@ export const HomePage: React.FC = () => {
               <img
                 src="/assets/atmiya/pulse-reading-marma.webp"
                 alt="Traditional Nadi Pariksha pulse assessment and Marma therapy at Atmiya Ayurveda"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-56 object-cover object-center"
               />
             </div>

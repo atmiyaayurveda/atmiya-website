@@ -1,6 +1,13 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114
 Disallow: /api/
+Disallow: /cart
+Disallow: /checkout
+Disallow: /order-confirmation
+Disallow: /account
+Disallow: /*?*s=
+Disallow: /*?*search=
 
 Sitemap: https://atmiyaayurveda.com/sitemap.xml
