@@ -561,6 +561,37 @@ export async function handleApiRequest(
       return jsonRes({ coupons: active });
     }
 
+    // Pincode lookup proxy (avoids CORS issues with India Post API)
+    if (method === 'GET' && route.startsWith('/pincode/')) {
+      const pinCode = route.split('/pincode/')[1]?.trim();
+      if (!pinCode || !/^\d{6}$/.test(pinCode)) {
+        return jsonRes({ error: 'Valid 6-digit PIN code required.' }, 400);
+      }
+      try {
+        const resp = await fetch(`https://api.postalpincode.in/pincode/${encodeURIComponent(pinCode)}`);
+        if (!resp.ok) {
+          return jsonRes({ error: 'Pincode service unavailable.' }, 502);
+        }
+        const data = await resp.json();
+        if (
+          Array.isArray(data) &&
+          data[0]?.Status === 'Success' &&
+          Array.isArray(data[0].PostOffice) &&
+          data[0].PostOffice.length > 0
+        ) {
+          const po = data[0].PostOffice[0];
+          return jsonRes({
+            city: po.District || po.Block || po.Circle || '',
+            state: po.State || '',
+            country: po.Country || 'India',
+          });
+        }
+        return jsonRes({ error: 'PIN code not found.' }, 404);
+      } catch {
+        return jsonRes({ error: 'Pincode lookup failed.' }, 502);
+      }
+    }
+
     if (method === 'POST' && route === '/coupons/validate') {
       const body = await readJsonBody(req);
       const code = sanitizeText(body.code, 40).toUpperCase();

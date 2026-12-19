@@ -521,27 +521,17 @@ export const CheckoutPage: React.FC = () => {
     }
   }, [customerUser]);
 
-  // Auto-fill city and state from PIN code using India Post API
+  // Auto-fill city and state from PIN code using India Post API (via server proxy to avoid CORS)
   useEffect(() => {
     const cleanPin = pinCode.trim();
     if (!/^\d{6}$/.test(cleanPin)) return;
 
     const controller = new AbortController();
-    fetch(`https://api.postalpincode.in/pincode/${cleanPin}`, { signal: controller.signal })
+    fetch(`/api/pincode/${cleanPin}`, { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
-        if (
-          Array.isArray(data) &&
-          data[0]?.Status === 'Success' &&
-          Array.isArray(data[0].PostOffice) &&
-          data[0].PostOffice.length > 0
-        ) {
-          const po = data[0].PostOffice[0];
-          const district = po.District || po.Block || po.Circle || '';
-          const state = po.State || '';
-          if (district) setCity(district);
-          if (state) setStateName(state);
-        }
+        if (data.city) setCity(data.city);
+        if (data.state) setStateName(data.state);
       })
       .catch(() => {
         // Ignore network/abort errors
