@@ -27,6 +27,14 @@ import {
 } from './pages/EditorialPages.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
+import {
+  AndheriWestClinicPage,
+  DoctorDetailPage,
+  HerbsPage,
+  NadiParikshaPage,
+  OnlineConsultationPage,
+  PanchakarmaConsultationPage,
+} from './pages/SeoLandingPages.tsx';
 import { AssessmentsPage } from './pages/AssessmentsPage.tsx';
 import { ProductDetailPage } from './pages/ProductDetailPage.tsx';
 import { ShopPage } from './pages/ShopPage.tsx';
@@ -248,7 +256,14 @@ const AppRouter: React.FC = () => {
       return <PhilosophyPage />;
     }
     if (normalizedPath === '/consultations') return <ConsultationsPage />;
+    if (normalizedPath === '/online-consultation') return <OnlineConsultationPage />;
+    if (normalizedPath === '/nadi-pariksha-mumbai') return <NadiParikshaPage />;
+    if (normalizedPath === '/panchakarma-consultation') return <PanchakarmaConsultationPage />;
+    if (normalizedPath === '/ayurvedic-clinic-andheri-west') return <AndheriWestClinicPage />;
     if (normalizedPath === '/doctors') return <DoctorsPage />;
+    if (normalizedPath === '/doctors/dr-sahaj-shah') return <DoctorDetailPage doctorId="doc-sahaj" />;
+    if (normalizedPath === '/doctors/dr-pranita-shah') return <DoctorDetailPage doctorId="doc-pranita" />;
+    if (normalizedPath === '/herbs') return <HerbsPage />;
     if (normalizedPath === '/journal') return <JournalPage />;
     if (normalizedPath.startsWith('/journal/')) {
       return <ArticleDetailPage slug={normalizedPath.replace('/journal/', '')} />;

@@ -3,6 +3,7 @@ import { Instagram, Mail, MapPin, Phone } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { formatClinicAddress, formatClinicHours } from '../utils/display.ts';
 import { requestOpenCookieSettings } from '../utils/cookies.ts';
+import { trackEvent } from '../utils/analytics.ts';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
 
 export const Footer: React.FC = () => {
@@ -62,7 +63,7 @@ export const Footer: React.FC = () => {
             </p>
             <p className="font-body text-sm text-[#E8DFD0]/85 leading-relaxed max-w-sm">
               We begin by listening. Personalised Ayurvedic consultations, thoughtfully developed
-              herbal formulations, and compassionate guidance in Andheri West, Mumbai and online.
+              herbal formulations, and compassionate guidance in Andheri West &amp; Malad West, Mumbai and online.
             </p>
 
             <div className="flex items-center gap-3 pt-2">
@@ -83,9 +84,10 @@ export const Footer: React.FC = () => {
                 <Mail className="w-4 h-4" />
               </a>
               <a
-                href="https://wa.me/919769113556"
+                href="https://wa.me/919769365699"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'footer' })}
                 aria-label="WhatsApp Atmiya Ayurveda"
                 className="w-10 h-10 rounded-full border border-[#D4AF37]/35 flex items-center justify-center text-[#E7D3A1] hover:bg-[#D4AF37] hover:text-[#24152F] transition"
               >
@@ -100,69 +102,33 @@ export const Footer: React.FC = () => {
               Explore
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/about')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  About Atmiya Ayurveda
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/shop')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Shop Formulations
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/consultations')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Consultations
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/doctors')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Our Doctors
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/journal')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Botanical Journal
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/assessments')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Assessments
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/contact')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Contact &amp; Clinic Hours
-                </button>
-              </li>
+              {[
+                { label: 'About Atmiya Ayurveda', href: '/about' },
+                { label: 'Ayurvedic Consultations', href: '/consultations' },
+                { label: 'Online Consultation', href: '/online-consultation' },
+                { label: 'Nadi Pariksha Mumbai', href: '/nadi-pariksha-mumbai' },
+                { label: 'Panchakarma Consultation', href: '/panchakarma-consultation' },
+                { label: 'Andheri West Clinic', href: '/ayurvedic-clinic-andheri-west' },
+                { label: 'Our Doctors', href: '/doctors' },
+                { label: 'Shop Formulations', href: '/shop' },
+                { label: 'Ayurvedic Herbs', href: '/herbs' },
+                { label: 'Botanical Journal', href: '/journal' },
+                { label: 'Assessments', href: '/assessments' },
+                { label: 'Contact & Clinic Hours', href: '/contact' },
+              ].map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(link.href);
+                    }}
+                    className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -172,60 +138,27 @@ export const Footer: React.FC = () => {
               Policies &amp; Care
             </h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/privacy-policy')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/terms')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Terms and Conditions
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/shipping-policy')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Shipping Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/refund-policy')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Return and Refund Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/cancellation-policy')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Cancellation Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate('/medical-disclaimer')}
-                  className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
-                >
-                  Medical Disclaimer
-                </button>
-              </li>
+              {[
+                { label: 'Privacy Policy', href: '/privacy-policy' },
+                { label: 'Terms and Conditions', href: '/terms' },
+                { label: 'Shipping Policy', href: '/shipping-policy' },
+                { label: 'Return and Refund Policy', href: '/refund-policy' },
+                { label: 'Cancellation Policy', href: '/cancellation-policy' },
+                { label: 'Medical Disclaimer', href: '/medical-disclaimer' },
+              ].map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(link.href);
+                    }}
+                    className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
               <li>
                 <button
                   type="button"
@@ -252,9 +185,21 @@ export const Footer: React.FC = () => {
               <p>
                 <a
                   href="tel:+919769113556"
+                  onClick={() => trackEvent('phone_enquiry_click', { location: 'footer' })}
                   className="hover:text-[#E7D3A1] font-numeric transition-colors"
                 >
-                  +91 9769113556
+                  Call: +91 97691 13556
+                </a>
+              </p>
+              <p>
+                <a
+                  href="https://wa.me/919769365699"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'footer_text' })}
+                  className="hover:text-[#E7D3A1] font-numeric transition-colors"
+                >
+                  WhatsApp: +91 97693 65699
                 </a>
               </p>
               <p>
@@ -279,7 +224,7 @@ export const Footer: React.FC = () => {
           </p>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#D6D1E0] font-nav">
             <p>© {year} Atmiya Ayurveda. All rights reserved.</p>
-            <p>Andheri West, Mumbai · atmiyaayurveda.com</p>
+            <p>Andheri West &amp; Malad West, Mumbai · atmiyaayurveda.com</p>
           </div>
         </div>
       </div>

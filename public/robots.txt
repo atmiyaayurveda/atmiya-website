@@ -10,19 +10,8 @@ Disallow: /account
 Disallow: /*?*s=
 Disallow: /*?*search=
 
+# AI Search / Retrieval Crawlers (Allowed on public content)
 User-agent: OAI-SearchBot
-Allow: /
-Disallow: /admin
-Disallow: /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114
-Disallow: /api/
-Disallow: /cart
-Disallow: /checkout
-Disallow: /order-confirmation
-Disallow: /account
-Disallow: /*?*s=
-Disallow: /*?*search=
-
-User-agent: GPTBot
 Allow: /
 Disallow: /admin
 Disallow: /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114
@@ -46,28 +35,20 @@ Disallow: /account
 Disallow: /*?*s=
 Disallow: /*?*search=
 
+# AI Training Crawlers (Separated & Disallowed by admin policy)
+User-agent: GPTBot
+Disallow: /
+
 User-agent: ClaudeBot
-Allow: /
-Disallow: /admin
-Disallow: /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114
-Disallow: /api/
-Disallow: /cart
-Disallow: /checkout
-Disallow: /order-confirmation
-Disallow: /account
-Disallow: /*?*s=
-Disallow: /*?*search=
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
 
 User-agent: Applebot-Extended
-Allow: /
-Disallow: /admin
-Disallow: /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114
-Disallow: /api/
-Disallow: /cart
-Disallow: /checkout
-Disallow: /order-confirmation
-Disallow: /account
-Disallow: /*?*s=
-Disallow: /*?*search=
+Disallow: /
 
 Sitemap: https://atmiyaayurveda.com/sitemap.xml

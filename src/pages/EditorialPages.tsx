@@ -24,6 +24,7 @@ import {
   POLICY_PAGES_META,
 } from '../data/aboutDefaults.ts';
 import { formatClinicAddress, formatClinicHours } from '../utils/display.ts';
+import { trackEvent } from '../utils/analytics.ts';
 import ivoryBotanicalMortarImg from '../assets/images/ivory_botanical_mortar_1796381905902.jpg';
 import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { BotanicalDivider, DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
@@ -491,14 +492,55 @@ export const ConsultationsPage: React.FC = () => (
               Clinic Address &amp; Support
             </p>
             <p className="text-sm text-[#FFFFFF] font-semibold">
-              Atmiya Ayurveda Clinic — Andheri West, Mumbai
+              Atmiya Ayurveda — Andheri West &amp; Malad West, Mumbai
             </p>
             <p className="text-xs text-[#D6D1E0] leading-relaxed">
               Once your appointment slot is booked, that time slot remains reserved until your
               appointment time (reopening only if cancelled or rescheduled) and an automated
-              confirmation is delivered to your email and our clinic at{' '}
-              <span className="text-[#E7D3A1] font-medium">atmiyaayurveda@gmail.com</span>.
+              confirmation is delivered to your email. For enquiries, write to{' '}
+              <a
+                href="mailto:contact@atmiyaayurveda.com"
+                className="text-[#E7D3A1] font-medium hover:underline"
+              >
+                contact@atmiyaayurveda.com
+              </a>
+              , call{' '}
+              <a
+                href="tel:+919769113556"
+                onClick={() => trackEvent('phone_enquiry_click', { location: 'consultations' })}
+                className="text-[#E7D3A1] font-medium hover:underline"
+              >
+                +91 97691 13556
+              </a>{' '}
+              or WhatsApp{' '}
+              <a
+                href="https://wa.me/919769365699"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'consultations' })}
+                className="text-[#E7D3A1] font-medium hover:underline"
+              >
+                +91 97693 65699
+              </a>
+              .
             </p>
+            <div className="pt-2 flex flex-wrap gap-2 text-xs">
+              <a href="/online-consultation" className="text-[#E7D3A1] hover:underline">
+                Online Consultation
+              </a>
+              <span className="text-white/30">·</span>
+              <a href="/nadi-pariksha-mumbai" className="text-[#E7D3A1] hover:underline">
+                Nadi Pariksha
+              </a>
+              <span className="text-white/30">·</span>
+              <a href="/panchakarma-consultation" className="text-[#E7D3A1] hover:underline">
+                Panchakarma
+              </a>
+              <span className="text-white/30">·</span>
+              <a href="/ayurvedic-clinic-andheri-west" className="text-[#E7D3A1] hover:underline">
+                Andheri West Clinic
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -538,7 +580,7 @@ export const DoctorsPage: React.FC = () => {
               Clinical Leadership &amp; Founders
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFFFF]">
-              Atmiya Ayurveda, Andheri West
+              Atmiya Ayurveda — Andheri West &amp; Malad West, Mumbai
             </h2>
             <p className="text-sm sm:text-base text-[#E2DFEB] leading-relaxed">
               Dr. Sahaj S. Shah and Dr. Pranita S. Shah co-founded Atmiya Ayurveda to preserve
@@ -584,13 +626,26 @@ export const DoctorsPage: React.FC = () => {
                   ))}
                 </ul>
 
-                <button
-                  type="button"
-                  onClick={() => navigate('/consultations')}
-                  className="min-h-[44px] px-6 py-3 plum-pill-btn text-xs font-nav tracking-[0.1em] uppercase font-semibold"
-                >
-                  Book a Consultation
-                </button>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/consultations')}
+                    className="min-h-[44px] px-6 py-3 plum-pill-btn text-xs font-nav tracking-[0.1em] uppercase font-semibold"
+                  >
+                    Book a Consultation
+                  </button>
+                  <a
+                    href={doc.id === 'doc-sahaj' ? '/doctors/dr-sahaj-shah' : '/doctors/dr-pranita-shah'}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(doc.id === 'doc-sahaj' ? '/doctors/dr-sahaj-shah' : '/doctors/dr-pranita-shah');
+                    }}
+                    className="min-h-[44px] px-5 py-3 rounded-full border border-white/25 bg-white/5 text-xs font-nav tracking-[0.08em] uppercase font-semibold text-[#E7D3A1] hover:border-[#D4AF37]/60 inline-flex items-center gap-1.5"
+                  >
+                    View Profile
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           ))}
@@ -805,7 +860,13 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] leading-tight">
                 {article.title}
               </h1>
-              <p className="text-sm font-nav text-[#E7D3A1]">{article.author}</p>
+              <p className="text-sm font-nav text-[#E7D3A1]">
+                Author: {article.author} · Medically Reviewed by Dr. Sahaj S. Shah &amp; Dr. Pranita S. Shah
+              </p>
+              <p className="text-xs text-[#D6D1E0]">
+                Published: {article.publishedDate} · Traditional Ayurvedic educational concepts are
+                presented distinctly from modern clinical evidence.
+              </p>
             </header>
 
             <div className="space-y-5 text-base sm:text-lg text-[#E2DFEB] leading-[1.8]">
@@ -851,8 +912,8 @@ export const ContactPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="obsidian-glass rounded-[24px] p-8 space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="obsidian-glass rounded-[24px] p-7 space-y-5">
             <h2 className="font-editorial text-3xl text-[#FFFFFF]">Andheri West Clinic</h2>
             <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
               <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
@@ -865,32 +926,69 @@ export const ContactPage: React.FC = () => {
             <div className="flex flex-wrap gap-3 pt-2">
               <a
                 href="tel:+919769113556"
+                onClick={() => trackEvent('phone_enquiry_click', { location: 'contact_andheri' })}
                 className="min-h-[44px] px-4 py-2 ivory-pill-btn text-xs font-nav font-semibold inline-flex items-center gap-2"
               >
                 <Phone className="w-4 h-4" strokeWidth={1.5} />
-                Call Clinic
+                Call +91 97691 13556
               </a>
-              <button
-                type="button"
-                onClick={() => navigate('/consultations')}
-                className="min-h-[44px] px-5 py-2 plum-pill-btn text-xs font-nav font-semibold"
+              <a
+                href="/ayurvedic-clinic-andheri-west"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/ayurvedic-clinic-andheri-west');
+                }}
+                className="min-h-[44px] px-5 py-2 plum-pill-btn text-xs font-nav font-semibold inline-flex items-center"
               >
-                Book Consultation
-              </button>
+                Clinic Details
+              </a>
             </div>
           </div>
 
-          <div className="obsidian-glass rounded-[28px] p-8 space-y-5">
+          <div className="obsidian-glass rounded-[24px] p-7 space-y-5">
+            <h2 className="font-editorial text-3xl text-[#FFFFFF]">Malad West Clinic</h2>
+            <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
+              <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <span>Malad West, Mumbai, Maharashtra, India (Full street address shared upon booking)</span>
+            </p>
+            <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
+              <Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <span>{formatClinicHours(settings.clinicHours)}</span>
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a
+                href="/consultations"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('/consultations');
+                }}
+                className="min-h-[44px] px-5 py-2 plum-pill-btn text-xs font-nav font-semibold inline-flex items-center"
+              >
+                Book Appointment
+              </a>
+            </div>
+          </div>
+
+          <div className="obsidian-glass rounded-[24px] p-7 space-y-5">
             <h2 className="font-editorial text-3xl text-[#FFFFFF]">Direct Channels</h2>
             <div className="space-y-4 text-sm">
               <a
-                href="https://wa.me/919769113556"
+                href="https://wa.me/919769365699"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'contact' })}
                 className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
               >
                 <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
-                WhatsApp: +91 9769113556
+                WhatsApp: +91 97693 65699
+              </a>
+              <a
+                href="tel:+919769113556"
+                onClick={() => trackEvent('phone_enquiry_click', { location: 'contact' })}
+                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+              >
+                <Phone className="w-4 h-4 text-[#D4AF37]" />
+                Call: +91 97691 13556
               </a>
               <a
                 href="mailto:contact@atmiyaayurveda.com"

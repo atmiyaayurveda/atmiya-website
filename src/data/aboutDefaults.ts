@@ -19,7 +19,7 @@ export const DEFAULT_POLICIES_CONTENT: Record<PolicyPageKey, string> = {
   refund:
     'Due to the hygiene and safety standards of Ayurvedic herbal formulations, opened or unsealed products cannot be returned once delivered unless received damaged, defective, or incorrect.\n\nTo report a damaged or incorrect shipment within 48 hours of delivery, contact contact@atmiyaayurveda.com or +91 9769113556 with your order reference.',
   cancellation:
-    'Orders may be requested for cancellation prior to dispatch by contacting Atmiya Ayurveda on +91 9769113556 or atmiyaayurveda@gmail.com with your unique order reference.\n\nConsultation requests may be rescheduled or cancelled prior to confirmation with the clinic.',
+    'Orders may be requested for cancellation prior to dispatch by contacting Atmiya Ayurveda on +91 97691 13556 or contact@atmiyaayurveda.com with your unique order reference.\n\nConsultation requests may be rescheduled or cancelled prior to confirmation with the clinic.',
   disclaimer:
     'Information provided on this website is for educational and general informational purposes. Ayurvedic recommendations should be personalised under the guidance of a qualified healthcare practitioner. Do not discontinue prescribed medical treatment without consulting your treating physician.\n\nNo content on this website constitutes a guarantee of cure, clinical outcome, or emergency medical care.',
 };
@@ -113,11 +113,12 @@ export const DEFAULT_ABOUT_US_CONFIG: AboutUsConfig = {
   ],
   feesHeading: 'What Are the Consultation Fees?',
   feesNote:
-    'Consultation fees at Atmiya Ayurveda are ₹1,500 for an in-person visit that includes pulse reading, ₹1,000 for a first online consultation, and ₹750 for a follow-up once every three months. Fees may change and are confirmed when you book.',
+    'Consultation fees at Atmiya Ayurveda are ₹1,500 for a first in-person visit in Mumbai (including Nadi Pariksha pulse reading) and ₹500 for an in-person follow-up; ₹1,000 for a first online video consultation and ₹350 for an online follow-up. Fees are confirmed when you book.',
   feeTiers: [
-    'In person, including pulse reading: ₹1,500',
-    'Online, first consultation: ₹1,000',
-    'Follow-up, once every three months: ₹750',
+    'In-person clinic (first-time, with pulse reading): ₹1,500',
+    'In-person clinic (follow-up): ₹500',
+    'Online video (first-time consultation): ₹1,000',
+    'Online video (follow-up): ₹350',
   ],
   whyChooseHeading: 'Why Choose Us?',
   whyChooseIntro:

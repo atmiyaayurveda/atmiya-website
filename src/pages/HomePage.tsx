@@ -16,6 +16,7 @@ import {
   formatClinicHours,
   hasVerifiedMapsUrl,
 } from '../utils/display.ts';
+import { trackEvent } from '../utils/analytics.ts';
 import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
 import { ComingSoonSection } from '../components/ComingSoonSection.tsx';
@@ -799,16 +800,29 @@ export const HomePage: React.FC = () => {
 
             <div className="divide-y divide-white/15 text-sm">
               <a
-                href="https://wa.me/919769113556"
+                href="https://wa.me/919769365699"
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'home' })}
                 className="py-3.5 flex items-center justify-between text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
               >
                 <span className="inline-flex items-center gap-3">
                   <MessageCircle className="w-4 h-4 text-[#D4AF37]" strokeWidth={1.5} />
                   WhatsApp
                 </span>
-                <span className="font-numeric font-medium">+91 9769113556</span>
+                <span className="font-numeric font-medium">+91 97693 65699</span>
+              </a>
+
+              <a
+                href="tel:+919769113556"
+                onClick={() => trackEvent('phone_enquiry_click', { location: 'home' })}
+                className="py-3.5 flex items-center justify-between text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+              >
+                <span className="inline-flex items-center gap-3">
+                  <Phone className="w-4 h-4 text-[#D4AF37]" strokeWidth={1.5} />
+                  Call Clinic
+                </span>
+                <span className="font-numeric font-medium">+91 97691 13556</span>
               </a>
 
               <a
@@ -838,9 +852,9 @@ export const HomePage: React.FC = () => {
               <div className="py-3.5 flex items-center justify-between text-[#FFFFFF]">
                 <span className="inline-flex items-center gap-3">
                   <MapPin className="w-4 h-4 text-[#D4AF37]" strokeWidth={1.5} />
-                  Location
+                  Locations
                 </span>
-                <span className="font-medium">Andheri West, Mumbai</span>
+                <span className="font-medium">Andheri West &amp; Malad West, Mumbai</span>
               </div>
             </div>
           </div>

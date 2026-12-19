@@ -303,14 +303,17 @@ export const HeroSection: React.FC = () => {
 
       {/* Centered Editorial Headline & CTAs */}
       <div className="max-w-4xl mx-auto w-full text-center space-y-5 sm:space-y-6 relative z-[20] px-2">
-        <p className="font-nav text-xs tracking-[0.08em] text-[#E7D3A1] font-medium">
-          Rooted in Ayurveda · Refined for today
-        </p>
-        <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#FFFFFF] [text-shadow:0_10px_30px_rgba(15,7,22,0.55)]">
+        <h1 className="font-nav text-xs tracking-[0.08em] text-[#E7D3A1] font-medium">
+          Ayurvedic Clinic in Mumbai · Rooted in Ayurveda
+        </h1>
+        <p
+          role="presentation"
+          className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#FFFFFF] [text-shadow:0_10px_30px_rgba(15,7,22,0.55)]"
+        >
           Nature&apos;s <span className="text-[#D4AF37]">Wisdom.</span>
           <br />
           Modern Wellness.
-        </h1>
+        </p>
         <p className="font-body text-sm sm:text-lg text-[#E2DFEB] max-w-2xl mx-auto leading-relaxed">
           Thoughtfully developed Ayurvedic herbal formulations, guided by knowledge, quality and
           personalised care.
