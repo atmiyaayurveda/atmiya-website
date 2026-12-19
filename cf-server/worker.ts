@@ -78,8 +78,11 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    // 0. Canonical HTTPS hostname redirect (www -> non-www)
-    if (url.hostname === 'www.atmiyaayurveda.com') {
+    // 0. Canonical HTTPS hostname redirect (www -> non-www), except Search Console verification file
+    if (
+      url.hostname === 'www.atmiyaayurveda.com' &&
+      pathname !== '/googlef464f08ac5dddfa3.html'
+    ) {
       return Response.redirect(`https://atmiyaayurveda.com${pathname}${url.search}`, 301);
     }
 
