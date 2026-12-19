@@ -25,6 +25,7 @@ import {
 } from '../data/aboutDefaults.ts';
 import { formatClinicAddress, formatClinicHours } from '../utils/display.ts';
 import ivoryBotanicalMortarImg from '../assets/images/ivory_botanical_mortar_1796381905902.jpg';
+import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { BotanicalDivider, DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
 import { ConsultationForm } from '../components/ConsultationForm.tsx';
 import { GoldSeparator, MagneticButton } from '../components/LuxuryChrome.tsx';
@@ -500,6 +501,10 @@ export const ConsultationsPage: React.FC = () => (
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="pt-8">
+        <AeoFaqSection />
       </div>
     </div>
   </div>

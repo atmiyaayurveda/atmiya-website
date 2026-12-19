@@ -18,6 +18,7 @@ function escapeHtmlText(value: string): string {
 export function injectSeoIntoHtml(html: string, seo: SeoResolution): string {
   const safeTitle = escapeHtmlText(seo.title);
   const safeDesc = escapeHtmlAttr(seo.description);
+  const safeKeywords = escapeHtmlAttr(seo.keywords);
   const safeCanonical = escapeHtmlAttr(seo.canonicalUrl);
   const safeRobots = escapeHtmlAttr(seo.robots);
   const safeOgType = escapeHtmlAttr(seo.ogType);
@@ -32,9 +33,11 @@ export function injectSeoIntoHtml(html: string, seo: SeoResolution): string {
   // Strip existing managed SEO tags so we never duplicate
   out = out
     .replace(/<meta\s+name="description"[^>]*>/gi, '')
+    .replace(/<meta\s+name="keywords"[^>]*>/gi, '')
     .replace(/<meta\s+name="robots"[^>]*>/gi, '')
+    .replace(/<meta\s+name="geo\.(?:region|placename)"[^>]*>/gi, '')
     .replace(/<link\s+rel="canonical"[^>]*>/gi, '')
-    .replace(/<meta\s+property="og:(?:title|description|type|url|site_name|image)"[^>]*>/gi, '')
+    .replace(/<meta\s+property="og:(?:title|description|type|url|site_name|image|locale)"[^>]*>/gi, '')
     .replace(/<meta\s+name="twitter:(?:card|title|description|image)"[^>]*>/gi, '')
     .replace(/<script\s+type="application\/ld\+json"\s+data-atmiya-seo="true"[\s\S]*?<\/script>/gi, '');
 
@@ -50,8 +53,12 @@ export function injectSeoIntoHtml(html: string, seo: SeoResolution): string {
 
   const injectedBlock = [
     `    <meta name="description" content="${safeDesc}" />`,
+    `    <meta name="keywords" content="${safeKeywords}" />`,
     `    <meta name="robots" content="${safeRobots}" />`,
+    `    <meta name="geo.region" content="IN-MH" />`,
+    `    <meta name="geo.placename" content="Mumbai, Maharashtra" />`,
     `    <link rel="canonical" href="${safeCanonical}" />`,
+    `    <meta property="og:locale" content="en_IN" />`,
     `    <meta property="og:title" content="${escapeHtmlAttr(seo.title)}" />`,
     `    <meta property="og:description" content="${safeDesc}" />`,
     `    <meta property="og:type" content="${safeOgType}" />`,
@@ -68,5 +75,15 @@ export function injectSeoIntoHtml(html: string, seo: SeoResolution): string {
     .join('\n');
 
   out = out.replace(/<\/head>/i, `${injectedBlock}\n  </head>`);
+
+  // Inject semantic HTML snapshot inside <div id="root"> for non-JS crawlers & AI engines.
+  // React createRoot() cleanly replaces everything inside #root when JS executes.
+  if (seo.bodySnapshotHtml) {
+    out = out.replace(
+      /<div id="root"><\/div>/i,
+      `<div id="root">${seo.bodySnapshotHtml}</div>`
+    );
+  }
+
   return out;
 }

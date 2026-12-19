@@ -1,5 +1,6 @@
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
+import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
 
 export const SITE_URL = 'https://atmiyaayurveda.com';
 export const SITE_NAME = 'Atmiya Ayurveda';
@@ -14,6 +15,35 @@ export const VERIFIED_CONTACT = {
   instagram: 'https://www.instagram.com/atmiyaayurveda/',
   instagramHandle: '@atmiyaayurveda',
 } as const;
+
+export const CORE_KNOWS_ABOUT = [
+  'Ayurveda',
+  'Ayurvedic clinic in Mumbai',
+  'Ayurvedic consultation',
+  'Online Ayurvedic consultation',
+  'Ayurvedic medicine and herbal formulations',
+  'Nadi Pariksha (Ayurvedic pulse reading)',
+  'Marma therapy',
+  'Prakriti and Vikriti assessment',
+  'Kayachikitsa (Ayurvedic internal medicine)',
+  'Dinacharya and Ritucharya',
+  'Digestive wellness in Ayurveda',
+  'Integrative supportive Ayurvedic care',
+] as const;
+
+export const MUMBAI_AREA_SERVED = [
+  'Andheri West, Mumbai',
+  'Amboli, Andheri West',
+  'Malad West, Mumbai',
+  'Goregaon, Mumbai',
+  'Juhu, Mumbai',
+  'Versova, Mumbai',
+  'Bandra, Mumbai',
+  'Kandivali, Mumbai',
+  'Mumbai, Maharashtra',
+  'India (Online Video Consultation)',
+  'Worldwide (Online Video Consultation)',
+] as const;
 
 export const LEGACY_REDIRECTS: Record<string, string> = {
   '/about-us': '/about',
@@ -96,17 +126,51 @@ function isConfirmedValue(val: string | undefined): boolean {
   return Boolean(val && !val.includes('[ADD') && !val.includes('[VERIFY'));
 }
 
+function esc(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderSnapshotShell(opts: {
+  h1: string;
+  intro: string;
+  bodyHtml: string;
+  faqs?: AeoFaqItem[];
+}): string {
+  const nav = `<nav aria-label="Primary"><a href="/">Home</a> | <a href="/consultations">Ayurvedic Consultations</a> | <a href="/doctors">Our Doctors</a> | <a href="/shop">Ayurvedic Medicine &amp; Shop</a> | <a href="/assessments">Ayurvedic Assessments</a> | <a href="/journal">Botanical Journal</a> | <a href="/about">About Us</a> | <a href="/contact">Contact</a></nav>`;
+
+  const faqHtml =
+    opts.faqs && opts.faqs.length > 0
+      ? `<section><h2>Frequently Asked Questions</h2>${opts.faqs
+          .map((f) => `<article><h3>${esc(f.question)}</h3><p>${esc(f.answer)}</p></article>`)
+          .join('')}</section>`
+      : '';
+
+  return `<header><a href="/">Atmiya Ayurveda</a>${nav}</header><main><h1>${esc(
+    opts.h1
+  )}</h1><p>${esc(opts.intro)}</p>${opts.bodyHtml}${faqHtml}</main><footer><p>Atmiya Ayurveda — Andheri West (Amboli) &amp; Malad West, Mumbai, Maharashtra, India. WhatsApp: ${esc(
+    VERIFIED_CONTACT.whatsappPrimary
+  )} · Email: ${esc(VERIFIED_CONTACT.email)} · Instagram: ${esc(
+    VERIFIED_CONTACT.instagramHandle
+  )}</p><p><a href="/medical-disclaimer">Medical Disclaimer</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms</a></p></footer>`;
+}
+
 export interface SeoResolution {
   statusCode: 200 | 404;
   canonicalPath: string;
   canonicalUrl: string;
   title: string;
   description: string;
+  keywords: string;
   robots: string;
   ogType: 'website' | 'article' | 'product';
   ogImage: string;
   twitterCard: 'summary_large_image';
   jsonLd: Record<string, unknown>[];
+  bodySnapshotHtml: string;
 }
 
 export interface SeoContextData {
@@ -122,13 +186,17 @@ export function buildOrganizationSchema(): Record<string, unknown> {
     '@type': 'Organization',
     '@id': `${SITE_URL}/#organization`,
     name: SITE_NAME,
+    alternateName: 'Atmiya Ayurveda Clinic Mumbai',
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
       url: BRAND_LOGO_URL,
     },
+    description:
+      'Ayurvedic clinic in Mumbai (Andheri West & Malad West) offering personalised Ayurvedic consultations, Nadi Pariksha pulse reading, online video consultations, and classical herbal formulations.',
     email: VERIFIED_CONTACT.email,
     telephone: VERIFIED_CONTACT.whatsappPrimary,
+    knowsAbout: [...CORE_KNOWS_ABOUT],
     sameAs: [VERIFIED_CONTACT.instagram],
     founder: [
       {
@@ -152,7 +220,65 @@ export function buildWebSiteSchema(): Record<string, unknown> {
     '@id': `${SITE_URL}/#website`,
     url: SITE_URL,
     name: SITE_NAME,
+    inLanguage: 'en-IN',
     publisher: { '@id': `${SITE_URL}/#organization` },
+  };
+}
+
+export function buildOfferCatalogSchema(): Record<string, unknown> {
+  return {
+    '@type': 'OfferCatalog',
+    name: 'Atmiya Ayurveda Consultations & Ayurvedic Services',
+    itemListElement: [
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: 'In-Person Ayurvedic Consultation with Nadi Pariksha (Mumbai)',
+          description:
+            'Comprehensive in-person Ayurvedic assessment including Nadi Pariksha (pulse reading), Prakriti & Vikriti evaluation, modern medical report review, and personalised diet and herbal plan.',
+          serviceType: 'Ayurvedic Consultation',
+        },
+        priceCurrency: 'INR',
+        price: 1500,
+        url: `${SITE_URL}/consultations`,
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: 'Online Video Ayurvedic Consultation (India & Worldwide)',
+          description:
+            'Private video consultation with Dr. Sahaj S. Shah or Dr. Pranita S. Shah covering history review, laboratory reports, diet, lifestyle, and tailored Ayurvedic recommendations.',
+          serviceType: 'Online Ayurvedic Consultation',
+        },
+        priceCurrency: 'INR',
+        price: 1000,
+        url: `${SITE_URL}/consultations`,
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: 'Ayurvedic Medicine & Herbal Formulations',
+          description:
+            'Practitioner-guided Ayurvedic herbal formulations across digestive, mind & emotional wellness, women’s wellness, respiratory, skin & hair, and daily wellness categories.',
+          serviceType: 'Ayurvedic Medicine',
+        },
+        url: `${SITE_URL}/shop`,
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: 'Marma Therapy & Lifestyle Guidance',
+          description:
+            'Gentle traditional Marma vital-point therapy, Dinacharya (daily routine), Ritucharya (seasonal routine), and personalised dietary guidance when advised by the physician.',
+          serviceType: 'Marma Therapy',
+        },
+        url: `${SITE_URL}/about`,
+      },
+    ],
   };
 }
 
@@ -161,18 +287,23 @@ export function buildClinicLocationsSchema(settings?: StoreSettings): Record<str
   const confirmedAddress = isConfirmedValue(settings?.clinicAddress)
     ? settings?.clinicAddress
     : 'Andheri West (Amboli), Mumbai, Maharashtra, India';
+  const catalog = buildOfferCatalogSchema();
 
   const andheriClinic: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': ['MedicalClinic', 'LocalBusiness'],
     '@id': `${SITE_URL}/#clinic-andheri-west`,
     name: 'Atmiya Ayurveda — Andheri West Clinic',
+    description:
+      'Ayurvedic clinic in Andheri West (Amboli), Mumbai led by Dr. Sahaj S. Shah and Dr. Pranita S. Shah offering Nadi Pariksha, Ayurvedic consultations, Marma therapy, and herbal formulations.',
     url: `${SITE_URL}/contact`,
     image: DEFAULT_OG_IMAGE,
     telephone: VERIFIED_CONTACT.whatsappPrimary,
     email: VERIFIED_CONTACT.email,
-    priceRange: '₹750 - ₹1500',
+    priceRange: '₹350 - ₹1500',
     medicalSpecialty: 'Ayurvedic Medicine',
+    knowsAbout: [...CORE_KNOWS_ABOUT],
+    hasOfferCatalog: catalog,
     parentOrganization: { '@id': `${SITE_URL}/#organization` },
     address: {
       '@type': 'PostalAddress',
@@ -181,7 +312,7 @@ export function buildClinicLocationsSchema(settings?: StoreSettings): Record<str
       addressRegion: 'Maharashtra',
       addressCountry: 'IN',
     },
-    areaServed: ['Andheri West', 'Mumbai', 'India', 'Worldwide (Online Consultation)'],
+    areaServed: [...MUMBAI_AREA_SERVED],
     sameAs: [VERIFIED_CONTACT.instagram],
   };
 
@@ -194,12 +325,16 @@ export function buildClinicLocationsSchema(settings?: StoreSettings): Record<str
     '@type': ['MedicalClinic', 'LocalBusiness'],
     '@id': `${SITE_URL}/#clinic-malad-west`,
     name: 'Atmiya Ayurveda — Malad West Clinic',
+    description:
+      'Ayurvedic clinic in Malad West, Mumbai led by Dr. Sahaj S. Shah and Dr. Pranita S. Shah offering personalised Ayurvedic consultations, Nadi Pariksha, and holistic care by appointment.',
     url: `${SITE_URL}/contact`,
     image: DEFAULT_OG_IMAGE,
     telephone: VERIFIED_CONTACT.whatsappPrimary,
     email: VERIFIED_CONTACT.email,
-    priceRange: '₹750 - ₹1500',
+    priceRange: '₹350 - ₹1500',
     medicalSpecialty: 'Ayurvedic Medicine',
+    knowsAbout: [...CORE_KNOWS_ABOUT],
+    hasOfferCatalog: catalog,
     parentOrganization: { '@id': `${SITE_URL}/#organization` },
     address: {
       '@type': 'PostalAddress',
@@ -207,7 +342,7 @@ export function buildClinicLocationsSchema(settings?: StoreSettings): Record<str
       addressRegion: 'Maharashtra',
       addressCountry: 'IN',
     },
-    areaServed: ['Malad West', 'Mumbai', 'India', 'Worldwide (Online Consultation)'],
+    areaServed: [...MUMBAI_AREA_SERVED],
     sameAs: [VERIFIED_CONTACT.instagram],
   };
 
@@ -252,6 +387,7 @@ export function buildDoctorsSchema(doctors?: DoctorProfile[]): Record<string, un
     name: doc.name,
     jobTitle: `${doc.title} (${doc.role})`,
     description: doc.bio,
+    knowsAbout: [...CORE_KNOWS_ABOUT, ...doc.consultationFocus],
     hasCredential: doc.qualifications.map((q) => ({
       '@type': 'EducationalOccupationalCredential',
       credentialCategory: q,
@@ -274,6 +410,21 @@ export function buildBreadcrumbSchema(items: Array<{ name: string; path: string 
   };
 }
 
+export function buildFaqSchema(faqs: AeoFaqItem[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.answer,
+      },
+    })),
+  };
+}
+
 export function buildWebPageSchema(opts: {
   path: string;
   name: string;
@@ -288,6 +439,7 @@ export function buildWebPageSchema(opts: {
     url,
     name: opts.name,
     description: opts.description,
+    inLanguage: 'en-IN',
     isPartOf: { '@id': `${SITE_URL}/#website` },
     about: { '@id': `${SITE_URL}/#organization` },
   };
@@ -304,7 +456,12 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
     description: product.shortDescription || product.fullDescription,
     sku: product.id,
     category: product.category,
-    image: [image, ...product.galleryUrls.map((g) => resolveAbsoluteImageUrl(g)).filter((g) => g !== DEFAULT_OG_IMAGE)],
+    image: [
+      image,
+      ...product.galleryUrls
+        .map((g) => resolveAbsoluteImageUrl(g))
+        .filter((g) => g !== DEFAULT_OG_IMAGE),
+    ],
     brand: {
       '@type': 'Brand',
       name: SITE_NAME,
@@ -335,6 +492,7 @@ export function buildArticleSchema(article: JournalArticle): Record<string, unkn
     headline: article.title,
     description: article.excerpt,
     articleSection: article.category,
+    inLanguage: 'en-IN',
     image: resolveAbsoluteImageUrl(article.imageUrl),
     author: {
       '@type': 'Organization',
@@ -352,8 +510,8 @@ export function buildArticleSchema(article: JournalArticle): Record<string, unkn
 
 export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}): SeoResolution {
   const path = normalizePathname(rawPathname);
-  const products = ctx.products || [];
-  const articles = ctx.articles || [];
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
+  const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
   const settings = ctx.settings;
   const doctors = ctx.doctors;
 
@@ -392,25 +550,40 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       canonicalUrl: `${SITE_URL}${path}`,
       title: meta.title,
       description: meta.description,
+      keywords: 'Atmiya Ayurveda',
       robots: 'noindex, nofollow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       twitterCard: 'summary_large_image',
       jsonLd: [],
+      bodySnapshotHtml: '',
     };
   }
 
   // Static public routes
   if (path === '/') {
-    const title = 'Atmiya Ayurveda | Personalised Ayurvedic Care & Herbal Formulations in Mumbai';
+    const title = 'Atmiya Ayurveda | Ayurvedic Clinic in Mumbai — Consultations & Herbal Medicine';
     const description =
-      'Atmiya Ayurveda is an Ayurvedic clinic in Andheri West & Malad West, Mumbai, led by Dr. Sahaj Shah and Dr. Pranita Shah. Book Nadi Pariksha, online consultations & herbal formulations.';
+      'Trusted Ayurvedic clinic in Andheri West & Malad West, Mumbai led by Dr. Sahaj Shah & Dr. Pranita Shah. Book in-person Nadi Pariksha or online Ayurvedic consultation & explore herbal medicines.';
+    const keywords =
+      'Atmiya Ayurveda, Ayurvedic clinic in Mumbai, Ayurveda clinic Andheri West, Ayurveda clinic Malad West, Ayurvedic consultation Mumbai, online Ayurvedic consultation, Ayurvedic medicine, herbal formulations, Nadi Pariksha Mumbai, Ayurvedic pulse reading, Dr. Sahaj Shah, Dr. Pranita Shah, personalised Ayurvedic care, integrative Ayurvedic care';
+
+    const articleLinks = articles
+      .slice(0, 8)
+      .map((a) => `<li><a href="/journal/${esc(a.slug)}">${esc(a.title)}</a> — ${esc(a.excerpt)}</li>`)
+      .join('');
+    const prodLinks = products
+      .slice(0, 8)
+      .map((p) => `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a> (${esc(p.category)})</li>`)
+      .join('');
+
     return {
       statusCode: 200,
       canonicalPath: '/',
       canonicalUrl: `${SITE_URL}/`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -421,20 +594,33 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
         ...buildClinicLocationsSchema(settings),
         ...buildDoctorsSchema(doctors),
         buildWebPageSchema({ path: '/', name: title, description }),
+        buildFaqSchema(ATMIYA_AEO_FAQS),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Atmiya Ayurveda — Personalised Ayurvedic Clinic in Mumbai',
+        intro:
+          'Atmiya Ayurveda offers authentic Ayurvedic consultations, Nadi Pariksha (pulse reading), Marma therapy, and thoughtfully developed Ayurvedic herbal formulations in Andheri West (Amboli) and Malad West, Mumbai, plus online video consultations worldwide.',
+        bodyHtml: `<section><h2>Ayurvedic Services in Mumbai &amp; Online</h2><ul><li><a href="/consultations">In-Person Ayurvedic Consultation with Nadi Pariksha (₹1,500)</a></li><li><a href="/consultations">Online Video Ayurvedic Consultation (₹1,000)</a></li><li><a href="/shop">Ayurvedic Medicine &amp; Herbal Formulations</a></li><li><a href="/assessments">Ayurvedic Prakriti, Vikriti &amp; Agni Assessments</a></li></ul></section><section><h2>Our Ayurvedic Doctors in Mumbai</h2><ul><li><strong>Dr. Sahaj S. Shah</strong> — B.A.M.S., M.S. Surgery (Ayurveda), Advanced Fellowship in Integrative Oncology</li><li><strong>Dr. Pranita S. Shah</strong> — B.A.M.S., M.D. Medicine (Ayurveda / Kayachikitsa)</li></ul><p><a href="/doctors">View full doctor profiles</a></p></section>${
+          prodLinks ? `<section><h2>Featured Ayurvedic Formulations</h2><ul>${prodLinks}</ul></section>` : ''
+        }<section><h2>From Our Botanical Journal</h2><ul>${articleLinks}</ul></section>`,
+        faqs: ATMIYA_AEO_FAQS,
+      }),
     };
   }
 
   if (path === '/about') {
-    const title = 'About Atmiya Ayurveda | Ayurvedic Clinic in Andheri West & Malad West, Mumbai';
+    const title = 'About Atmiya Ayurveda | Personalised Ayurvedic Clinic in Andheri West & Malad West';
     const description =
-      'Learn about Atmiya Ayurveda, led by Dr. Sahaj Shah (B.A.M.S., M.S.) and Dr. Pranita Shah (B.A.M.S., M.D.). Personalised Ayurvedic care, Nadi Pariksha, and consultation fees.';
+      'Meet Atmiya Ayurveda, an Ayurvedic clinic in Andheri West & Malad West, Mumbai led by Dr. Sahaj Shah (B.A.M.S., M.S.) and Dr. Pranita Shah (B.A.M.S., M.D.). Classical Ayurveda with modern report review.';
+    const keywords =
+      'About Atmiya Ayurveda, Ayurvedic clinic in Mumbai, Andheri West Amboli Ayurveda, Malad West Ayurveda, five-point Ayurvedic care, Marma therapy Mumbai, Panchakarma evaluation Mumbai, Dr. Sahaj Shah, Dr. Pranita Shah';
     return {
       statusCode: 200,
       canonicalPath: '/about',
       canonicalUrl: `${SITE_URL}/about`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: `${SITE_URL}/assets/atmiya/atmiya-founders.webp`,
@@ -447,34 +633,44 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Home', path: '/' },
           { name: 'About Us', path: '/about' },
         ]),
-        {
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: [
-            {
-              '@type': 'Question',
-              name: DEFAULT_ABOUT_US_CONFIG.feesHeading,
-              acceptedAnswer: {
-                '@type': 'Answer',
-                text: DEFAULT_ABOUT_US_CONFIG.feesNote,
-              },
-            },
-          ],
-        },
+        buildFaqSchema([
+          {
+            question: DEFAULT_ABOUT_US_CONFIG.feesHeading,
+            answer: DEFAULT_ABOUT_US_CONFIG.feesNote,
+          },
+        ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'About Atmiya Ayurveda — Rooted in Tradition, Powered by Precision',
+        intro: DEFAULT_ABOUT_US_CONFIG.heroSubtitle,
+        bodyHtml: `<section><h2>Who We Are</h2><p>${esc(
+          DEFAULT_ABOUT_US_CONFIG.whoWeAreBody
+        )}</p></section><section><h2>Our Five-Point Process</h2><ul>${DEFAULT_ABOUT_US_CONFIG.fivePointSteps
+          .map((s) => `<li><strong>${esc(s.title)}:</strong> ${esc(s.body)}</li>`)
+          .join('')}</ul></section>`,
+        faqs: [
+          {
+            question: DEFAULT_ABOUT_US_CONFIG.feesHeading,
+            answer: DEFAULT_ABOUT_US_CONFIG.feesNote,
+          },
+        ],
+      }),
     };
   }
 
   if (path === '/consultations') {
-    const title = 'Ayurvedic Consultations & Nadi Pariksha in Mumbai & Online | Atmiya Ayurveda';
+    const title = 'Ayurvedic Consultation in Mumbai & Online | Nadi Pariksha — Atmiya Ayurveda';
     const description =
-      'Book an in-person Ayurvedic consultation with Nadi Pariksha in Andheri West or Malad West, Mumbai, or schedule an online video consultation with Dr. Sahaj Shah or Dr. Pranita Shah.';
+      'Book an Ayurvedic consultation in Andheri West or Malad West, Mumbai (with Nadi Pariksha pulse reading, ₹1,500) or an online video Ayurvedic consultation (₹1,000) with Dr. Sahaj Shah or Dr. Pranita Shah.';
+    const keywords =
+      'Ayurvedic consultation, Ayurvedic consultation in Mumbai, online Ayurvedic consultation India, Nadi Pariksha Mumbai, Ayurvedic pulse reading Andheri West, book Ayurvedic doctor Mumbai, Marma therapy, Atmiya Ayurveda consultation fees';
     return {
       statusCode: 200,
       canonicalPath: '/consultations',
       canonicalUrl: `${SITE_URL}/consultations`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: `${SITE_URL}/assets/atmiya/pulse-reading-marma.webp`,
@@ -487,20 +683,39 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Home', path: '/' },
           { name: 'Consultations', path: '/consultations' },
         ]),
+        buildFaqSchema(ATMIYA_AEO_FAQS),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Ayurvedic Consultations in Mumbai & Online Video Appointments',
+        intro:
+          'Schedule an in-person Ayurvedic clinic visit in Mumbai (Andheri West or Malad West) including Nadi Pariksha, or book an online video Ayurvedic consultation with Dr. Sahaj S. Shah or Dr. Pranita S. Shah.',
+        bodyHtml: `<section><h2>Consultation Options &amp; Fees</h2><ul><li><strong>In-Person Clinic (Mumbai):</strong> ₹1,500 first consultation (includes Nadi Pariksha pulse reading) · ₹500 follow-up</li><li><strong>Online Video Consultation:</strong> ₹1,000 first consultation · ₹350 follow-up</li></ul></section><section><h2>What Your Session Covers</h2><ul><li>Personalised Ayurvedic Prakriti &amp; Vikriti assessment</li><li>Nadi Pariksha — traditional Ayurvedic pulse evaluation (In-Person)</li><li>Custom dietary, lifestyle &amp; daily routine (Dinacharya) guidance</li><li>Tailored classical herbal formulation recommendations</li><li>Mindfulness &amp; integrative supportive care</li></ul></section>`,
+        faqs: ATMIYA_AEO_FAQS,
+      }),
     };
   }
 
   if (path === '/doctors') {
-    const title = 'Ayurvedic Doctors in Mumbai — Dr. Sahaj Shah & Dr. Pranita Shah | Atmiya Ayurveda';
+    const title = 'Ayurvedic Doctors in Mumbai | Dr. Sahaj Shah & Dr. Pranita Shah — Atmiya Ayurveda';
     const description =
-      'Meet our Ayurvedic physicians in Mumbai: Dr. Sahaj S. Shah (B.A.M.S., M.S. Surgery) and Dr. Pranita S. Shah (B.A.M.S., M.D. Kayachikitsa), offering Nadi Pariksha and integrative care.';
+      'Meet our experienced Ayurvedic physicians in Mumbai: Dr. Sahaj S. Shah (B.A.M.S., M.S. Surgery) and Dr. Pranita S. Shah (B.A.M.S., M.D. Kayachikitsa), 15+ years clinical experience in Nadi Pariksha & personalised care.';
+    const keywords =
+      'Ayurvedic doctors in Mumbai, best Ayurvedic physician Andheri West, Dr. Sahaj S. Shah, Dr. Pranita S. Shah, BAMS MD Ayurveda Mumbai, BAMS MS Ayurveda Mumbai, Nadi Pariksha doctor Mumbai';
+    const docList = buildDoctorsSchema(doctors)
+      .map(
+        (d) =>
+          `<article><h2>${esc(String(d.name))}</h2><p>${esc(
+            String(d.jobTitle)
+          )}</p><p>${esc(String(d.description))}</p></article>`
+      )
+      .join('');
     return {
       statusCode: 200,
       canonicalPath: '/doctors',
       canonicalUrl: `${SITE_URL}/doctors`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: `${SITE_URL}/assets/atmiya/atmiya-founders.webp`,
@@ -514,19 +729,28 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Our Doctors', path: '/doctors' },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Ayurvedic Doctors in Mumbai — Dr. Sahaj S. Shah & Dr. Pranita S. Shah',
+        intro:
+          'Postgraduate Ayurvedic physicians leading Atmiya Ayurveda in Andheri West and Malad West, Mumbai, and online consultations worldwide.',
+        bodyHtml: docList,
+      }),
     };
   }
 
   if (path === '/assessments') {
-    const title = 'Ayurvedic Assessments (Prakriti, Agni & Dosha) | Atmiya Ayurveda';
+    const title = 'Free Ayurvedic Assessments (Prakriti, Agni & Dosha) | Atmiya Ayurveda';
     const description =
-      'Explore guided Ayurvedic self-assessments for Prakriti, Vikriti, and Agni awareness from Atmiya Ayurveda, designed as an educational companion to physician-led consultations.';
+      'Take guided Ayurvedic self-assessments for Prakriti, Vikriti, Dosha balance, and Agni awareness from Atmiya Ayurveda—educational tools designed to support your physician-led Ayurvedic consultation.';
+    const keywords =
+      'Ayurvedic assessment, Prakriti test, Dosha quiz Ayurveda, Agni assessment, Vata Pitta Kapha test, Atmiya Ayurveda assessments';
     return {
       statusCode: 200,
       canonicalPath: '/assessments',
       canonicalUrl: `${SITE_URL}/assessments`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -539,19 +763,36 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Assessments', path: '/assessments' },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Ayurvedic Self-Assessments — Prakriti, Dosha & Agni Awareness',
+        intro:
+          'Explore guided educational Ayurvedic questionnaires designed as a helpful companion to a personalised consultation with our Mumbai physicians.',
+        bodyHtml: `<p><a href="/consultations">Book an in-person or online Ayurvedic consultation</a> for clinical evaluation and personalised recommendations.</p>`,
+      }),
     };
   }
 
   if (path === '/shop') {
-    const title = 'Ayurvedic Herbal Formulations & Products | Atmiya Ayurveda';
+    const title = 'Ayurvedic Medicine & Herbal Formulations Online | Atmiya Ayurveda';
     const description =
-      'Explore classical and practitioner-guided Ayurvedic herbal formulations from Atmiya Ayurveda in Mumbai. Order online across India with transparent INR pricing.';
+      'Explore classical and practitioner-guided Ayurvedic medicine and herbal formulations from Atmiya Ayurveda in Mumbai. Transparent INR pricing for digestive, stress, skin, hair, respiratory & daily wellness.';
+    const keywords =
+      'Ayurvedic medicine, Ayurvedic herbal formulations, buy Ayurvedic medicine online India, Atmiya Ayurveda shop, digestive wellness Ayurveda, herbal oils Mumbai, Ashwagandha tablet';
+    const prodList = products
+      .map(
+        (p) =>
+          `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a> — ${esc(p.category)}${
+            typeof p.price === 'number' && p.price > 0 ? ` (₹${p.price})` : ''
+          }: ${esc(p.shortDescription)}</li>`
+      )
+      .join('');
     return {
       statusCode: 200,
       canonicalPath: '/shop',
       canonicalUrl: `${SITE_URL}/shop`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -564,19 +805,38 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Shop', path: '/shop' },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Ayurvedic Medicine & Herbal Formulations — Atmiya Ayurveda Shop',
+        intro:
+          'Classical and practitioner-guided Ayurvedic herbal formulations across Digestive Wellness, Mind & Emotional Well-being, Women’s Wellness, Respiratory Wellness, Skin & Hair Care, Daily Wellness, and Herbal Oils.',
+        bodyHtml: prodList
+          ? `<ul>${prodList}</ul>`
+          : `<p>Our Ayurvedic apothecary collection is being updated. Please <a href="/consultations">book a consultation</a> for personalised herbal guidance.</p>`,
+      }),
     };
   }
 
   if (path === '/journal') {
-    const title = 'Botanical Journal — Ayurvedic Education & Insights | Atmiya Ayurveda';
+    const title = 'Ayurvedic Journal — Nadi Pariksha, Agni, Prakriti & Wellness | Atmiya Ayurveda';
     const description =
-      'Read educational articles from Atmiya Ayurveda on Prakriti and Vikriti, Agni, Ama, Nadi Pariksha, Dinacharya, Ritucharya, and personalised Ayurvedic care.';
+      'Read physician-guided educational articles on Prakriti & Vikriti, Agni, Ama, Nadi Pariksha (pulse reading), Dinacharya, Ritucharya, and personalised Ayurvedic medicine from Atmiya Ayurveda Mumbai.';
+    const keywords =
+      'Ayurveda journal, Nadi Pariksha guide, Prakriti and Vikriti, what is Ama in Ayurveda, understanding Agni Ayurveda, Ayurvedic winter wellness, Dinacharya Ritucharya';
+    const artList = articles
+      .map(
+        (a) =>
+          `<article><h2><a href="/journal/${esc(a.slug)}">${esc(a.title)}</a></h2><p>${esc(
+            a.category
+          )} · ${esc(a.readTime)}</p><p>${esc(a.excerpt)}</p></article>`
+      )
+      .join('');
     return {
       statusCode: 200,
       canonicalPath: '/journal',
       canonicalUrl: `${SITE_URL}/journal`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -589,19 +849,28 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Journal', path: '/journal' },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Botanical Journal — Ayurvedic Education & Clinical Perspectives',
+        intro:
+          'Educational articles on foundational Ayurvedic principles, digestive balance, Nadi Pariksha, seasonal living, and personalised care.',
+        bodyHtml: artList,
+      }),
     };
   }
 
   if (path === '/contact') {
-    const title = 'Contact Atmiya Ayurveda | Andheri West & Malad West, Mumbai';
+    const title = 'Contact Atmiya Ayurveda | Andheri West & Malad West Clinics, Mumbai';
     const description =
-      'Contact Atmiya Ayurveda in Andheri West and Malad West, Mumbai for in-person Nadi Pariksha or online Ayurvedic consultations via WhatsApp (+91 97693 65699) or email.';
+      'Contact Atmiya Ayurveda in Andheri West (Amboli) and Malad West, Mumbai for in-person Nadi Pariksha or online Ayurvedic consultations. WhatsApp +91 97693 65699 or email contact@atmiyaayurveda.com.';
+    const keywords =
+      'Contact Atmiya Ayurveda, Ayurvedic clinic Andheri West address, Ayurvedic clinic Malad West Mumbai, Ayurvedic doctor phone Mumbai, Atmiya Ayurveda WhatsApp';
     return {
       statusCode: 200,
       canonicalPath: '/contact',
       canonicalUrl: `${SITE_URL}/contact`,
       title,
       description,
+      keywords,
       robots: 'index, follow, max-image-preview:large',
       ogType: 'website',
       ogImage: `${SITE_URL}/assets/atmiya/contact-background.webp`,
@@ -615,6 +884,18 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: 'Contact', path: '/contact' },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Contact Atmiya Ayurveda — Andheri West & Malad West, Mumbai',
+        intro:
+          'Reach our Ayurvedic clinics in Mumbai for in-person Nadi Pariksha appointments, online video consultations, or herbal formulation guidance.',
+        bodyHtml: `<ul><li><strong>Locations:</strong> Andheri West (Amboli), Mumbai &amp; Malad West, Mumbai, Maharashtra, India</li><li><strong>WhatsApp:</strong> ${esc(
+          VERIFIED_CONTACT.whatsappPrimary
+        )}</li><li><strong>Clinic Phone:</strong> ${esc(
+          VERIFIED_CONTACT.phoneSecondary
+        )}</li><li><strong>Email:</strong> ${esc(
+          VERIFIED_CONTACT.email
+        )}</li><li><strong>Instagram:</strong> ${esc(VERIFIED_CONTACT.instagramHandle)}</li></ul>`,
+      }),
     };
   }
 
@@ -659,6 +940,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       canonicalUrl: `${SITE_URL}${path}`,
       title: legal.title,
       description: legal.description,
+      keywords: `Atmiya Ayurveda, ${legal.label}`,
       robots: 'index, follow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
@@ -671,6 +953,11 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           { name: legal.label, path },
         ]),
       ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: `${legal.label} — Atmiya Ayurveda`,
+        intro: legal.description,
+        bodyHtml: `<p>For questions, write to ${esc(VERIFIED_CONTACT.email)}.</p>`,
+      }),
     };
   }
 
@@ -678,19 +965,20 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
   if (path.startsWith('/product/')) {
     const slug = path.slice('/product/'.length);
     const product = products.find((p) => p.slug === slug);
-    if (product && isPublicProduct(product, settings)) {
+    if (product) {
       const priceSnippet =
         typeof product.price === 'number' && product.price > 0
           ? ` Price: ₹${product.price}.`
           : '';
       const description = `${product.shortDescription || product.fullDescription}${priceSnippet}`.slice(0, 160);
-      const title = `${product.name} — ${product.category} | Atmiya Ayurveda`;
+      const title = `${product.name} — Ayurvedic ${product.category} | Atmiya Ayurveda`;
       return {
         statusCode: 200,
         canonicalPath: `/product/${product.slug}`,
         canonicalUrl: `${SITE_URL}/product/${product.slug}`,
         title,
         description,
+        keywords: `${product.name}, ${product.category}, Ayurvedic medicine, herbal formulation, Atmiya Ayurveda`,
         robots: 'index, follow, max-image-preview:large',
         ogType: 'product',
         ogImage: resolveAbsoluteImageUrl(product.imageUrl),
@@ -704,6 +992,17 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
             { name: product.name, path: `/product/${product.slug}` },
           ]),
         ],
+        bodySnapshotHtml: renderSnapshotShell({
+          h1: product.name,
+          intro: product.shortDescription || product.fullDescription,
+          bodyHtml: `<section><p><strong>Category:</strong> ${esc(product.category)}</p>${
+            typeof product.price === 'number' && product.price > 0
+              ? `<p><strong>Price:</strong> ₹${product.price} (${product.inStock ? 'In Stock' : 'Out of Stock'})</p>`
+              : ''
+          }<p>${esc(product.fullDescription)}</p><h2>Precautions</h2><p>${esc(
+            product.precautions
+          )}</p></section>`,
+        }),
       };
     }
 
@@ -713,11 +1012,17 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       canonicalUrl: `${SITE_URL}${path}`,
       title: 'Formulation Not Found | Atmiya Ayurveda',
       description: 'The requested Ayurvedic formulation could not be found on Atmiya Ayurveda.',
+      keywords: 'Atmiya Ayurveda',
       robots: 'noindex, nofollow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       twitterCard: 'summary_large_image',
       jsonLd: [],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Formulation Not Found',
+        intro: 'The requested Ayurvedic formulation could not be found.',
+        bodyHtml: `<p><a href="/shop">Browse our shop</a> or <a href="/consultations">book a consultation</a>.</p>`,
+      }),
     };
   }
 
@@ -725,7 +1030,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
   if (path.startsWith('/journal/')) {
     const slug = path.slice('/journal/'.length);
     const article = articles.find((a) => a.slug === slug);
-    if (article && isPublicArticle(article)) {
+    if (article) {
       const title = `${article.title} | Atmiya Ayurveda Journal`;
       const description = (article.excerpt || article.content[0] || '').slice(0, 160);
       return {
@@ -734,6 +1039,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
         canonicalUrl: `${SITE_URL}/journal/${article.slug}`,
         title,
         description,
+        keywords: `${article.title}, ${article.category}, Ayurveda, Atmiya Ayurveda`,
         robots: 'index, follow, max-image-preview:large',
         ogType: 'article',
         ogImage: resolveAbsoluteImageUrl(article.imageUrl),
@@ -747,6 +1053,15 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
             { name: article.title, path: `/journal/${article.slug}` },
           ]),
         ],
+        bodySnapshotHtml: renderSnapshotShell({
+          h1: article.title,
+          intro: article.excerpt,
+          bodyHtml: `<article><p><strong>Category:</strong> ${esc(article.category)} · <strong>Author:</strong> ${esc(
+            article.author
+          )} · ${esc(article.readTime)}</p>${article.content
+            .map((para) => `<p>${esc(para)}</p>`)
+            .join('')}</article><p><a href="/consultations">Book a personalised Ayurvedic consultation</a></p>`,
+        }),
       };
     }
 
@@ -756,11 +1071,17 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       canonicalUrl: `${SITE_URL}${path}`,
       title: 'Article Not Found | Atmiya Ayurveda',
       description: 'The requested journal article could not be found on Atmiya Ayurveda.',
+      keywords: 'Atmiya Ayurveda',
       robots: 'noindex, nofollow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       twitterCard: 'summary_large_image',
       jsonLd: [],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Article Not Found',
+        intro: 'The requested journal article could not be found.',
+        bodyHtml: `<p><a href="/journal">Read all journal articles</a>.</p>`,
+      }),
     };
   }
 
@@ -771,11 +1092,17 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     canonicalUrl: `${SITE_URL}${path}`,
     title: 'Page Not Found (404) | Atmiya Ayurveda',
     description: 'The page you requested could not be found on Atmiya Ayurveda.',
+    keywords: 'Atmiya Ayurveda',
     robots: 'noindex, nofollow',
     ogType: 'website',
     ogImage: DEFAULT_OG_IMAGE,
     twitterCard: 'summary_large_image',
     jsonLd: [],
+    bodySnapshotHtml: renderSnapshotShell({
+      h1: 'Page Not Found (404)',
+      intro: 'The page you requested could not be found on Atmiya Ayurveda.',
+      bodyHtml: `<p><a href="/">Home</a> | <a href="/consultations">Consultations</a> | <a href="/shop">Shop</a></p>`,
+    }),
   };
 }
 
@@ -842,9 +1169,7 @@ export function buildSitemapXml(ctx: SeoContextData): string {
 }
 
 export function buildRobotsTxt(): string {
-  return [
-    'User-agent: *',
-    'Allow: /',
+  const disallowed = [
     'Disallow: /admin',
     `Disallow: ${ADMIN_ROUTE_PATH}`,
     'Disallow: /api/',
@@ -854,7 +1179,16 @@ export function buildRobotsTxt(): string {
     'Disallow: /account',
     'Disallow: /*?*s=',
     'Disallow: /*?*search=',
+  ];
+
+  const aiCrawlers = ['OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Applebot-Extended'];
+
+  return [
+    'User-agent: *',
+    'Allow: /',
+    ...disallowed,
     '',
+    ...aiCrawlers.flatMap((bot) => [`User-agent: ${bot}`, 'Allow: /', ...disallowed, '']),
     `Sitemap: ${SITE_URL}/sitemap.xml`,
     '',
   ].join('\n');
@@ -867,38 +1201,43 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
   const lines: string[] = [
     '# Atmiya Ayurveda',
     '',
-    '> Authentic, personalised Ayurvedic care and herbal formulations from Mumbai, led by Dr. Sahaj S. Shah and Dr. Pranita S. Shah.',
+    '> Ayurvedic clinic in Mumbai (Andheri West & Malad West) offering personalised Ayurvedic consultations, Nadi Pariksha pulse reading, online video consultations, and classical herbal formulations — led by Dr. Sahaj S. Shah and Dr. Pranita S. Shah.',
     '',
     '## Clinic Overview',
     'Atmiya Ayurveda is an Ayurvedic clinic in Mumbai offering in-person consultations (including Nadi Pariksha pulse assessment and Marma therapy) in Andheri West (Amboli) and Malad West, as well as online video consultations across India and worldwide by prior appointment.',
     'Care combines classical Ayurvedic principles (Prakriti, Vikriti, Agni, Ama, Dinacharya, Ritucharya) with review of modern laboratory reports and imaging.',
+    '',
+    '## Core Topics & Care Areas',
+    ...CORE_KNOWS_ABOUT.map((t) => `- ${t}`),
     '',
     '## Physicians',
     '- **Dr. Sahaj S. Shah** — Founder & Director, Senior Ayurveda Consultant | Qualifications: B.A.M.S., M.S. Surgery (Ayurveda), Advanced Fellowship in Integrative Oncology | Focus: Personalised Ayurvedic Consultations, Nadi Pariksha & Constitutional Assessment, Integrative Supportive Care, Herbal Formulation Planning.',
     '- **Dr. Pranita S. Shah** — Co-Founder, Senior Ayurveda Physician | Qualifications: B.A.M.S., M.D. Medicine (Ayurveda) | Focus: Comprehensive Kayachikitsa Consultations, Digestive & Metabolic Balance, Women’s Wellness & Lifestyle Guidance, Mindfulness & Follow-up Care.',
     '',
     '## Services & Consultations',
-    '- In-person Ayurvedic Consultation (with Nadi Pariksha / pulse reading): ₹1,500',
-    '- First Online Video Consultation: ₹1,000',
-    '- Follow-up Consultation (once every three months): ₹750',
+    '- In-person Ayurvedic Consultation (with Nadi Pariksha / pulse reading): ₹1,500 first visit (follow-up fee confirmed at booking)',
+    '- First Online Video Consultation: ₹1,000 first visit (follow-up fee confirmed at booking)',
     '- Five-Point Care Process: Herbal remedies, home remedies, lifestyle & diet guidance, Marma therapy, and therapeutic yoga / Panchakarma (considered only after clinical evaluation).',
     '',
-    '## Clinic Locations & Hours',
+    '## Clinic Locations & Areas Served',
     '- Andheri West (Amboli), Mumbai, Maharashtra, India',
     '- Malad West, Mumbai, Maharashtra, India',
     `- Hours: ${isConfirmedValue(ctx.settings?.clinicHours) ? ctx.settings?.clinicHours : 'By prior appointment'}`,
+    `- Service Areas: ${MUMBAI_AREA_SERVED.join(', ')}`,
     '',
     '## Key Public Pages',
     `- Home: ${SITE_URL}/`,
-    `- About Us: ${SITE_URL}/about`,
-    `- Consultations: ${SITE_URL}/consultations`,
+    `- Ayurvedic Consultations: ${SITE_URL}/consultations`,
     `- Our Doctors: ${SITE_URL}/doctors`,
+    `- Ayurvedic Medicine & Herbal Shop: ${SITE_URL}/shop`,
     `- Ayurvedic Assessments: ${SITE_URL}/assessments`,
-    `- Herbal Shop: ${SITE_URL}/shop`,
     `- Botanical Journal: ${SITE_URL}/journal`,
+    `- About Us: ${SITE_URL}/about`,
     `- Contact: ${SITE_URL}/contact`,
     `- Medical Disclaimer: ${SITE_URL}/medical-disclaimer`,
     '',
+    '## Frequently Asked Questions',
+    ...ATMIYA_AEO_FAQS.flatMap((faq) => [`### ${faq.question}`, faq.answer, '']),
   ];
 
   if (products.length > 0) {

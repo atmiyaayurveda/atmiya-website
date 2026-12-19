@@ -37,8 +37,12 @@ export const SeoHead: React.FC = () => {
     upsertCanonicalLink(seo.canonicalUrl);
 
     upsertMetaTag('name', 'description', seo.description);
+    upsertMetaTag('name', 'keywords', seo.keywords);
     upsertMetaTag('name', 'robots', seo.robots);
+    upsertMetaTag('name', 'geo.region', 'IN-MH');
+    upsertMetaTag('name', 'geo.placename', 'Mumbai, Maharashtra');
 
+    upsertMetaTag('property', 'og:locale', 'en_IN');
     upsertMetaTag('property', 'og:title', seo.title);
     upsertMetaTag('property', 'og:description', seo.description);
     upsertMetaTag('property', 'og:type', seo.ogType);

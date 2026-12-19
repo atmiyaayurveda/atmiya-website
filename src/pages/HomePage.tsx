@@ -16,6 +16,7 @@ import {
   formatClinicHours,
   hasVerifiedMapsUrl,
 } from '../utils/display.ts';
+import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
 import { ComingSoonSection } from '../components/ComingSoonSection.tsx';
 import { CountingStatsSection } from '../components/CountingStatsSection.tsx';
@@ -844,6 +845,11 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* SECTION 09 — FREQUENTLY ASKED QUESTIONS (AEO) */}
+      <section className="bg-transparent text-[#FFFFFF] py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
+        <AeoFaqSection />
       </section>
     </div>
   );
