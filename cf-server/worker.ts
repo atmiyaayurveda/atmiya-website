@@ -78,11 +78,19 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    // 0. Canonical HTTPS hostname redirect (www -> non-www), except Search Console verification file
-    if (
-      url.hostname === 'www.atmiyaayurveda.com' &&
-      pathname !== '/googlef464f08ac5dddfa3.html'
-    ) {
+    // 0. Google Search Console HTML file verification (serve directly before ASSETS to avoid .html 307 strip)
+    if (pathname === '/googlef464f08ac5dddfa3.html') {
+      return new Response('google-site-verification: googlef464f08ac5dddfa3.html', {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
+
+    // 0b. Canonical HTTPS hostname redirect (www -> non-www)
+    if (url.hostname === 'www.atmiyaayurveda.com') {
       return Response.redirect(`https://atmiyaayurveda.com${pathname}${url.search}`, 301);
     }
 
