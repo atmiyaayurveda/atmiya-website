@@ -79,8 +79,12 @@ export default {
     const pathname = url.pathname;
 
     // 0. Google Search Console HTML file verification (serve directly before ASSETS to avoid .html 307 strip)
-    if (pathname === '/googlef464f08ac5dddfa3.html') {
-      return new Response('google-site-verification: googlef464f08ac5dddfa3.html', {
+    if (
+      pathname === '/googlef464f08ac5dddfa3.html' ||
+      pathname === '/googleaadda00730d4dfff.html'
+    ) {
+      const filename = pathname.slice(1);
+      return new Response(`google-site-verification: ${filename}`, {
         status: 200,
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
