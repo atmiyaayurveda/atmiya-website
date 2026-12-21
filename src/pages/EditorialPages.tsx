@@ -444,6 +444,16 @@ export const ConsultationsPage: React.FC = () => (
               <p className="text-[11px] text-[#E2DFEB] mt-0.5">₹500 In-Person · ₹350 Video</p>
             </div>
           </div>
+
+          <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+            <a
+              href="/nadi-pariksha-mumbai"
+              className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+              Learn about Nadi Pariksha in Mumbai
+            </a>
+          </div>
         </div>
 
         <div className="lg:col-span-5">
@@ -484,6 +494,24 @@ export const ConsultationsPage: React.FC = () => (
                   · {s}
                 </p>
               ))}
+            </div>
+
+            {/* Contextual crawlable landing links */}
+            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+              <a
+                href="/ayurvedic-clinic-andheri-west"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Andheri West Clinic
+              </a>
+              <a
+                href="/nadi-pariksha-mumbai"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Nadi Pariksha in Mumbai
+              </a>
             </div>
           </div>
 

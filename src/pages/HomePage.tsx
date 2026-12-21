@@ -620,6 +620,23 @@ export const HomePage: React.FC = () => {
                 </li>
               ))}
             </ul>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <a
+                href="/ayurvedic-clinic-andheri-west"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Our Andheri West Clinic
+              </a>
+              <a
+                href="/nadi-pariksha-mumbai"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Nadi Pariksha in Mumbai
+              </a>
+            </div>
           </div>
 
           <div className="lg:col-span-7">
@@ -749,6 +766,22 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap gap-3 pt-2">
+              {/* Contextual crawlable landing links */}
+              <a
+                href="/ayurvedic-clinic-andheri-west"
+                className="min-h-[42px] px-4 py-2 ivory-pill-btn text-xs font-nav font-semibold inline-flex items-center gap-2"
+              >
+                <MapPin className="w-4 h-4" strokeWidth={1.5} />
+                Our Andheri West Clinic
+              </a>
+              <a
+                href="/nadi-pariksha-mumbai"
+                className="min-h-[42px] px-4 py-2 ivory-pill-btn text-xs font-nav font-semibold inline-flex items-center gap-2"
+              >
+                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+                Nadi Pariksha in Mumbai
+              </a>
+
               {hasVerifiedMap && (
                 <a
                   href={settings.googleMapsUrl}

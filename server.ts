@@ -5626,7 +5626,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
         buildLlmsTxt({
           products: db.products,
           articles: db.articles,
-          doctors: db.doctors,
+          doctors: getMergedDoctors(db),
           settings: db.settings,
         })
       );
@@ -5714,7 +5714,7 @@ export class ErrorOverlay extends BaseEl {}
         const seo = resolveSeoForRoute(req.path, {
           products: db.products,
           articles: db.articles,
-          doctors: db.doctors,
+          doctors: getMergedDoctors(db),
           settings: db.settings,
         });
         const injected = injectSeoIntoHtml(html, seo);
