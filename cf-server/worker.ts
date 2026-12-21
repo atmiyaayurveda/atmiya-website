@@ -153,7 +153,15 @@ export default {
       });
     }
 
-    // 5. Static asset pass-through
+    // 5. Static asset pass-through (also serve /Atmiya_Ayurveda_Journal without .html)
+    if (pathname === '/Atmiya_Ayurveda_Journal' || pathname === '/Atmiya_Ayurveda_Journal.html') {
+      if (env.ASSETS) {
+        const journalUrl = new URL('/Atmiya_Ayurveda_Journal.html', url.origin);
+        return env.ASSETS.fetch(new Request(journalUrl.toString(), { method: request.method }));
+      }
+      return new Response('Not found', { status: 404 });
+    }
+
     if (
       pathname.startsWith('/assets/') ||
       pathname.startsWith('/models/') ||
