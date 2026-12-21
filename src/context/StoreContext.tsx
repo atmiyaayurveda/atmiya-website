@@ -243,9 +243,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             mergedMap.set(cp.id, cp);
           }
         }
-        setProducts(Array.from(mergedMap.values()).sort((a, b) => a.name.localeCompare(b.name)));
+        setProducts(
+          Array.from(mergedMap.values())
+            .filter((p) => p.published !== false)
+            .sort((a, b) => a.name.localeCompare(b.name)),
+        );
       } else {
-        setProducts(serverProds);
+        setProducts(serverProds.filter((p) => p.published !== false));
       }
 
       const effectiveDoctorPhotos: Partial<Record<'doc-sahaj' | 'doc-pranita', string | null>> = {

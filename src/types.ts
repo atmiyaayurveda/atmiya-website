@@ -28,8 +28,14 @@ export interface Product {
   requiresConsultation: boolean;
   labTestedHeavyMetals: boolean;
   noPreservatives: boolean;
+  published?: boolean; // when true (or undefined for legacy data) the product is live on the public site; false hides it
   featuredHerbId?: string;
   updatedAt: string;
+}
+
+/** A product is visible on the public site unless it has been explicitly unpublished. */
+export function isProductVisible(p: Product): boolean {
+  return p.published !== false;
 }
 
 export interface HerbSpecimen {

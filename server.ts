@@ -17,6 +17,7 @@ import {
   resolveSeoForRoute,
 } from './src/seo/seoConfig.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from './src/utils/shipping.ts';
+import { isProductVisible } from './src/types.ts';
 import type {
   ConsultationEnquiry,
   ConsultationMode,
@@ -1063,7 +1064,9 @@ async function startServer() {
 
   app.get('/api/bootstrap', rateLimit(120, 60 * 1000), (_req, res) => {
     const db = getDb();
-    const sortedProducts = [...db.products].sort((a, b) => a.name.localeCompare(b.name));
+    const sortedProducts = [...db.products]
+      .filter(isProductVisible)
+      .sort((a, b) => a.name.localeCompare(b.name));
     res.json({
       products: sortedProducts,
       herbs: INITIAL_HERBS,
@@ -1077,7 +1080,9 @@ async function startServer() {
 
   app.get('/api/products', rateLimit(120, 60 * 1000), (_req, res) => {
     const db = getDb();
-    const sortedProducts = [...db.products].sort((a, b) => a.name.localeCompare(b.name));
+    const sortedProducts = [...db.products]
+      .filter(isProductVisible)
+      .sort((a, b) => a.name.localeCompare(b.name));
     res.json({ products: sortedProducts });
   });
 
@@ -4657,11 +4662,35 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       requiresConsultation: Boolean(req.body?.requiresConsultation ?? true),
       labTestedHeavyMetals: Boolean(req.body?.labTestedHeavyMetals ?? false),
       noPreservatives: Boolean(req.body?.noPreservatives ?? false),
+      published: req.body?.published !== undefined ? Boolean(req.body.published) : true,
+      featuredHerbId:
+        typeof req.body?.featuredHerbId === 'string' ? req.body.featuredHerbId.slice(0, 100) : undefined,
       updatedAt: new Date().toISOString(),
     };
     db.products.push(product);
     saveDb(db);
     return res.status(201).json({ product });
+  });
+
+  // Bulk publish-all: set every product to live (published = true).
+  app.put('/api/admin/products/publish-all', requireStaff(['products:edit']), (req, res) => {
+    const db = getDb();
+    const now = new Date().toISOString();
+    let changed = 0;
+    for (const p of db.products) {
+      if (p.published !== true) {
+        p.published = true;
+        p.updatedAt = now;
+        changed += 1;
+      }
+    }
+    saveDb(db);
+    return res.json({
+      ok: true,
+      published: db.products.length,
+      changed,
+      products: [...db.products].sort((a, b) => a.name.localeCompare(b.name)),
+    });
   });
 
   app.put('/api/admin/products/:id', requireStaff(['products:edit']), (req, res) => {
@@ -4726,6 +4755,12 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
           : existing.labTestedHeavyMetals,
       noPreservatives:
         req.body?.noPreservatives !== undefined ? Boolean(req.body.noPreservatives) : existing.noPreservatives,
+      published:
+        req.body?.published !== undefined ? Boolean(req.body.published) : existing.published,
+      featuredHerbId:
+        req.body?.featuredHerbId !== undefined
+          ? (typeof req.body.featuredHerbId === 'string' ? req.body.featuredHerbId.slice(0, 100) : undefined)
+          : existing.featuredHerbId,
       updatedAt: new Date().toISOString(),
     };
     db.products[idx] = updated;

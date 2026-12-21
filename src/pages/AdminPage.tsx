@@ -31,6 +31,7 @@ import {
   UserPlus,
   Users,
   X,
+  Zap,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { safeJson } from '../utils/api.ts';
@@ -871,6 +872,8 @@ export const AdminPage: React.FC = () => {
   };
 
   const [savingProductVisibility, setSavingProductVisibility] = useState(false);
+  const [publishingAll, setPublishingAll] = useState(false);
+  const [savingLiveId, setSavingLiveId] = useState<string | null>(null);
 
   const handleToggleShowProductsOnWebsite = async (checked: boolean) => {
     if (!settings || !isAuthenticated || savingProductVisibility) return;
@@ -904,6 +907,67 @@ export const AdminPage: React.FC = () => {
       );
     } finally {
       setSavingProductVisibility(false);
+    }
+  };
+
+  const handlePublishAllProducts = async () => {
+    if (!isAuthenticated || publishingAll) return;
+    setPublishingAll(true);
+    try {
+      const resp = await fetch('/api/admin/products/publish-all', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok) {
+        if (Array.isArray(d.products)) {
+          setProducts(d.products);
+        } else {
+          setProducts((prev) => prev.map((p) => ({ ...p, published: true })));
+        }
+        showToast('All products are now live on the website.');
+        if (isVerifiedAdminSignedIn() && Array.isArray(d.products)) {
+          for (const p of d.products as Product[]) {
+            void saveProductToFirestore(p).catch(() => {});
+          }
+        }
+        void refreshCatalog();
+      } else {
+        showToast(d.error || 'Could not make all products live.');
+      }
+    } catch {
+      showToast('Could not make all products live. Check your connection.');
+    } finally {
+      setPublishingAll(false);
+    }
+  };
+
+  const handleToggleProductLive = async (product: Product, live: boolean) => {
+    if (!isAuthenticated) return;
+    setSavingLiveId(product.id);
+    try {
+      const resp = await fetch(`/api/admin/products/${product.id}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ published: live }),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok && d.product) {
+        setProducts((prev) => prev.map((p) => (p.id === d.product.id ? d.product : p)));
+        showToast(live ? `${product.name} is now live.` : `${product.name} hidden from website.`);
+        if (isVerifiedAdminSignedIn()) {
+          void saveProductToFirestore(d.product).catch(() => {});
+        }
+        void refreshCatalog();
+      } else {
+        showToast(d.error || `Could not update ${product.name}.`);
+      }
+    } catch {
+      showToast('Could not update product visibility. Check your connection.');
+    } finally {
+      setSavingLiveId(null);
     }
   };
 
@@ -2363,6 +2427,42 @@ export const AdminPage: React.FC = () => {
               </div>
             )}
 
+            {hasPerm('products:edit') && (
+              <div className="sunrise-glass rounded-2xl p-4 sm:p-5 border border-white/25 dark:border-white/10">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-start justify-between gap-3 w-full">
+                    <div className="space-y-0.5">
+                      <span className="block text-sm font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                        Make All Products Live
+                      </span>
+                      <span className="block text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                        One-tap to publish every product on the website. Use the Live toggle on each
+                        row below to hide just one.
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-[0.08em] shrink-0 ${
+                        products.every((p) => p.published !== false)
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                      }`}
+                    >
+                      {products.filter((p) => p.published !== false).length}/{products.length} Live
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={publishingAll}
+                    onClick={() => handlePublishAllProducts()}
+                    className="min-h-[44px] px-5 py-2 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em] inline-flex items-center gap-2 shrink-0 disabled:opacity-50"
+                  >
+                    <Zap className="w-4 h-4" />
+                    {publishingAll ? 'Publishing…' : 'Make All Live'}
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap justify-between items-center gap-3">
               <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
                 {hasPerm('products:edit')
@@ -2634,6 +2734,7 @@ export const AdminPage: React.FC = () => {
                     <th className="p-4">Price (₹)</th>
                     <th className="p-4">Stock Qty</th>
                     <th className="p-4">Status</th>
+                    <th className="p-4">Live</th>
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -2725,6 +2826,39 @@ export const AdminPage: React.FC = () => {
                             'In Stock'
                           ) : (
                             'Out of Stock'
+                          )}
+                        </td>
+                        <td className="p-4 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                          {hasPerm('products:edit') ? (
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={p.published !== false}
+                              aria-label={`Toggle ${p.name} live on website`}
+                              disabled={savingLiveId === p.id}
+                              onClick={() => handleToggleProductLive(p, p.published === false)}
+                              className={`relative inline-flex items-center shrink-0 h-6 w-12 rounded-full p-0.5 transition-colors cursor-pointer disabled:opacity-50 ${
+                                p.published !== false
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-zinc-400 dark:bg-zinc-700 text-white'
+                              }`}
+                            >
+                              <span
+                                className={`inline-block w-4 h-4 rounded-full bg-white shadow transform transition-transform ${
+                                  p.published !== false ? 'translate-x-6' : 'translate-x-0'
+                                }`}
+                              />
+                            </button>
+                          ) : (
+                            <span
+                              className={
+                                p.published !== false
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }
+                            >
+                              {p.published !== false ? 'Live' : 'Hidden'}
+                            </span>
                           )}
                         </td>
                         <td className="p-4 text-right space-x-3 whitespace-nowrap">
