@@ -956,7 +956,7 @@ async function startServer() {
   });
   const jsonParserLarge = express.json({ limit: '18mb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/admin/upload' || req.path === '/api/admin/hydrate') {
+    if (req.path === '/api/admin/upload' || req.path === '/api/admin/upload-media' || req.path === '/api/admin/hydrate') {
       return jsonParserLarge(req, res, next);
     }
     return jsonParserSmall(req, res, next);
@@ -4593,6 +4593,39 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       cacheImageInMemory(imageId, mimeType, buf);
     }
     const filename = `atmiya-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+    const resolvedPath = path.resolve(UPLOAD_DIR, filename);
+    if (!resolvedPath.startsWith(UPLOAD_DIR + path.sep)) {
+      return res.status(400).json({ error: 'Invalid file path.' });
+    }
+    fs.writeFileSync(resolvedPath, buf);
+    return res.status(201).json({ url: `/uploads/${filename}` });
+  });
+
+  app.post('/api/admin/upload-media', requireStaff(['products:edit', 'products:create', 'journal:manage', 'enquiries:manage']), (req, res) => {
+    const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+    const imageId = sanitizeText(req.body?.imageId || req.body?.id, 120);
+    const match = /^data:(image\/(?:png|jpeg|jpg|webp)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) {
+      return res.status(400).json({ error: 'Only PNG, JPEG, WebP images or MP4, WebM, MOV videos are supported.' });
+    }
+    const rawMime = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+    const extMap: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/webp': 'webp',
+      'video/mp4': 'mp4',
+      'video/webm': 'webm',
+      'video/quicktime': 'mov',
+    };
+    const ext = extMap[rawMime] || 'bin';
+    const buf = Buffer.from(match[2], 'base64');
+    if (buf.length > 12 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Media size must not exceed 12 MB.' });
+    }
+    if (imageId && /^[a-zA-Z0-9_\-]+$/.test(imageId)) {
+      cacheImageInMemory(imageId, rawMime, buf);
+    }
+    const filename = `atmiya-media-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
     const resolvedPath = path.resolve(UPLOAD_DIR, filename);
     if (!resolvedPath.startsWith(UPLOAD_DIR + path.sep)) {
       return res.status(400).json({ error: 'Invalid file path.' });

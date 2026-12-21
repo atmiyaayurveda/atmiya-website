@@ -351,8 +351,21 @@ export interface ShippingTier {
   codCharge: number;
 }
 
+export interface GalleryItem {
+  id: string;
+  mediaType: 'image' | 'video';
+  url: string;
+  title: string;
+  caption?: string;
+  personName?: string;
+  category: 'Testimonial' | 'Clinic & Care' | 'Formulations' | 'Events';
+  published: boolean;
+  createdAt: string;
+}
+
 export interface StoreSettings {
   showProductsOnWebsite?: boolean;
+  galleryItems?: GalleryItem[];
   shippingCharge: number;
   freeShippingThreshold: number;
   shippingTiers?: ShippingTier[];

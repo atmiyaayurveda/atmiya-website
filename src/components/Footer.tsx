@@ -113,6 +113,7 @@ export const Footer: React.FC = () => {
                 { label: 'Shop Formulations', href: '/shop' },
                 { label: 'Ayurvedic Herbs', href: '/herbs' },
                 { label: 'Botanical Journal', href: '/journal' },
+                { label: 'Gallery & Testimonials', href: '/gallery' },
                 { label: 'Assessments', href: '/assessments' },
                 { label: 'Contact & Clinic Hours', href: '/contact' },
               ].map((link) => (

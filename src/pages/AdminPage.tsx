@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Film,
   Image as ImageIcon,
   Lock,
   Mail,
@@ -81,6 +82,7 @@ import type {
   CustomerUser,
   DoctorProfile,
   DoctorScheduleConfig,
+  GalleryItem,
   JournalArticle,
   OrderRecord,
   Product,
@@ -160,8 +162,18 @@ export const AdminPage: React.FC = () => {
   const lastAutoSyncMsRef = useRef<number>(0);
 
   const [tab, setTab] = useState<
-    'overview' | 'products' | 'orders' | 'customers' | 'consultations' | 'enquiries' | 'assessments' | 'about' | 'terms' | 'settings' | 'journal' | 'team'
+    'overview' | 'products' | 'orders' | 'customers' | 'consultations' | 'enquiries' | 'assessments' | 'about' | 'terms' | 'settings' | 'journal' | 'gallery' | 'team'
   >('overview');
+  const [galEditingId, setGalEditingId] = useState<string | null>(null);
+  const [galMediaType, setGalMediaType] = useState<'image' | 'video'>('image');
+  const [galUrl, setGalUrl] = useState('');
+  const [galTitle, setGalTitle] = useState('');
+  const [galPersonName, setGalPersonName] = useState('');
+  const [galCategory, setGalCategory] = useState<GalleryItem['category']>('Testimonial');
+  const [galCaption, setGalCaption] = useState('');
+  const [galPublished, setGalPublished] = useState(true);
+  const [galUploading, setGalUploading] = useState(false);
+  const [galFilter, setGalFilter] = useState<'all' | 'image' | 'video'>('all');
   const [consultStatusFilter, setConsultStatusFilter] = useState<string>('all');
   const [consultDoctorFilter, setConsultDoctorFilter] = useState<string>('all');
   const [consultModeFilter, setConsultModeFilter] = useState<string>('all');
@@ -1717,6 +1729,12 @@ export const AdminPage: React.FC = () => {
                 <path d="M14 2v6h6M8 13h8M8 17h5" />
               </svg>
             ),
+          },
+          {
+            key: 'gallery' as const,
+            label: `Gallery (${(settings?.galleryItems || []).length})`,
+            shortLabel: 'Gallery',
+            icon: <ImageIcon className="w-5 h-5" />,
           },
         ]
       : []),
@@ -6990,6 +7008,481 @@ export const AdminPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* GALLERY & TESTIMONIALS TAB */}
+        {tab === 'gallery' && settings && (() => {
+          const galleryList: GalleryItem[] = Array.isArray(settings.galleryItems)
+            ? settings.galleryItems
+            : [];
+
+          const resetGalleryForm = () => {
+            setGalEditingId(null);
+            setGalMediaType('image');
+            setGalUrl('');
+            setGalTitle('');
+            setGalPersonName('');
+            setGalCategory('Testimonial');
+            setGalCaption('');
+            setGalPublished(true);
+          };
+
+          const handleUploadGalleryMedia = async (file: File) => {
+            const isVideo = file.type.startsWith('video/');
+            const isImage = file.type.startsWith('image/');
+            if (!isVideo && !isImage) {
+              showToast('Please select an image (PNG/JPEG/WebP) or video (MP4/WebM/MOV) file.');
+              return;
+            }
+            if (isImage && file.size > 12 * 1024 * 1024) {
+              showToast('Image size must not exceed 12 MB.');
+              return;
+            }
+            if (isVideo && file.size > 8 * 1024 * 1024) {
+              showToast('Direct video upload is limited to 8 MB. For larger videos, paste a YouTube or MP4 URL.');
+              return;
+            }
+            setGalUploading(true);
+            try {
+              let dataUrl = '';
+              if (isImage) {
+                const compressed = await compressImageToDataUrl(file);
+                dataUrl = compressed.dataUrl;
+                setGalMediaType('image');
+              } else {
+                setGalMediaType('video');
+                dataUrl = await new Promise<string>((resolve, reject) => {
+                  const reader = new FileReader();
+                  reader.onload = () => resolve(String(reader.result || ''));
+                  reader.onerror = () => reject(new Error('Failed to read video file.'));
+                  reader.readAsDataURL(file);
+                });
+              }
+
+              const mediaId = `gal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+              const resp = await fetch('/api/admin/upload-media', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ dataUrl, id: mediaId }),
+              });
+              const d = await resp.json().catch(() => ({}));
+              if (resp.ok && d.url) {
+                setGalUrl(d.url);
+                showToast(`${isVideo ? 'Video' : 'Image'} uploaded! Fill in the title and save to publish.`);
+              } else {
+                showToast(d.error || `Upload failed (${resp.status}).`);
+              }
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Error uploading media.');
+            } finally {
+              setGalUploading(false);
+            }
+          };
+
+          const handleSaveGalleryItem = async (e: React.FormEvent) => {
+            e.preventDefault();
+            const cleanUrl = galUrl.trim();
+            const cleanTitle = galTitle.trim();
+            if (!cleanUrl || !cleanTitle) {
+              showToast('Please upload/enter a media URL and a title.');
+              return;
+            }
+            let nextList: GalleryItem[];
+            if (galEditingId) {
+              nextList = galleryList.map((item) =>
+                item.id === galEditingId
+                  ? {
+                      ...item,
+                      mediaType: galMediaType,
+                      url: cleanUrl,
+                      title: cleanTitle,
+                      personName: galPersonName.trim() || undefined,
+                      category: galCategory,
+                      caption: galCaption.trim() || undefined,
+                      published: galPublished,
+                    }
+                  : item,
+              );
+            } else {
+              const newItem: GalleryItem = {
+                id: `gal-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                mediaType: galMediaType,
+                url: cleanUrl,
+                title: cleanTitle,
+                personName: galPersonName.trim() || undefined,
+                category: galCategory,
+                caption: galCaption.trim() || undefined,
+                published: galPublished,
+                createdAt: new Date().toISOString(),
+              };
+              nextList = [newItem, ...galleryList];
+            }
+            await saveAdminSettingsPatch(
+              { ...settings, galleryItems: nextList },
+              galEditingId ? 'Gallery item updated.' : 'Gallery item added and published.',
+            );
+            resetGalleryForm();
+          };
+
+          const handleToggleGalleryPublished = async (id: string) => {
+            const nextList = galleryList.map((item) =>
+              item.id === id ? { ...item, published: item.published === false } : item,
+            );
+            await saveAdminSettingsPatch(
+              { ...settings, galleryItems: nextList },
+              'Gallery visibility updated.',
+            );
+          };
+
+          const handleDeleteGalleryItem = async (id: string) => {
+            const nextList = galleryList.filter((item) => item.id !== id);
+            await saveAdminSettingsPatch(
+              { ...settings, galleryItems: nextList },
+              'Gallery item deleted.',
+            );
+            if (galEditingId === id) resetGalleryForm();
+          };
+
+          const handleMoveGalleryItem = async (idx: number, dir: -1 | 1) => {
+            const target = idx + dir;
+            if (target < 0 || target >= galleryList.length) return;
+            const nextList = [...galleryList];
+            const [moved] = nextList.splice(idx, 1);
+            nextList.splice(target, 0, moved);
+            await saveAdminSettingsPatch(
+              { ...settings, galleryItems: nextList },
+              'Gallery order updated.',
+            );
+          };
+
+          const visibleGallery = galleryList.filter((item) =>
+            galFilter === 'all' ? true : item.mediaType === galFilter,
+          );
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <form
+                onSubmit={handleSaveGalleryItem}
+                className="lg:col-span-5 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4 h-fit"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                      {galEditingId ? 'Edit Gallery Item' : 'Add Gallery Media'}
+                    </h2>
+                    <p className="text-xs text-[#6f5e53] dark:text-[#b49f92] mt-0.5">
+                      Upload testimonial videos, patient photos, or clinic moments for <code className="font-mono">/gallery</code>.
+                    </p>
+                  </div>
+                  <a
+                    href="/gallery"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#6b4423] dark:text-[#E7D3A1] hover:underline"
+                  >
+                    View Page <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                {/* Media Type Toggle */}
+                <div className="grid grid-cols-2 gap-2">
+                  {(['image', 'video'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setGalMediaType(t)}
+                      className={`min-h-[42px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 border transition ${
+                        galMediaType === t
+                          ? 'bg-[#6b4423] text-white border-[#6b4423] dark:bg-[#D4AF37] dark:text-[#1A0D20] dark:border-[#D4AF37]'
+                          : 'bg-white/60 dark:bg-white/5 border-[#d8cdc2] dark:border-white/15 text-[#1c1512] dark:text-[#faf3ed]'
+                      }`}
+                    >
+                      {t === 'image' ? <ImageIcon className="w-4 h-4" /> : <Film className="w-4 h-4" />}
+                      {t === 'image' ? 'Image / Photo' : 'Video / Testimonial'}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Upload Zone */}
+                <div className="rounded-2xl border border-dashed border-[#c99b4f]/60 p-4 bg-white/40 dark:bg-white/[0.03] space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed]">
+                      {galMediaType === 'video' ? 'Upload Video (MP4/WebM/MOV, max 8 MB)' : 'Upload Image (PNG/JPEG/WebP, max 12 MB)'}
+                    </span>
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#6b4423] text-white dark:bg-[#D4AF37] dark:text-[#1A0D20] text-xs font-semibold hover:opacity-90">
+                      <Upload className="w-3.5 h-3.5" />
+                      {galUploading ? 'Uploading...' : `Choose ${galMediaType === 'video' ? 'Video' : 'Image'}`}
+                      <input
+                        type="file"
+                        accept={galMediaType === 'video' ? 'video/mp4,video/webm,video/quicktime' : 'image/png,image/jpeg,image/webp'}
+                        disabled={galUploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUploadGalleryMedia(file);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={galUrl}
+                    onChange={(e) => setGalUrl(e.target.value)}
+                    placeholder={
+                      galMediaType === 'video'
+                        ? 'Or paste YouTube / Vimeo / direct MP4 URL...'
+                        : 'Or paste image URL (/db-image/... or https://...)'
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-[#d8cdc2] dark:border-white/15 text-xs text-[#1c1512] dark:text-[#faf3ed]"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6f5e53] dark:text-[#b49f92] mb-1">
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={galTitle}
+                      onChange={(e) => setGalTitle(e.target.value)}
+                      placeholder="e.g., Chronic Migraine & Digestive Recovery Story"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-[#d8cdc2] dark:border-white/15 text-sm text-[#1c1512] dark:text-[#faf3ed]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6f5e53] dark:text-[#b49f92] mb-1">
+                        Category
+                      </label>
+                      <select
+                        value={galCategory}
+                        onChange={(e) => setGalCategory(e.target.value as GalleryItem['category'])}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-[#d8cdc2] dark:border-white/15 text-sm text-[#1c1512] dark:text-[#faf3ed]"
+                      >
+                        <option value="Testimonial">Testimonial</option>
+                        <option value="Clinic & Care">Clinic &amp; Care</option>
+                        <option value="Formulations">Formulations</option>
+                        <option value="Events">Events</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6f5e53] dark:text-[#b49f92] mb-1">
+                        Patient / Person Name (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={galPersonName}
+                        onChange={(e) => setGalPersonName(e.target.value)}
+                        placeholder="e.g., Meera K., Mumbai"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-[#d8cdc2] dark:border-white/15 text-sm text-[#1c1512] dark:text-[#faf3ed]"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#6f5e53] dark:text-[#b49f92] mb-1">
+                      Caption / Description (Optional)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={galCaption}
+                      onChange={(e) => setGalCaption(e.target.value)}
+                      placeholder="Short note or patient feedback..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-white/80 dark:bg-black/30 border border-[#d8cdc2] dark:border-white/15 text-sm text-[#1c1512] dark:text-[#faf3ed]"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2.5 text-xs font-medium text-[#1c1512] dark:text-[#faf3ed] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={galPublished}
+                      onChange={(e) => setGalPublished(e.target.checked)}
+                      className="w-4 h-4 accent-[#D4AF37]"
+                    />
+                    Live on public Gallery page
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <button
+                    type="submit"
+                    disabled={galUploading}
+                    className="flex-1 min-h-[44px] px-5 py-2.5 rounded-full bg-[#6b4423] text-white dark:bg-[#D4AF37] dark:text-[#1A0D20] text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-50"
+                  >
+                    {galEditingId ? 'Save Changes' : 'Add to Gallery'}
+                  </button>
+                  {galEditingId && (
+                    <button
+                      type="button"
+                      onClick={resetGalleryForm}
+                      className="min-h-[44px] px-4 py-2.5 rounded-full border border-[#d8cdc2] dark:border-white/20 text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed]"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Right Column: Existing Gallery Media */}
+              <div className="lg:col-span-7 space-y-4">
+                <div className="sunrise-glass rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
+                      Gallery Items ({galleryList.length})
+                    </h3>
+                    <p className="text-xs text-[#6f5e53] dark:text-[#b49f92]">
+                      Toggle Live/Hidden or reorder how testimonials and photos appear.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {(['all', 'video', 'image'] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => setGalFilter(f)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${
+                          galFilter === f
+                            ? 'bg-[#6b4423] text-white dark:bg-[#D4AF37] dark:text-[#1A0D20]'
+                            : 'bg-white/50 dark:bg-white/5 text-[#6f5e53] dark:text-[#b49f92]'
+                        }`}
+                      >
+                        {f}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {visibleGallery.length === 0 ? (
+                  <div className="sunrise-glass rounded-3xl p-10 text-center text-sm text-[#6f5e53] dark:text-[#b49f92]">
+                    No gallery items yet. Upload an image or testimonial video on the left!
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {visibleGallery.map((item) => {
+                      const fullIdx = galleryList.findIndex((g) => g.id === item.id);
+                      const isLive = item.published !== false;
+                      return (
+                        <div
+                          key={item.id}
+                          className="sunrise-glass rounded-2xl overflow-hidden border border-white/15 flex flex-col justify-between"
+                        >
+                          <div className="relative aspect-video bg-black/80">
+                            {item.mediaType === 'video' ? (
+                              item.url.includes('youtube.com') || item.url.includes('youtu.be') || item.url.includes('vimeo.com') ? (
+                                <div className="w-full h-full flex flex-col items-center justify-center text-xs text-[#E7D3A1] p-4 text-center gap-1.5">
+                                  <Film className="w-7 h-7 text-[#D4AF37]" />
+                                  <span className="font-semibold">Embedded Video Link</span>
+                                  <span className="truncate max-w-full opacity-75">{item.url}</span>
+                                </div>
+                              ) : (
+                                <video
+                                  src={item.url}
+                                  controls
+                                  preload="metadata"
+                                  className="w-full h-full object-cover"
+                                />
+                              )
+                            ) : (
+                              <img
+                                src={item.url}
+                                alt={item.title}
+                                className="w-full h-full object-cover"
+                              />
+                            )}
+                            <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-[#E7D3A1]">
+                              {item.mediaType} · {item.category}
+                            </span>
+                          </div>
+
+                          <div className="p-4 space-y-2.5">
+                            <div>
+                              <h4 className="font-semibold text-sm text-[#1c1512] dark:text-[#faf3ed] line-clamp-1">
+                                {item.title}
+                              </h4>
+                              {item.personName && (
+                                <p className="text-xs text-[#6b4423] dark:text-[#D4AF37] font-medium">
+                                  — {item.personName}
+                                </p>
+                              )}
+                              {item.caption && (
+                                <p className="text-xs text-[#6f5e53] dark:text-[#b49f92] line-clamp-2 mt-1">
+                                  {item.caption}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-black/10 dark:border-white/10">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleGalleryPublished(item.id)}
+                                className={`px-3 py-1 rounded-full text-[11px] font-bold ${
+                                  isLive
+                                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35'
+                                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                                }`}
+                              >
+                                {isLive ? 'Live' : 'Hidden'}
+                              </button>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={fullIdx <= 0}
+                                  onClick={() => handleMoveGalleryItem(fullIdx, -1)}
+                                  className="px-2 py-1 rounded-lg text-xs border border-black/10 dark:border-white/15 disabled:opacity-30"
+                                  title="Move Up"
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={fullIdx < 0 || fullIdx >= galleryList.length - 1}
+                                  onClick={() => handleMoveGalleryItem(fullIdx, 1)}
+                                  className="px-2 py-1 rounded-lg text-xs border border-black/10 dark:border-white/15 disabled:opacity-30"
+                                  title="Move Down"
+                                >
+                                  ↓
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setGalEditingId(item.id);
+                                    setGalMediaType(item.mediaType);
+                                    setGalUrl(item.url);
+                                    setGalTitle(item.title);
+                                    setGalPersonName(item.personName || '');
+                                    setGalCategory(item.category);
+                                    setGalCaption(item.caption || '');
+                                    setGalPublished(item.published !== false);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-xs font-semibold border border-black/15 dark:border-white/20"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteGalleryItem(item.id)}
+                                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10"
+                                  aria-label={`Delete ${item.title}`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* JOURNAL TAB */}
         {tab === 'journal' && (

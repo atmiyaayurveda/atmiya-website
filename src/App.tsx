@@ -36,6 +36,7 @@ import {
   PanchakarmaConsultationPage,
 } from './pages/SeoLandingPages.tsx';
 import { AssessmentsPage } from './pages/AssessmentsPage.tsx';
+import { GalleryPage } from './pages/GalleryPage.tsx';
 import { ProductDetailPage } from './pages/ProductDetailPage.tsx';
 import { ShopPage } from './pages/ShopPage.tsx';
 import { SeoHead } from './components/SeoHead.tsx';
@@ -269,6 +270,7 @@ const AppRouter: React.FC = () => {
       return <ArticleDetailPage slug={normalizedPath.replace('/journal/', '')} />;
     }
     if (normalizedPath === '/assessments') return <AssessmentsPage />;
+    if (normalizedPath === '/gallery') return <GalleryPage />;
     if (normalizedPath === '/contact') return <ContactPage />;
     if (normalizedPath === '/account') return <AccountPage />;
     if (normalizedPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114') return <AdminPage />;

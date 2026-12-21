@@ -58,8 +58,6 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/blogs/': '/journal',
   '/privacy': '/privacy-policy',
   '/privacy/': '/privacy-policy',
-  '/gallery': '/about',
-  '/gallery/': '/about',
   '/faq': '/consultations',
   '/faq/': '/consultations',
   '/your-healing-journey': '/consultations',
@@ -760,6 +758,39 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     };
   }
 
+  if (path === '/gallery') {
+    const title = 'Clinic Gallery & Patient Testimonials | Atmiya Ayurveda Mumbai';
+    const description =
+      'Watch patient testimonial videos and view clinic photographs from Atmiya Ayurveda in Andheri West & Malad West, Mumbai.';
+    const keywords =
+      'Atmiya Ayurveda gallery, Atmiya Ayurveda testimonials, Ayurvedic clinic Mumbai photos, patient stories Ayurveda Mumbai';
+    return {
+      statusCode: 200,
+      canonicalPath: '/gallery',
+      canonicalUrl: `${SITE_URL}/gallery`,
+      title,
+      description,
+      keywords,
+      robots: 'index, follow, max-image-preview:large',
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      twitterCard: 'summary_large_image',
+      jsonLd: [
+        baseOrg,
+        buildWebPageSchema({ path: '/gallery', name: title, description, type: 'CollectionPage' }),
+        buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Gallery', path: '/gallery' },
+        ]),
+      ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Clinic Gallery & Patient Testimonials — Atmiya Ayurveda',
+        intro: description,
+        bodyHtml: `<p><a href="/consultations">Book an in-person or online Ayurvedic consultation</a> or <a href="/shop">explore our herbal formulations</a>.</p>`,
+      }),
+    };
+  }
+
   if (path === '/assessments') {
     const title = 'Free Ayurvedic Assessments (Prakriti, Agni & Dosha) | Atmiya Ayurveda';
     const description =
@@ -1394,6 +1425,7 @@ export function buildSitemapXml(ctx: SeoContextData): string {
     { loc: `${SITE_URL}/doctors/dr-pranita-shah`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${SITE_URL}/assessments`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${SITE_URL}/journal`, priority: '0.8', changefreq: 'weekly' },
+    { loc: `${SITE_URL}/gallery`, priority: '0.8', changefreq: 'weekly' },
     { loc: `${SITE_URL}/contact`, priority: '0.7', changefreq: 'monthly' },
     { loc: `${SITE_URL}/medical-disclaimer`, priority: '0.4', changefreq: 'yearly' },
     { loc: `${SITE_URL}/privacy-policy`, priority: '0.3', changefreq: 'yearly' },
@@ -1506,6 +1538,7 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     `- Ayurvedic Herbs Guide: ${SITE_URL}/herbs`,
     `- Ayurvedic Assessments: ${SITE_URL}/assessments`,
     `- Botanical Journal: ${SITE_URL}/journal`,
+    `- Clinic Gallery & Testimonials: ${SITE_URL}/gallery`,
     `- About Us: ${SITE_URL}/about`,
     `- Contact: ${SITE_URL}/contact`,
     `- Medical Disclaimer: ${SITE_URL}/medical-disclaimer`,

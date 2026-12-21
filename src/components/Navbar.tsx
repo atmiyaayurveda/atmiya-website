@@ -21,6 +21,7 @@ export const NAV_ITEMS = [
   { key: 'consultations', label: 'Consultations', path: '/consultations' },
   { key: 'doctors', label: 'Doctors', path: '/doctors' },
   { key: 'journal', label: 'Journal', path: '/journal' },
+  { key: 'gallery', label: 'Gallery', path: '/gallery' },
   { key: 'assessments', label: 'Assessments', path: '/assessments' },
   { key: 'contact', label: 'Contact', path: '/contact' },
 ] as const;

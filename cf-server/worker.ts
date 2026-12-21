@@ -28,13 +28,46 @@ async function handleDbImage(imageId: string, env: Env): Promise<Response> {
   }
   const saToken = await getServiceAccountAccessToken(env);
   const doc = await fsGetDoc(`/product_images/${encodeURIComponent(imageId)}`, saToken);
-  const dataUrl = typeof doc?.dataUrl === 'string' ? doc.dataUrl : '';
-  const match = /^data:(image\/(?:webp|jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-  if (!match) {
-    return new Response('Image not found', { status: 404 });
+  if (!doc) {
+    return new Response('Media not found', { status: 404 });
   }
-  const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
-  const binary = atob(match[2]);
+
+  let mimeType = '';
+  let base64Payload = '';
+  const chunkCount = typeof doc.chunkCount === 'number' ? doc.chunkCount : 0;
+
+  if (chunkCount > 0 && chunkCount <= 30 && typeof doc.mimeType === 'string') {
+    const allowedMime = /^(image\/(?:webp|jpeg|jpg|png)|video\/(?:mp4|webm|quicktime))$/.exec(doc.mimeType);
+    if (!allowedMime) {
+      return new Response('Media not found', { status: 404 });
+    }
+    mimeType = allowedMime[1] === 'image/jpg' ? 'image/jpeg' : allowedMime[1];
+    const chunkDocs = await Promise.all(
+      Array.from({ length: chunkCount }, (_, i) =>
+        fsGetDoc(`/product_images/${encodeURIComponent(`${imageId}_c${i}`)}`, saToken),
+      ),
+    );
+    const parts: string[] = [];
+    for (const cDoc of chunkDocs) {
+      if (!cDoc || typeof cDoc.data !== 'string') {
+        return new Response('Media chunk missing', { status: 404 });
+      }
+      parts.push(cDoc.data);
+    }
+    base64Payload = parts.join('');
+  } else {
+    const dataUrl = typeof doc.dataUrl === 'string' ? doc.dataUrl : '';
+    const match = /^data:(image\/(?:webp|jpeg|jpg|png)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/.exec(
+      dataUrl,
+    );
+    if (!match) {
+      return new Response('Image not found', { status: 404 });
+    }
+    mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+    base64Payload = match[2];
+  }
+
+  const binary = atob(base64Payload);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);

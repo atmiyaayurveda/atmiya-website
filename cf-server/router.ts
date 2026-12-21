@@ -2253,6 +2253,49 @@ export async function handleApiRequest(
         return jsonRes({ url: `/db-image/${imageId}` });
       }
 
+      if (method === 'POST' && route === '/admin/upload-media') {
+        const body = await readJsonBody(req);
+        const dataUrl = typeof body.dataUrl === 'string' ? body.dataUrl : '';
+        const match = /^data:(image\/(?:webp|jpeg|jpg|png)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/.exec(
+          dataUrl,
+        );
+        if (!match) {
+          return jsonRes({ error: 'Only PNG, JPEG, WebP images or MP4, WebM, MOV videos are supported.' }, 400);
+        }
+        const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+        const rawBase64 = match[2];
+        // ~8 MB binary max (~11.2 MB base64)
+        if (rawBase64.length > 11_500_000) {
+          return jsonRes({ error: 'File is too large (max 8 MB for direct upload). Use a YouTube/MP4 URL for larger videos.' }, 400);
+        }
+        const mediaId = toSafeId(String(body.id || body.imageId || `media-${Date.now()}-${randomHex(4)}`));
+        const nowIso = new Date().toISOString();
+        const CHUNK_SIZE = 600_000;
+        if (rawBase64.length <= CHUNK_SIZE) {
+          await fsSetDoc(
+            `/product_images/${mediaId}`,
+            { id: mediaId, mimeType, dataUrl: `data:${mimeType};base64,${rawBase64}`, createdAt: nowIso, updatedAt: nowIso },
+            saToken,
+          );
+        } else {
+          const chunkCount = Math.ceil(rawBase64.length / CHUNK_SIZE);
+          const writes: Promise<unknown>[] = [];
+          for (let i = 0; i < chunkCount; i++) {
+            const slice = rawBase64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+            writes.push(
+              fsSetDoc(`/product_images/${mediaId}_c${i}`, { id: `${mediaId}_c${i}`, data: slice }, saToken),
+            );
+          }
+          await Promise.all(writes);
+          await fsSetDoc(
+            `/product_images/${mediaId}`,
+            { id: mediaId, mimeType, chunkCount, createdAt: nowIso, updatedAt: nowIso },
+            saToken,
+          );
+        }
+        return jsonRes({ url: `/db-image/${mediaId}` });
+      }
+
       if (method === 'POST' && route === '/admin/products') {
         if (!hasPerm('products:create')) return jsonRes({ error: 'Permission denied.' }, 403);
         const body = await readJsonBody(req);

@@ -231,6 +231,9 @@ export async function fetchPublicCatalogFromFirestore(): Promise<{
         ...(d.comingSoon && typeof d.comingSoon === 'object'
           ? { comingSoon: d.comingSoon as StoreSettings['comingSoon'] }
           : {}),
+        ...(Array.isArray(d.galleryItems)
+          ? { galleryItems: d.galleryItems as StoreSettings['galleryItems'] }
+          : {}),
       };
     }
   } catch (err) {
@@ -486,6 +489,9 @@ export async function saveSettingsToFirestore(settings: StoreSettings): Promise<
         : {}),
       ...(settings.policiesContent && typeof settings.policiesContent === 'object'
         ? { policiesContent: settings.policiesContent }
+        : {}),
+      ...(Array.isArray(settings.galleryItems)
+        ? { galleryItems: settings.galleryItems }
         : {}),
     };
 
