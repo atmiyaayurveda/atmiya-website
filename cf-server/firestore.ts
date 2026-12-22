@@ -488,6 +488,14 @@ export async function loadPublicCatalog(env: Env): Promise<{
           ? (d.comingSoon as StoreSettings['comingSoon'])
           : undefined,
     };
+
+    if (settings.apothecaryMode === 'preorder' && settings.apothecaryPreorderDate) {
+      const targetMs = Date.parse(settings.apothecaryPreorderDate);
+      if (!Number.isNaN(targetMs) && Date.now() >= targetMs) {
+        settings.apothecaryMode = 'products';
+        settings.showProductsOnWebsite = true;
+      }
+    }
   }
 
   // 4. Merged Doctors

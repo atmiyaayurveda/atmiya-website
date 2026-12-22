@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 
@@ -6,6 +6,7 @@ interface ApothecaryPreorderCountdownProps {
   targetDate?: string;
   headline?: string;
   subtitle?: string;
+  onExpired?: () => void;
 }
 
 interface TimeRemaining {
@@ -41,6 +42,7 @@ export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownPr
   targetDate,
   headline,
   subtitle,
+  onExpired,
 }) => {
   const { customerUser } = useStore();
   const [remaining, setRemaining] = useState<TimeRemaining>(() => getTimeRemaining(targetDate));
@@ -48,14 +50,26 @@ export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownPr
   const [submitting, setSubmitting] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const expiredTriggeredRef = useRef(false);
 
   useEffect(() => {
-    setRemaining(getTimeRemaining(targetDate));
+    expiredTriggeredRef.current = false;
+    const initial = getTimeRemaining(targetDate);
+    setRemaining(initial);
+    if (initial.expired && !expiredTriggeredRef.current) {
+      expiredTriggeredRef.current = true;
+      onExpired?.();
+    }
     const timer = window.setInterval(() => {
-      setRemaining(getTimeRemaining(targetDate));
+      const next = getTimeRemaining(targetDate);
+      setRemaining(next);
+      if (next.expired && !expiredTriggeredRef.current) {
+        expiredTriggeredRef.current = true;
+        onExpired?.();
+      }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [targetDate]);
+  }, [targetDate, onExpired]);
 
   const submitNotify = async (targetEmail: string, targetName?: string) => {
     const cleanEmail = targetEmail.trim().toLowerCase();

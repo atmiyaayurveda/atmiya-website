@@ -165,6 +165,16 @@ export const ComingSoonSection: React.FC = () => {
       if (!resp.ok) {
         setNotifyError(data.error || 'Please enter a valid email address.');
       } else {
+        void fetch('/api/preorder-notify', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            name: (nameToUse || '').trim() || undefined,
+            targetDate: settings.apothecaryPreorderDate || '',
+          }),
+        }).catch(() => {});
         setSubmittedMsg(`We'll notify you at ${cleanEmail} (${data.enquiry?.reference || 'Confirmed'}).`);
         setNotifyEmail('');
         setNotifyOpen(true);

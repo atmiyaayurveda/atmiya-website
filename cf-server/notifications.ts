@@ -419,20 +419,19 @@ export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
     const pending = subscribers.filter(
       (s) => s.data.notified !== true && typeof s.data.email === 'string' && s.data.email,
     );
-    if (pending.length === 0) return;
 
     const nowIso = new Date().toISOString();
     for (const sub of pending) {
       const email = String(sub.data.email).trim();
       const name =
         typeof sub.data.name === 'string' && sub.data.name.trim() ? sub.data.name.trim() : 'Friend';
-      const subject = 'Pre-Order Is Now Open — Atmiya Ayurveda';
+      const subject = 'The Store Is Now Live — Atmiya Ayurveda';
       const text = [
         `Namaste ${name},`,
         '',
-        'The wait is over! Pre-order for Atmiya Ayurveda’s curated herbal formulations is now open.',
+        'The wait is over! Atmiya Ayurveda’s store & curated herbal formulations are now live.',
         '',
-        'Visit us now: https://atmiyaayurveda.com/#collection',
+        'Explore the store now: https://atmiyaayurveda.com/shop',
         '',
         'Warm regards,',
         'Atmiya Ayurveda',
@@ -440,11 +439,11 @@ export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
       const html = `
         <div style="font-family: 'DM Sans', Arial, sans-serif; max-width: 560px; margin: 0 auto; background: #140A1E; color: #FFFFFF; padding: 32px; border-radius: 20px; border: 1px solid #D4AF37;">
           <p style="color: #D4AF37; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 12px;">Atmiya Ayurveda · The Apothecary</p>
-          <h1 style="font-size: 26px; margin: 0 0 16px; color: #FFFFFF;">Pre-Order Is Now Open</h1>
+          <h1 style="font-size: 26px; margin: 0 0 16px; color: #FFFFFF;">We Are Now Live</h1>
           <p style="font-size: 15px; line-height: 1.6; color: #E2DFEB;">Namaste ${name},</p>
-          <p style="font-size: 15px; line-height: 1.6; color: #E2DFEB;">The wait is over! Pre-order for our curated Ayurvedic herbal formulations has officially started.</p>
+          <p style="font-size: 15px; line-height: 1.6; color: #E2DFEB;">The wait is over! Our curated Ayurvedic herbal formulations are now live on the website.</p>
           <p style="margin: 24px 0;">
-            <a href="https://atmiyaayurveda.com/#collection" style="display: inline-block; background: #D4AF37; color: #1A0D20; font-weight: 700; text-decoration: none; padding: 12px 24px; border-radius: 999px; font-size: 14px;">Explore The Apothecary →</a>
+            <a href="https://atmiyaayurveda.com/shop" style="display: inline-block; background: #D4AF37; color: #1A0D20; font-weight: 700; text-decoration: none; padding: 12px 24px; border-radius: 999px; font-size: 14px;">Shop Now →</a>
           </p>
           <p style="font-size: 12px; color: #B9A5CA; margin-top: 24px;">Warm regards,<br/>Atmiya Ayurveda · Mumbai</p>
         </div>
@@ -458,6 +457,17 @@ export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
         );
       }
     }
+
+    // Automatically make the store live once the countdown ends
+    await fsPatchDoc(
+      '/settings/store',
+      {
+        apothecaryMode: 'products',
+        showProductsOnWebsite: true,
+        updatedAt: nowIso,
+      },
+      saToken,
+    );
   } catch (err) {
     console.error('Pre-order notification cron failed:', err instanceof Error ? err.message : String(err));
   }

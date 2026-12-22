@@ -81,7 +81,7 @@ const SHOWCASE_HERB_META: Array<{
 ];
 
 export const HomePage: React.FC = () => {
-  const { products, herbs, doctors, articles, settings, navigate, setActiveDoctor } = useStore();
+  const { products, herbs, doctors, articles, settings, navigate, setActiveDoctor, refreshCatalog } = useStore();
   const [activeHerbIndex, setActiveHerbIndex] = useState(0);
   const herbScrollRef = useRef<HTMLDivElement>(null);
   const herbCardRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -429,6 +429,7 @@ export const HomePage: React.FC = () => {
               targetDate={settings.apothecaryPreorderDate}
               headline={settings.apothecaryPreorderHeadline}
               subtitle={settings.apothecaryPreorderSubtitle}
+              onExpired={() => void refreshCatalog()}
             />
           ) : settings.showProductsOnWebsite === false ? (
             <ShopComingSoon compact />

@@ -53,6 +53,7 @@ import {
   dispatchConsultationNotificationCf,
   dispatchOrderNotificationsCf,
   dispatchOrderStatusUpdateCf,
+  dispatchPreorderNotificationsCf,
   sendPasswordResetOtpEmailCf,
   sendTestEmailCf,
 } from './notifications.ts';
@@ -521,6 +522,7 @@ export async function handleApiRequest(
   try {
     // ==================== PUBLIC CATALOG & CONFIG ====================
     if (method === 'GET' && route === '/bootstrap') {
+      await dispatchPreorderNotificationsCf(env);
       const catalog = await loadPublicCatalog(env);
       const cf = getCashfreeConfig(env);
       return jsonRes({
