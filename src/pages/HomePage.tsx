@@ -27,9 +27,10 @@ import { HeroSection } from '../components/HeroSection.tsx';
 import { GoldSeparator, MagneticButton, RevealSupport } from '../components/LuxuryChrome.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { ShopComingSoon } from '../components/ShopComingSoon.tsx';
+import { ApothecaryPreorderCountdown } from '../components/ApothecaryPreorderCountdown.tsx';
 
 const SHOWCASE_HERB_META: Array<{
-  variant: 'ashwagandha' | 'brahmi' | 'jatamansi' | 'pudina' | 'guduchi';
+  variant: 'ashwagandha' | 'jatamansi' | 'pudina' | 'guduchi';
   modelUrl: string;
   doshaTag: string;
   partLabel: string;
@@ -46,16 +47,6 @@ const SHOWCASE_HERB_META: Array<{
     fallbackBotanical: 'Withania somnifera',
     fallbackContext:
       'Revered in classical Ayurvedic texts as a Rasayana (rejuvenative tonic), Ashwagandha root is traditionally valued for supporting resilience to everyday stress, calm nervous system balance, and physical vitality.',
-  },
-  {
-    variant: 'brahmi',
-    modelUrl: '/models/brahmi.glb',
-    doshaTag: 'Pitta & Vata Balancing',
-    partLabel: 'Whole Plant (Panchanga)',
-    fallbackName: 'Brahmi',
-    fallbackBotanical: 'Bacopa monnieri',
-    fallbackContext:
-      'Classically described among Medhya herbs in Ayurveda, traditionally valued for supporting calm clarity, focus, and mental poise.',
   },
   {
     variant: 'jatamansi',
@@ -435,6 +426,8 @@ export const HomePage: React.FC = () => {
 
           {settings.showProductsOnWebsite === false ? (
             <ShopComingSoon compact />
+          ) : settings.apothecaryMode === 'preorder' ? (
+            <ApothecaryPreorderCountdown targetDate={settings.apothecaryPreorderDate} />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
               {featuredProducts.map((product) => (

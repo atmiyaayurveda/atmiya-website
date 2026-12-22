@@ -5809,15 +5809,59 @@ export const AdminPage: React.FC = () => {
               </button>
             </form>
 
-            {/* THE APOTHECARY FEATURED PRODUCTS MANAGER */}
-            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4">
+            {/* THE APOTHECARY FEATURED PRODUCTS & PRE-ORDER MANAGER */}
+            <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
               <div className="space-y-1">
                 <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-[#f2521b]" />
-                  The Apothecary Section (Featured 3 Products)
+                  The Apothecary Section (Products / Pre-Order)
                 </h2>
                 <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
-                  Select exactly 3 products to display in the Curated Herbal Formulations (The Apothecary) section on the homepage.
+                  Choose whether The Apothecary section on the homepage displays the 3 featured products or the Pre-Order Countdown timer.
+                </p>
+              </div>
+
+              {/* Mode Selector */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[
+                  { key: 'products' as const, label: 'Show 3 Featured Products' },
+                  { key: 'preorder' as const, label: 'Show Pre-Order Countdown' },
+                ].map((opt) => {
+                  const active = (settings.apothecaryMode || 'products') === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setSettings({ ...settings, apothecaryMode: opt.key })}
+                      className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border transition ${
+                        active
+                          ? 'bg-[#6b4423] text-white border-[#6b4423] dark:bg-[#D4AF37] dark:text-[#1A0D20] dark:border-[#D4AF37]'
+                          : 'bg-white/60 dark:bg-white/5 border-[#d8cdc2] dark:border-white/15 text-[#1c1512] dark:text-[#faf3ed]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Pre-Order Date Picker */}
+              <div className="rounded-2xl border border-[#d8cdc2] dark:border-white/15 p-4 bg-white/40 dark:bg-white/[0.03] space-y-2">
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                    Pre-Order Start Date &amp; Time (Countdown Target)
+                  </span>
+                  <input
+                    type="datetime-local"
+                    value={settings.apothecaryPreorderDate || ''}
+                    onChange={(e) =>
+                      setSettings({ ...settings, apothecaryPreorderDate: e.target.value })
+                    }
+                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                  />
+                </label>
+                <p className="text-[11px] text-[#6f5e53] dark:text-[#b49f92]">
+                  When &ldquo;Show Pre-Order Countdown&rdquo; is selected, the homepage counts down live to this date &amp; time.
                 </p>
               </div>
 

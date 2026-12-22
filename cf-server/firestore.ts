@@ -434,6 +434,9 @@ export async function loadPublicCatalog(env: Env): Promise<{
         typeof d.showProductsOnWebsite === 'boolean'
           ? d.showProductsOnWebsite
           : INITIAL_SETTINGS.showProductsOnWebsite ?? true,
+      apothecaryMode: d.apothecaryMode === 'preorder' ? 'preorder' : 'products',
+      apothecaryPreorderDate:
+        typeof d.apothecaryPreorderDate === 'string' ? d.apothecaryPreorderDate : '',
       shippingCharge: Number(d.shippingCharge ?? INITIAL_SETTINGS.shippingCharge),
       freeShippingThreshold: Number(d.freeShippingThreshold ?? INITIAL_SETTINGS.freeShippingThreshold),
       shippingTiers: Array.isArray(d.shippingTiers) && d.shippingTiers.length > 0

@@ -210,6 +210,12 @@ export async function fetchPublicCatalogFromFirestore(): Promise<{
         ...(typeof d.showProductsOnWebsite === 'boolean'
           ? { showProductsOnWebsite: d.showProductsOnWebsite }
           : {}),
+        ...(d.apothecaryMode === 'preorder' || d.apothecaryMode === 'products'
+          ? { apothecaryMode: d.apothecaryMode }
+          : {}),
+        ...(typeof d.apothecaryPreorderDate === 'string'
+          ? { apothecaryPreorderDate: d.apothecaryPreorderDate }
+          : {}),
         shippingCharge: Number(d.shippingCharge ?? 80),
         freeShippingThreshold: Number(d.freeShippingThreshold ?? 1500),
         ...(Array.isArray(d.shippingTiers) && d.shippingTiers.length > 0
@@ -478,6 +484,10 @@ export async function saveSettingsToFirestore(settings: StoreSettings): Promise<
     const extendedPayload = {
       ...basePayload,
       showProductsOnWebsite: settings.showProductsOnWebsite !== false,
+      apothecaryMode: settings.apothecaryMode === 'preorder' ? 'preorder' : 'products',
+      ...(typeof settings.apothecaryPreorderDate === 'string'
+        ? { apothecaryPreorderDate: settings.apothecaryPreorderDate }
+        : {}),
       ...(sanitizedDoctorProfiles && Object.keys(sanitizedDoctorProfiles).length > 0
         ? { doctorProfiles: sanitizedDoctorProfiles }
         : {}),

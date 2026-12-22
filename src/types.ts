@@ -365,6 +365,8 @@ export interface GalleryItem {
 
 export interface StoreSettings {
   showProductsOnWebsite?: boolean;
+  apothecaryMode?: 'products' | 'preorder';
+  apothecaryPreorderDate?: string;
   galleryItems?: GalleryItem[];
   shippingCharge: number;
   freeShippingThreshold: number;
