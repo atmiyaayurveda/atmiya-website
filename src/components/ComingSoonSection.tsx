@@ -115,13 +115,11 @@ const MinimalVisualSlot: React.FC<{
 };
 
 export const ComingSoonSection: React.FC = () => {
-  const { settings, products } = useStore();
+  const { settings, products, customerUser } = useStore();
   const cfg = settings.comingSoon || DEFAULT_COMING_SOON;
 
   const [notifyOpen, setNotifyOpen] = useState(false);
-  const [notifyName, setNotifyName] = useState('');
   const [notifyEmail, setNotifyEmail] = useState('');
-  const [notifyPhone, setNotifyPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedMsg, setSubmittedMsg] = useState<string | null>(null);
   const [notifyError, setNotifyError] = useState<string | null>(null);
@@ -141,8 +139,12 @@ export const ComingSoonSection: React.FC = () => {
 
   if (cfg.enabled === false || !visualUrl) return null;
 
-  const handleNotifySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitNotifyEmail = async (emailToUse: string, nameToUse?: string, phoneToUse?: string) => {
+    const cleanEmail = emailToUse.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setNotifyError('Please enter a valid email address.');
+      return;
+    }
     setNotifyError(null);
     setSubmitting(true);
     try {
@@ -150,29 +152,33 @@ export const ComingSoonSection: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fullName: notifyName.trim() || 'Launch Subscriber',
-          phone: notifyPhone.trim() || '9999999999',
-          email: notifyEmail.trim(),
+          fullName: (nameToUse || '').trim() || 'Launch Subscriber',
+          phone: (phoneToUse || '').trim() || '9999999999',
+          email: cleanEmail,
           city: 'India',
           topic: 'Coming Soon Launch Notification',
-          message: 'Please notify me when the upcoming launch goes live.',
+          message: `Please notify ${cleanEmail} when the upcoming launch goes live.`,
           consent: true,
         }),
       });
       const data = await safeJson<{ error?: string; enquiry?: { reference?: string } }>(resp);
       if (!resp.ok) {
-        setNotifyError(data.error || 'Please enter a valid email and phone number.');
+        setNotifyError(data.error || 'Please enter a valid email address.');
       } else {
-        setSubmittedMsg(`You're on the list (${data.enquiry?.reference || 'Confirmed'}).`);
-        setNotifyName('');
+        setSubmittedMsg(`We'll notify you at ${cleanEmail} (${data.enquiry?.reference || 'Confirmed'}).`);
         setNotifyEmail('');
-        setNotifyPhone('');
+        setNotifyOpen(true);
       }
     } catch {
       setNotifyError('Unable to save notification request right now.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleNotifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitNotifyEmail(notifyEmail);
   };
 
   return (
@@ -212,15 +218,20 @@ export const ComingSoonSection: React.FC = () => {
                 </p>
 
                 {!notifyOpen ? (
-                  <div className="pt-1">
+                  <div className="pt-1 space-y-1.5">
                     <button
                       type="button"
+                      disabled={submitting}
                       onClick={() => {
-                        setNotifyOpen(true);
                         setSubmittedMsg(null);
                         setNotifyError(null);
+                        if (customerUser?.email) {
+                          submitNotifyEmail(customerUser.email, customerUser.name, customerUser.phone);
+                        } else {
+                          setNotifyOpen(true);
+                        }
                       }}
-                      className="inline-flex items-center justify-center gap-2 min-h-[40px] px-6 py-2 rounded-full text-[#FFFFFF] font-editorial text-sm sm:text-base tracking-wide transition-[filter,transform] duration-200 hover:brightness-110 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 min-h-[40px] px-6 py-2 rounded-full text-[#FFFFFF] font-editorial text-sm sm:text-base tracking-wide transition-[filter,transform] duration-200 hover:brightness-110 cursor-pointer disabled:opacity-60"
                       style={{
                         background:
                           'linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(145,86,132,0.16) 50%, rgba(255,222,170,0.16) 100%)',
@@ -229,9 +240,10 @@ export const ComingSoonSection: React.FC = () => {
                           '0 6px 18px rgba(10,3,16,0.45), inset 0 1px 2px rgba(255,255,255,0.55)',
                       }}
                     >
-                      <span>{cfg.ctaText}</span>
+                      <span>{submitting ? 'Saving...' : cfg.ctaText}</span>
                       <Bell className="w-3.5 h-3.5 text-[#FFF1C1]" strokeWidth={1.5} />
                     </button>
+                    {notifyError && <p className="text-xs text-rose-300">{notifyError}</p>}
                   </div>
                 ) : (
                   <div className="pt-2 text-left rounded-xl bg-[#1A0821]/75 border border-[#E7C673]/35 p-3.5 space-y-2.5">
@@ -257,31 +269,13 @@ export const ComingSoonSection: React.FC = () => {
                       </div>
                     ) : (
                       <form onSubmit={handleNotifySubmit} className="space-y-2">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            required
-                            placeholder="Your Name"
-                            value={notifyName}
-                            onChange={(e) => setNotifyName(e.target.value)}
-                            className="w-full min-h-[36px] px-3 rounded-lg plum-input text-xs"
-                          />
-                          <input
-                            type="tel"
-                            required
-                            placeholder="Phone (+91...)"
-                            value={notifyPhone}
-                            onChange={(e) => setNotifyPhone(e.target.value)}
-                            className="w-full min-h-[36px] px-3 rounded-lg plum-input text-xs"
-                          />
-                        </div>
                         <input
                           type="email"
                           required
-                          placeholder="Email Address"
+                          placeholder="Enter your email address"
                           value={notifyEmail}
                           onChange={(e) => setNotifyEmail(e.target.value)}
-                          className="w-full min-h-[36px] px-3 rounded-lg plum-input text-xs"
+                          className="w-full min-h-[38px] px-3 rounded-lg plum-input text-xs"
                         />
                         {notifyError && <p className="text-xs text-rose-300">{notifyError}</p>}
                         <button
