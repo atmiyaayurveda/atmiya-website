@@ -18,6 +18,7 @@ import { AdminPage } from './pages/AdminPage.tsx';
 import { CartPage, CheckoutPage, OrderConfirmationPage } from './pages/CartAndCheckoutPages.tsx';
 import {
   ArticleDetailPage,
+  BlogsPage,
   ConsultationsPage,
   ContactPage,
   DoctorsPage,
@@ -265,6 +266,10 @@ const AppRouter: React.FC = () => {
     if (normalizedPath === '/doctors/dr-sahaj-shah') return <DoctorDetailPage doctorId="doc-sahaj" />;
     if (normalizedPath === '/doctors/dr-pranita-shah') return <DoctorDetailPage doctorId="doc-pranita" />;
     if (normalizedPath === '/herbs') return <HerbsPage />;
+    if (normalizedPath === '/blogs') return <BlogsPage />;
+    if (normalizedPath.startsWith('/blogs/')) {
+      return <ArticleDetailPage slug={normalizedPath.replace('/blogs/', '')} />;
+    }
     if (normalizedPath === '/journal') return <JournalPage />;
     if (normalizedPath.startsWith('/journal/')) {
       return <ArticleDetailPage slug={normalizedPath.replace('/journal/', '')} />;

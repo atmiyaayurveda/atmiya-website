@@ -20,6 +20,7 @@ export const NAV_ITEMS = [
   { key: 'about', label: 'Our Philosophy', path: '/about' },
   { key: 'consultations', label: 'Consultations', path: '/consultations' },
   { key: 'doctors', label: 'Doctors', path: '/doctors' },
+  { key: 'blogs', label: 'Blogs', path: '/blogs' },
   { key: 'journal', label: 'Journal', path: '/journal' },
   { key: 'gallery', label: 'Gallery', path: '/gallery' },
   { key: 'assessments', label: 'Assessments', path: '/assessments' },
@@ -78,6 +79,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         else if (item.path === '/about')
           active =
             currentPath === '/about' || currentPath === '/about-us' || currentPath === '/philosophy';
+        else if (item.path === '/blogs')
+          active = currentPath === '/blogs' || currentPath.startsWith('/blogs/');
         else if (item.path === '/journal')
           active = currentPath === '/journal' || currentPath.startsWith('/journal/');
         else active = currentPath === item.path;

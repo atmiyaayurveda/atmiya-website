@@ -683,29 +683,88 @@ export const DoctorsPage: React.FC = () => {
   );
 };
 
-export const JournalPage: React.FC = () => {
-  const { articles, navigate, customerUser, customerToken } = useStore();
-  const isLoggedIn = Boolean(customerUser || customerToken);
-  const [journalOpen, setJournalOpen] = useState(false);
+export const BlogsPage: React.FC = () => {
+  const { articles, navigate } = useStore();
   return (
     <div className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-4">
           <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
-            Ayurveda Education &amp; Personal Reflection
+            Ayurveda Education &amp; Clinical Perspectives
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
-            Botanical <span className="text-[#E7D3A1]">Journal</span>
+            Ayurvedic <span className="text-[#E7D3A1]">Blogs</span>
           </h1>
           <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
-            Your private 32-page guided Atmiya Ayurveda My Journal alongside educational essays exploring
-            classical Ayurvedic principles and mindful living.
+            Educational essays and clinical perspectives exploring classical Ayurvedic principles,
+            Nadi Pariksha, digestive balance, and mindful living.
           </p>
         </div>
 
         <GoldSeparator />
 
-        {/* Private Interactive My Journal (Login Required) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {articles.map((art, idx) => (
+            <article
+              key={art.id}
+              className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#D4AF37]/60"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
+                  <span className="text-xs font-nav font-medium text-[#E7D3A1] truncate">
+                    {art.category}
+                  </span>
+                  <span className="text-xs font-numeric text-[#D6D1E0] shrink-0">
+                    {String(idx + 1).padStart(2, '0')} · {art.readTime}
+                  </span>
+                </div>
+                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#FFFFFF] mt-4 leading-snug">
+                  {art.title}
+                </h2>
+                <p className="mt-3 text-sm text-[#D6D1E0] leading-relaxed">
+                  {art.excerpt}
+                </p>
+              </div>
+              <div className="pt-6">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/blogs/${art.slug}`)}
+                  className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                >
+                  Read essay
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const JournalPage: React.FC = () => {
+  const { navigate, customerUser, customerToken } = useStore();
+  const isLoggedIn = Boolean(customerUser || customerToken);
+  const [journalOpen, setJournalOpen] = useState(true);
+  return (
+    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto space-y-10">
+        <div className="pb-4">
+          <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+            Personal Reflection &amp; Daily Rhythm
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
+            Atmiya Ayurveda <span className="text-[#E7D3A1]">My Journal</span>
+          </h1>
+          <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
+            Your private 32-page guided reflection journal with browser autosave, Royal Plum, Olive &amp; Gold,
+            and Warm Ivory themes, A4 PDF print, and editable HTML download.
+          </p>
+        </div>
+
+        <GoldSeparator />
+
         <section aria-labelledby="my-journal-heading" className="space-y-4">
           {!isLoggedIn ? (
             <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 border border-[#D4AF37]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
@@ -715,11 +774,11 @@ export const JournalPage: React.FC = () => {
                 </span>
                 <div className="space-y-1">
                   <h2 id="my-journal-heading" className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF]">
-                    Atmiya Ayurveda <span className="italic text-[#E7D3A1]">My Journal</span>
+                    Sign In to Open <span className="italic text-[#E7D3A1]">My Journal</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-[#E8DFD0]/85 leading-relaxed max-w-2xl">
-                    Sign in to unlock your private 32-page interactive journal with Royal Plum, Olive &amp; Gold,
-                    and Warm Ivory themes, browser autosave, A4 PDF print, and editable HTML download.
+                    Sign in to unlock your private 32-page interactive journal with browser autosave,
+                    theme switching, A4 PDF print, and editable HTML download.
                   </p>
                 </div>
               </div>
@@ -783,7 +842,7 @@ export const JournalPage: React.FC = () => {
               </div>
 
               {journalOpen && (
-                <div className="max-w-[900px] mx-auto rounded-[24px] overflow-hidden border border-[#D4AF37]/35 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] bg-[#140A1E]">
+                <div className="max-w-[900px] mx-auto rounded-[24px] overflow-hidden border border-[#D4AF37]/35 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] bg-[#eae0e1]">
                   <iframe
                     src="/Atmiya_Ayurveda_Journal.html"
                     title="Atmiya Ayurveda My Journal"
@@ -794,42 +853,6 @@ export const JournalPage: React.FC = () => {
             </div>
           )}
         </section>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {articles.map((art, idx) => (
-            <article
-              key={art.id}
-              className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#D4AF37]/60"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
-                  <span className="text-xs font-nav font-medium text-[#E7D3A1] truncate">
-                    {art.category}
-                  </span>
-                  <span className="text-xs font-numeric text-[#D6D1E0] shrink-0">
-                    {String(idx + 1).padStart(2, '0')} · {art.readTime}
-                  </span>
-                </div>
-                <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#FFFFFF] mt-4 leading-snug">
-                  {art.title}
-                </h2>
-                <p className="mt-3 text-sm text-[#D6D1E0] leading-relaxed">
-                  {art.excerpt}
-                </p>
-              </div>
-              <div className="pt-6">
-                <button
-                  type="button"
-                  onClick={() => navigate(`/journal/${art.slug}`)}
-                  className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
-                >
-                  Read essay
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -846,10 +869,10 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           <h1 className="font-editorial text-4xl text-[#FFFFFF]">Article Not Found</h1>
           <button
             type="button"
-            onClick={() => navigate('/journal')}
+            onClick={() => navigate('/blogs')}
             className="min-h-[44px] px-6 py-3 plum-pill-btn text-xs font-nav uppercase tracking-[0.1em] font-semibold"
           >
-            Back to Botanical Journal
+            Back to Blogs
           </button>
         </div>
       </div>
@@ -861,11 +884,11 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
       <article className="max-w-3xl mx-auto space-y-8">
         <button
           type="button"
-          onClick={() => navigate('/journal')}
+          onClick={() => navigate('/blogs')}
           className="inline-flex items-center gap-2 text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] transition-colors font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Journal
+          Back to Blogs
         </button>
 
         <div className="obsidian-glass rounded-[28px] overflow-hidden">

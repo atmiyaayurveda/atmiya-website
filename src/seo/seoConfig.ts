@@ -54,8 +54,6 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/contact-us/': '/contact',
   '/treatments': '/consultations',
   '/treatments/': '/consultations',
-  '/blogs': '/journal',
-  '/blogs/': '/journal',
   '/privacy': '/privacy-policy',
   '/privacy/': '/privacy-policy',
   '/faq': '/consultations',
@@ -80,10 +78,6 @@ export function getLegacyRedirectTarget(rawPathname: string): string | null {
   if (LEGACY_REDIRECTS[lower]) return LEGACY_REDIRECTS[lower];
   const normalized = normalizePathname(lower);
   if (LEGACY_REDIRECTS[normalized]) return LEGACY_REDIRECTS[normalized];
-  if (lower.startsWith('/blogs/')) {
-    const slug = lower.slice('/blogs/'.length).replace(/\/+$/, '');
-    return slug ? `/journal/${slug}` : '/journal';
-  }
   return null;
 }
 
@@ -869,20 +863,54 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     };
   }
 
-  if (path === '/journal') {
-    const title = 'Ayurvedic Journal — Nadi Pariksha, Agni, Prakriti & Wellness | Atmiya Ayurveda';
+  if (path === '/blogs') {
+    const title = 'Ayurvedic Blogs — Nadi Pariksha, Agni, Prakriti & Wellness | Atmiya Ayurveda';
     const description =
-      'Read physician-guided educational articles on Prakriti & Vikriti, Agni, Ama, Nadi Pariksha (pulse reading), Dinacharya, Ritucharya, and personalised Ayurvedic medicine from Atmiya Ayurveda Mumbai.';
+      'Read physician-guided educational blogs on Prakriti & Vikriti, Agni, Ama, Nadi Pariksha (pulse reading), Dinacharya, Ritucharya, and personalised Ayurvedic medicine from Atmiya Ayurveda Mumbai.';
     const keywords =
-      'Ayurveda journal, Nadi Pariksha guide, Prakriti and Vikriti, what is Ama in Ayurveda, understanding Agni Ayurveda, Ayurvedic winter wellness, Dinacharya Ritucharya';
+      'Ayurveda blogs, Nadi Pariksha guide, Prakriti and Vikriti, what is Ama in Ayurveda, understanding Agni Ayurveda, Ayurvedic winter wellness, Dinacharya Ritucharya';
     const artList = articles
       .map(
         (a) =>
-          `<article><h2><a href="/journal/${esc(a.slug)}">${esc(a.title)}</a></h2><p>${esc(
+          `<article><h2><a href="/blogs/${esc(a.slug)}">${esc(a.title)}</a></h2><p>${esc(
             a.category
           )} · ${esc(a.readTime)}</p><p>${esc(a.excerpt)}</p></article>`
       )
       .join('');
+    return {
+      statusCode: 200,
+      canonicalPath: '/blogs',
+      canonicalUrl: `${SITE_URL}/blogs`,
+      title,
+      description,
+      keywords,
+      robots: 'index, follow, max-image-preview:large',
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      twitterCard: 'summary_large_image',
+      jsonLd: [
+        baseOrg,
+        buildWebPageSchema({ path: '/blogs', name: title, description, type: 'CollectionPage' }),
+        buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Blogs', path: '/blogs' },
+        ]),
+      ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: 'Ayurvedic Blogs — Education & Clinical Perspectives',
+        intro:
+          'Educational essays on foundational Ayurvedic principles, digestive balance, Nadi Pariksha, seasonal living, and personalised care.',
+        bodyHtml: artList,
+      }),
+    };
+  }
+
+  if (path === '/journal') {
+    const title = 'My Journal — 32-Page Guided Reflection Journal | Atmiya Ayurveda';
+    const description =
+      'Open your private 32-page interactive Atmiya Ayurveda My Journal with Royal Plum, Olive & Gold, and Warm Ivory themes, browser autosave, A4 PDF print, and editable HTML download.';
+    const keywords =
+      'Atmiya Ayurveda My Journal, Ayurvedic reflection journal, guided wellness journal, Dinacharya journal';
     return {
       statusCode: 200,
       canonicalPath: '/journal',
@@ -896,17 +924,16 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       twitterCard: 'summary_large_image',
       jsonLd: [
         baseOrg,
-        buildWebPageSchema({ path: '/journal', name: title, description, type: 'CollectionPage' }),
+        buildWebPageSchema({ path: '/journal', name: title, description }),
         buildBreadcrumbSchema([
           { name: 'Home', path: '/' },
           { name: 'Journal', path: '/journal' },
         ]),
       ],
       bodySnapshotHtml: renderSnapshotShell({
-        h1: 'Botanical Journal — Ayurvedic Education & Clinical Perspectives',
-        intro:
-          'Educational articles on foundational Ayurvedic principles, digestive balance, Nadi Pariksha, seasonal living, and personalised care.',
-        bodyHtml: artList,
+        h1: 'Atmiya Ayurveda My Journal',
+        intro: description,
+        bodyHtml: `<p><a href="/blogs">Read Ayurvedic Blogs</a> or <a href="/account">sign in to open your journal</a>.</p>`,
       }),
     };
   }
@@ -1313,9 +1340,10 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     };
   }
 
-  // Dynamic Journal Article Route
-  if (path.startsWith('/journal/')) {
-    const slug = path.slice('/journal/'.length);
+  // Dynamic Blog / Journal Article Route
+  if (path.startsWith('/blogs/') || path.startsWith('/journal/')) {
+    const isBlogs = path.startsWith('/blogs/');
+    const slug = path.slice(isBlogs ? '/blogs/'.length : '/journal/'.length);
     const article = articles.find((a) => a.slug === slug);
     if (article) {
       const title = `${article.title} | Atmiya Ayurveda Journal`;
@@ -1424,6 +1452,7 @@ export function buildSitemapXml(ctx: SeoContextData): string {
     { loc: `${SITE_URL}/doctors/dr-sahaj-shah`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${SITE_URL}/doctors/dr-pranita-shah`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${SITE_URL}/assessments`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${SITE_URL}/blogs`, priority: '0.8', changefreq: 'weekly' },
     { loc: `${SITE_URL}/journal`, priority: '0.8', changefreq: 'weekly' },
     { loc: `${SITE_URL}/gallery`, priority: '0.8', changefreq: 'weekly' },
     { loc: `${SITE_URL}/contact`, priority: '0.7', changefreq: 'monthly' },
@@ -1454,7 +1483,7 @@ export function buildSitemapXml(ctx: SeoContextData): string {
   for (const article of articles) {
     const lastmod = toIsoDate(article.publishedDate);
     entries.push(
-      `  <url>\n    <loc>${escapeXml(`${SITE_URL}/journal/${article.slug}`)}</loc>${
+      `  <url>\n    <loc>${escapeXml(`${SITE_URL}/blogs/${article.slug}`)}</loc>${
         lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''
       }\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
     );

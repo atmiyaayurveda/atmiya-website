@@ -651,10 +651,10 @@ export const HomePage: React.FC = () => {
                 Ayurveda Education
               </p>
               <h2 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-2">
-                Botanical <span className="text-[#E7D3A1]">Journal</span>
+                Ayurvedic <span className="text-[#E7D3A1]">Blogs</span>
               </h2>
             </div>
-            <MagneticButton href="/journal" variant="secondary">
+            <MagneticButton href="/blogs" variant="secondary">
               <span>Read All Articles</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </MagneticButton>
@@ -688,7 +688,7 @@ export const HomePage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => navigate(`/journal/${article.slug}`)}
+                  onClick={() => navigate(`/blogs/${article.slug}`)}
                   className="mt-6 pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
                 >
                   Read essay
