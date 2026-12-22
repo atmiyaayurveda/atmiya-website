@@ -331,6 +331,14 @@ export const AdminPage: React.FC = () => {
   const [newProdPrice, setNewProdPrice] = useState('');
   const [newProdPack, setNewProdPack] = useState('');
   const [newProdStock, setNewProdStock] = useState('0');
+  const [newProdInStock, setNewProdInStock] = useState(true);
+  const [newProdPublished, setNewProdPublished] = useState(true);
+  const [newProdImageUrl, setNewProdImageUrl] = useState<string | null>(null);
+  const [newProdShortDesc, setNewProdShortDesc] = useState('');
+  const [newProdIngredients, setNewProdIngredients] = useState('');
+  const [newProdUsage, setNewProdUsage] = useState('');
+  const [savingNewProduct, setSavingNewProduct] = useState(false);
+  const [savingEditedProduct, setSavingEditedProduct] = useState(false);
 
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponType, setNewCouponType] = useState<'percent' | 'flat'>('percent');
@@ -1099,61 +1107,108 @@ export const AdminPage: React.FC = () => {
 
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingProduct || !isAuthenticated) return;
+    if (!editingProduct || !isAuthenticated || savingEditedProduct) return;
+    setSavingEditedProduct(true);
     const prevProducts = products;
     const optimistic = editingProduct;
-    setProducts((prev) => prev.map((p) => (p.id === optimistic.id ? optimistic : p)));
-    setEditingProduct(null);
-    const resp = await fetch(`/api/admin/products/${optimistic.id}`, {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify(optimistic),
-    });
-    const d = await resp.json().catch(() => ({}));
-    if (resp.ok) {
-      if (d.product) {
-        setProducts((prev) => prev.map((p) => (p.id === d.product.id ? d.product : p)));
+    try {
+      const resp = await fetch(`/api/admin/products/${optimistic.id}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify(optimistic),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok) {
+        const savedProd: Product = d.product || optimistic;
+        setProducts((prev) => prev.map((p) => (p.id === savedProd.id ? savedProd : p)));
+        setEditingProduct(null);
+        showToast('Product updated.');
+        void refreshCatalog();
+      } else {
+        setProducts(prevProducts);
+        showToast(d.error || 'Could not update product.');
       }
-      showToast('Product updated.');
-      void refreshCatalog();
-    } else {
+    } catch {
       setProducts(prevProducts);
-      showToast(d.error || 'Could not update product.');
+      showToast('Could not update product. Check your connection.');
+    } finally {
+      setSavingEditedProduct(false);
     }
   };
 
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAuthenticated) return;
-    const resp = await fetch('/api/admin/products', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        name: newProdName,
-        category: newProdCategory,
-        price: newProdPrice ? Number(newProdPrice) : null,
-        packSize: newProdPack || '[ADD PACK SIZE]',
-        stockCount: Number(newProdStock || 0),
-        shortDescription: 'Official description to be verified by Atmiya Ayurveda.',
-        fullDescription: 'Official formulation details managed by Atmiya Ayurveda.',
-      }),
-    });
-    const d = await resp.json().catch(() => ({}));
-    if (resp.ok) {
-      if (d.product) {
-        setProducts((prev) => [...prev, d.product].sort((a, b) => a.name.localeCompare(b.name)));
+    if (!isAuthenticated || savingNewProduct) return;
+    const cleanName = newProdName.trim();
+    if (!cleanName) {
+      showToast('Please enter a product name.');
+      return;
+    }
+    setSavingNewProduct(true);
+    try {
+      const slug = cleanName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `prod-${Date.now()}`;
+      const shortDesc =
+        newProdShortDesc.trim() || 'Official description to be verified by Atmiya Ayurveda.';
+      const resp = await fetch('/api/admin/products', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          name: cleanName,
+          slug,
+          category: newProdCategory,
+          price: newProdPrice !== '' ? Number(newProdPrice) : null,
+          packSize: newProdPack.trim() || '[ADD PACK SIZE]',
+          inStock: newProdInStock,
+          stockCount: Number(newProdStock || 0),
+          imageUrl: newProdImageUrl,
+          galleryUrls: [],
+          shortDescription: shortDesc,
+          fullDescription: shortDesc,
+          ingredients:
+            newProdIngredients.trim() || '[ADD VERIFIED INGREDIENTS FROM OFFICIAL LABEL]',
+          usageInstructions:
+            newProdUsage.trim() ||
+            '[ADD USAGE INSTRUCTIONS FROM OFFICIAL LABEL] Please consult an Atmiya Ayurveda physician for personalised guidance.',
+          storageInstructions: 'Store in a cool, dry place away from direct sunlight.',
+          precautions: 'Consult a qualified Ayurvedic physician before use if pregnant or nursing.',
+          requiresConsultation: false,
+          labTestedHeavyMetals: true,
+          noPreservatives: true,
+          published: newProdPublished,
+        }),
+      });
+      const d = await resp.json().catch(() => ({}));
+      if (resp.ok) {
+        if (d.product) {
+          setProducts((prev) =>
+            [...prev, d.product].sort((a, b) => a.name.localeCompare(b.name)),
+          );
+        }
+        setNewProductOpen(false);
+        setNewProdName('');
+        setNewProdPrice('');
+        setNewProdPack('');
+        setNewProdStock('0');
+        setNewProdInStock(true);
+        setNewProdPublished(true);
+        setNewProdImageUrl(null);
+        setNewProdShortDesc('');
+        setNewProdIngredients('');
+        setNewProdUsage('');
+        showToast('Product added.');
+        void refreshCatalog();
+      } else {
+        showToast(d.error || 'Permission denied or invalid product data.');
       }
-      setNewProductOpen(false);
-      setNewProdName('');
-      setNewProdPrice('');
-      setNewProdPack('');
-      setNewProdStock('0');
-      showToast('Product added.');
-      void refreshCatalog();
-    } else {
-      showToast(d.error || 'Permission denied or invalid product data.');
+    } catch {
+      showToast('Could not save product. Check your connection.');
+    } finally {
+      setSavingNewProduct(false);
     }
   };
 
@@ -2497,43 +2552,168 @@ export const AdminPage: React.FC = () => {
             {newProductOpen && hasPerm('products:create') && (
               <form
                 onSubmit={handleCreateProduct}
-                className="sunrise-glass rounded-2xl p-6 grid grid-cols-1 sm:grid-cols-6 gap-3"
+                className="sunrise-glass rounded-3xl border-2 border-[#f2521b]/45 p-6 space-y-4"
               >
-                <input
-                  required
-                  placeholder="Product Name *"
-                  value={newProdName}
-                  onChange={(e) => setNewProdName(e.target.value)}
-                  className="sm:col-span-2 min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
-                />
-                <select
-                  value={newProdCategory}
-                  onChange={(e) => setNewProdCategory(e.target.value as ProductCategory)}
-                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-                <input
-                  placeholder="Pack Size (e.g. 60 Tabs)"
-                  value={newProdPack}
-                  onChange={(e) => setNewProdPack(e.target.value)}
-                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
-                />
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Price ₹"
-                  value={newProdPrice}
-                  onChange={(e) => setNewProdPrice(e.target.value)}
-                  className="min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
-                />
+                <div className="flex justify-between items-center">
+                  <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
+                    Add New Product
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setNewProductOpen(false)}
+                    className="text-xs uppercase text-[#f2521b] dark:text-[#ff784b] underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Name *</span>
+                    <input
+                      required
+                      value={newProdName}
+                      onChange={(e) => setNewProdName(e.target.value)}
+                      placeholder="e.g., Acid Shanti"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Verified Price (₹)</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newProdPrice}
+                      onChange={(e) => setNewProdPrice(e.target.value)}
+                      placeholder="e.g., 275"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Pack Size</span>
+                    <input
+                      value={newProdPack}
+                      onChange={(e) => setNewProdPack(e.target.value)}
+                      placeholder="e.g., 60 Tab"
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Category</span>
+                    <select
+                      value={newProdCategory}
+                      onChange={(e) => setNewProdCategory(e.target.value as ProductCategory)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    >
+                      {CATEGORIES.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Stock Count</span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newProdStock}
+                      onChange={(e) => setNewProdStock(e.target.value)}
+                      className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    {newProdImageUrl && (
+                      <img
+                        src={newProdImageUrl}
+                        alt={newProdName || 'New product'}
+                        className="w-12 h-12 object-contain sunrise-glass-soft rounded-xl p-1 shrink-0"
+                      />
+                    )}
+                    <label className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs uppercase tracking-[0.08em] inline-flex items-center gap-2 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      {newProdImageUrl ? 'Replace Photo' : 'Upload Photo'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            handleImageUpload(file, (url) => {
+                              setNewProdImageUrl(url);
+                            });
+                          }
+                        }}
+                      />
+                    </label>
+                    {newProdImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setNewProdImageUrl(null)}
+                        className="text-xs text-red-700 dark:text-rose-400 underline"
+                      >
+                        Remove Photo
+                      </button>
+                    )}
+                    <label className="inline-flex items-center gap-2 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                      <input
+                        type="checkbox"
+                        checked={newProdInStock}
+                        onChange={(e) => setNewProdInStock(e.target.checked)}
+                        className="accent-[#f2521b]"
+                      />
+                      In Stock
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-xs text-[#5c5049] dark:text-[#d6c2b6]">
+                      <input
+                        type="checkbox"
+                        checked={newProdPublished}
+                        onChange={(e) => setNewProdPublished(e.target.checked)}
+                        className="accent-emerald-600"
+                      />
+                      Live
+                    </label>
+                  </div>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Approved Short Description</span>
+                  <input
+                    value={newProdShortDesc}
+                    onChange={(e) => setNewProdShortDesc(e.target.value)}
+                    placeholder="Digestive comfort formulation. Official label description..."
+                    className="w-full min-h-[44px] px-3 py-2 rounded-xl sunrise-input"
+                  />
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Official Ingredients</span>
+                    <textarea
+                      rows={2}
+                      value={newProdIngredients}
+                      onChange={(e) => setNewProdIngredients(e.target.value)}
+                      placeholder="Ingredients from official label..."
+                      className="w-full px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase text-[#8a7768] dark:text-[#a89284]">Official Usage Instructions</span>
+                    <textarea
+                      rows={2}
+                      value={newProdUsage}
+                      onChange={(e) => setNewProdUsage(e.target.value)}
+                      placeholder="Usage instructions from official label..."
+                      className="w-full px-3 py-2 rounded-xl sunrise-input"
+                    />
+                  </label>
+                </div>
+
                 <button
                   type="submit"
-                  className="min-h-[44px] rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.1em]"
+                  disabled={savingNewProduct}
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] disabled:opacity-60"
                 >
-                  Save Product
+                  {savingNewProduct ? 'Saving...' : 'Save Product'}
                 </button>
               </form>
             )}
@@ -2730,9 +2910,10 @@ export const AdminPage: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
+                  disabled={savingEditedProduct}
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] disabled:opacity-60"
                 >
-                  Save Product Changes
+                  {savingEditedProduct ? 'Saving...' : 'Save Product Changes'}
                 </button>
               </form>
             )}
