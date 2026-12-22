@@ -318,19 +318,36 @@ export async function saveProductToFirestore(p: Product): Promise<void> {
       requiresConsultation: Boolean(p.requiresConsultation),
       labTestedHeavyMetals: Boolean(p.labTestedHeavyMetals),
       noPreservatives: Boolean(p.noPreservatives),
-      published: p.published !== false,
       featuredHerbId: p.featuredHerbId ? String(p.featuredHerbId).slice(0, 100) : null,
       updatedAt: serverTimestamp(),
     };
 
-    if (!snap.exists()) {
-      await setDoc(ref, {
-        id: safeId,
-        ...mutableFields,
-        createdAt: serverTimestamp(),
-      });
-    } else {
-      await updateDoc(ref, mutableFields);
+    const extendedFields: Record<string, unknown> = {
+      ...mutableFields,
+      published: p.published !== false,
+    };
+
+    const writeProduct = async (fields: Record<string, unknown>) => {
+      if (!snap.exists()) {
+        await setDoc(ref, {
+          id: safeId,
+          ...fields,
+          createdAt: serverTimestamp(),
+        });
+      } else {
+        await updateDoc(ref, fields);
+      }
+    };
+
+    try {
+      await writeProduct(extendedFields);
+    } catch (writeErr) {
+      const msg = writeErr instanceof Error ? writeErr.message : String(writeErr);
+      if (msg.toLowerCase().includes('permission')) {
+        await writeProduct(mutableFields);
+      } else {
+        throw writeErr;
+      }
     }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);

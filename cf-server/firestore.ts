@@ -367,6 +367,7 @@ export async function loadPublicCatalog(env: Env): Promise<{
       requiresConsultation: Boolean(d.requiresConsultation),
       labTestedHeavyMetals: Boolean(d.labTestedHeavyMetals),
       noPreservatives: Boolean(d.noPreservatives),
+      published: d.published === false ? false : true,
       featuredHerbId: typeof d.featuredHerbId === 'string' ? d.featuredHerbId : undefined,
       updatedAt: typeof d.updatedAt === 'string' ? d.updatedAt : new Date().toISOString(),
     };

@@ -60,7 +60,7 @@ service cloud.firestore {
           'fullDescription', 'price', 'inStock', 'stockCount', 'imageUrl',
           'model3dUrl', 'galleryUrls', 'ingredients', 'usageInstructions',
           'storageInstructions', 'precautions', 'requiresConsultation',
-          'labTestedHeavyMetals', 'noPreservatives', 'featuredHerbId',
+          'labTestedHeavyMetals', 'noPreservatives', 'published', 'featuredHerbId',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
@@ -92,6 +92,7 @@ service cloud.firestore {
         data.requiresConsultation is bool &&
         data.labTestedHeavyMetals is bool &&
         data.noPreservatives is bool &&
+        (!('published' in data) || data.published is bool) &&
         (!('featuredHerbId' in data) || data.featuredHerbId == null || (data.featuredHerbId is string && data.featuredHerbId.size() <= 100)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
