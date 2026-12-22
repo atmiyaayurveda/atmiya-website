@@ -2325,6 +2325,14 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
     }
   });
 
+  app.post('/api/preorder-notify', rateLimit(20, 15 * 60 * 1000), (req: AuthedRequest, res) => {
+    const email = sanitizeText(req.body?.email, 160).toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    return res.status(201).json({ ok: true, email });
+  });
+
   app.post('/api/enquiries', rateLimit(15, 15 * 60 * 1000), async (req: AuthedRequest, res) => {
     if (typeof req.body?.website === 'string' && req.body.website.trim().length > 0) {
       return res.status(400).json({ error: 'Unable to process submission.' });

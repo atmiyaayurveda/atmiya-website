@@ -1406,6 +1406,37 @@ export async function handleApiRequest(
       return jsonRes({ isFollowUp, feeAmount });
     }
 
+    if (method === 'POST' && route === '/preorder-notify') {
+      const body = await readJsonBody(req);
+      const email = sanitizeText(body.email, 160).toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return jsonRes({ error: 'Please enter a valid email address.' }, 400);
+      }
+      const saToken = await getServiceAccountAccessToken(env);
+      if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
+      const storeSettings = await fsGetDoc('/settings/store', saToken);
+      const targetDate = sanitizeText(
+        (storeSettings?.apothecaryPreorderDate as string) || body.targetDate || '',
+        80,
+      );
+      const subId = `sub-${email.replace(/[^a-z0-9]/g, '_').slice(0, 100)}`;
+      const nowIso = new Date().toISOString();
+      await fsSetDoc(
+        `/preorder_subscribers/${subId}`,
+        {
+          id: subId,
+          email,
+          name: sanitizeText(body.name, 120),
+          targetDate,
+          notified: false,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        },
+        saToken,
+      );
+      return jsonRes({ ok: true, email }, 201);
+    }
+
     if (method === 'POST' && route === '/enquiries') {
       const body = await readJsonBody(req);
       if (typeof body.website === 'string' && body.website.trim().length > 0) {

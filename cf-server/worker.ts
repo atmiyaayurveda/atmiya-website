@@ -16,6 +16,7 @@ import {
 import { getServiceAccountAccessToken } from './crypto.ts';
 import { fsGetDoc, loadPublicCatalog } from './firestore.ts';
 import { handleApiRequest } from './router.ts';
+import { dispatchPreorderNotificationsCf } from './notifications.ts';
 import { syncShiprocketOrders } from './shiprocketSync.ts';
 import type { Env } from './types.ts';
 
@@ -104,7 +105,7 @@ async function getSafeSeoCatalog(env: Env): Promise<SeoContextData> {
 
 export default {
   scheduled(_event: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): void {
-    ctx.waitUntil(syncShiprocketOrders(env));
+    ctx.waitUntil(Promise.all([syncShiprocketOrders(env), dispatchPreorderNotificationsCf(env)]));
   },
 
   async fetch(request: Request, env: Env): Promise<Response> {
