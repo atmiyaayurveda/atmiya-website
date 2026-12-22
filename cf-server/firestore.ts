@@ -345,6 +345,10 @@ export async function loadPublicCatalog(env: Env): Promise<{
   const prodMap = new Map<string, Product>();
   for (const p of INITIAL_PRODUCTS) prodMap.set(p.id, p);
   for (const { id: docId, data: d } of prodDocs) {
+    if (d.deleted === true) {
+      prodMap.delete(docId);
+      continue;
+    }
     if (!d.name) continue;
     const cloudProd: Product = {
       id: String(d.id || docId),

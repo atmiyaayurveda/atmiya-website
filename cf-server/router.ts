@@ -2364,7 +2364,15 @@ export async function handleApiRequest(
       if (method === 'DELETE' && route.startsWith('/admin/products/')) {
         if (!hasPerm('products:delete')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/products/', ''));
-        await fsDeleteDoc(`/products/${id}`, saToken);
+        if (INITIAL_PRODUCTS.some((p) => p.id === id)) {
+          await fsSetDoc(
+            `/products/${id}`,
+            { id, deleted: true, updatedAt: new Date().toISOString() },
+            saToken,
+          );
+        } else {
+          await fsDeleteDoc(`/products/${id}`, saToken);
+        }
         return jsonRes({ ok: true });
       }
 
