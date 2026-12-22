@@ -939,11 +939,6 @@ export const AdminPage: React.FC = () => {
           setProducts((prev) => prev.map((p) => ({ ...p, published: true })));
         }
         showToast('All products are now live on the website.');
-        if (isVerifiedAdminSignedIn() && Array.isArray(d.products)) {
-          for (const p of d.products as Product[]) {
-            void saveProductToFirestore(p).catch(() => {});
-          }
-        }
         void refreshCatalog();
       } else {
         showToast(d.error || 'Could not make all products live.');
@@ -1105,23 +1100,25 @@ export const AdminPage: React.FC = () => {
   const handleSaveEditedProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct || !isAuthenticated) return;
-    const resp = await fetch(`/api/admin/products/${editingProduct.id}`, {
+    const prevProducts = products;
+    const optimistic = editingProduct;
+    setProducts((prev) => prev.map((p) => (p.id === optimistic.id ? optimistic : p)));
+    setEditingProduct(null);
+    const resp = await fetch(`/api/admin/products/${optimistic.id}`, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: buildApiHeaders(adminToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify(editingProduct),
+      body: JSON.stringify(optimistic),
     });
     const d = await resp.json().catch(() => ({}));
     if (resp.ok) {
-      const updatedProd: Product = d.product || editingProduct;
-      setProducts((prev) => prev.map((p) => (p.id === updatedProd.id ? updatedProd : p)));
-      setEditingProduct(null);
-      showToast('Product updated.');
-      if (isVerifiedAdminSignedIn() && d.product) {
-        void saveProductToFirestore(d.product).catch(() => {});
+      if (d.product) {
+        setProducts((prev) => prev.map((p) => (p.id === d.product.id ? d.product : p)));
       }
+      showToast('Product updated.');
       void refreshCatalog();
     } else {
+      setProducts(prevProducts);
       showToast(d.error || 'Could not update product.');
     }
   };
@@ -1145,17 +1142,16 @@ export const AdminPage: React.FC = () => {
     });
     const d = await resp.json().catch(() => ({}));
     if (resp.ok) {
-      if (isVerifiedAdminSignedIn() && d.product) {
-        await saveProductToFirestore(d.product);
+      if (d.product) {
+        setProducts((prev) => [...prev, d.product].sort((a, b) => a.name.localeCompare(b.name)));
       }
       setNewProductOpen(false);
       setNewProdName('');
       setNewProdPrice('');
       setNewProdPack('');
       setNewProdStock('0');
-      await loadDashboard();
-      await refreshCatalog();
       showToast('Product added.');
+      void refreshCatalog();
     } else {
       showToast(d.error || 'Permission denied or invalid product data.');
     }
@@ -1197,22 +1193,21 @@ export const AdminPage: React.FC = () => {
 
   const handleDeleteProduct = async (id: string) => {
     if (!isAuthenticated) return;
+    const prevProducts = products;
+    setProducts((prev) => prev.filter((p) => p.id !== id));
     const resp = await fetch(`/api/admin/products/${id}`, {
       method: 'DELETE',
       credentials: 'same-origin',
       headers: buildApiHeaders(adminToken),
     });
     if (!resp.ok) {
+      setProducts(prevProducts);
       const d = await resp.json().catch(() => ({}));
       showToast(d.error || 'Permission denied.');
       return;
     }
-    if (isVerifiedAdminSignedIn()) {
-      await deleteProductFromFirestore(id);
-    }
-    await loadDashboard();
-    await refreshCatalog();
     showToast('Product removed.');
+    void refreshCatalog();
   };
 
   const handleExportCsv = async () => {
@@ -2661,12 +2656,13 @@ export const AdminPage: React.FC = () => {
                                   body: JSON.stringify({ imageUrl: url }),
                                 });
                                 const d = await resp.json().catch(() => ({}));
-                                if (isVerifiedAdminSignedIn() && d.product) {
-                                  await saveProductToFirestore(d.product);
+                                if (d.product) {
+                                  setProducts((prev) =>
+                                    prev.map((p) => (p.id === d.product.id ? d.product : p)),
+                                  );
                                 }
-                                await loadDashboard();
-                                await refreshCatalog();
                                 showToast('Product photograph saved to live website.');
+                                void refreshCatalog();
                               }
                             });
                           }
