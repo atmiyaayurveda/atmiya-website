@@ -424,14 +424,14 @@ export const HomePage: React.FC = () => {
 
           <GoldSeparator className="mb-10" />
 
-          {settings.showProductsOnWebsite === false ? (
-            <ShopComingSoon compact />
-          ) : settings.apothecaryMode === 'preorder' ? (
+          {settings.apothecaryMode === 'preorder' ? (
             <ApothecaryPreorderCountdown
               targetDate={settings.apothecaryPreorderDate}
               headline={settings.apothecaryPreorderHeadline}
               subtitle={settings.apothecaryPreorderSubtitle}
             />
+          ) : settings.showProductsOnWebsite === false ? (
+            <ShopComingSoon compact />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
               {featuredProducts.map((product) => (
