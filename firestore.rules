@@ -142,7 +142,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'shippingCharge', 'freeShippingThreshold', 'taxRatePercent', 'codEnabled',
           'clinicHours', 'clinicAddress', 'googleMapsUrl', 'impactStats', 'featuredProductIds',
-          'doctorSchedules', 'doctorPhotos', 'doctorProfiles', 'showProductsOnWebsite', 'aboutUs', 'termsContent', 'policiesContent', 'updatedAt'
+          'doctorSchedules', 'doctorPhotos', 'doctorProfiles', 'showProductsOnWebsite', 'apothecaryMode', 'apothecaryPreorderDate', 'apothecaryPreorderHeadline', 'apothecaryPreorderSubtitle', 'galleryItems', 'comingSoon', 'aboutUs', 'termsContent', 'policiesContent', 'updatedAt'
         ]) &&
         data.shippingCharge is number && data.shippingCharge >= 0 &&
         data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 &&
@@ -461,7 +461,7 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly([
           'shippingCharge', 'freeShippingThreshold', 'taxRatePercent', 'codEnabled',
           'clinicHours', 'clinicAddress', 'googleMapsUrl', 'impactStats', 'featuredProductIds',
-          'doctorSchedules', 'doctorPhotos', 'doctorProfiles', 'showProductsOnWebsite', 'aboutUs', 'termsContent', 'policiesContent', 'updatedAt'
+          'doctorSchedules', 'doctorPhotos', 'doctorProfiles', 'showProductsOnWebsite', 'apothecaryMode', 'apothecaryPreorderDate', 'apothecaryPreorderHeadline', 'apothecaryPreorderSubtitle', 'galleryItems', 'comingSoon', 'aboutUs', 'termsContent', 'policiesContent', 'updatedAt'
         ]);
       allow delete: if false;
     }

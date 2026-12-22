@@ -427,7 +427,11 @@ export const HomePage: React.FC = () => {
           {settings.showProductsOnWebsite === false ? (
             <ShopComingSoon compact />
           ) : settings.apothecaryMode === 'preorder' ? (
-            <ApothecaryPreorderCountdown targetDate={settings.apothecaryPreorderDate} />
+            <ApothecaryPreorderCountdown
+              targetDate={settings.apothecaryPreorderDate}
+              headline={settings.apothecaryPreorderHeadline}
+              subtitle={settings.apothecaryPreorderSubtitle}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
               {featuredProducts.map((product) => (

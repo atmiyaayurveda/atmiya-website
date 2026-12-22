@@ -3,6 +3,8 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 
 interface ApothecaryPreorderCountdownProps {
   targetDate?: string;
+  headline?: string;
+  subtitle?: string;
 }
 
 interface TimeRemaining {
@@ -36,6 +38,8 @@ function pad2(n: number): string {
 
 export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownProps> = ({
   targetDate,
+  headline,
+  subtitle,
 }) => {
   const [remaining, setRemaining] = useState<TimeRemaining>(() => getTimeRemaining(targetDate));
   const [email, setEmail] = useState('');
@@ -117,12 +121,14 @@ export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownPr
 
         {/* Main Headline */}
         <h3 className="mt-5 font-editorial text-4xl sm:text-6xl lg:text-[64px] font-bold tracking-tight text-[#FFFFFF] leading-[1.04]">
-          The wait ends soon.
+          {headline?.trim() || 'The wait ends soon.'}
         </h3>
 
         {/* Subtitle */}
         <p className="mt-4 text-sm sm:text-base text-[#A8A3B8] max-w-lg leading-relaxed">
-          {remaining.expired ? 'Pre-order is now open.' : 'Pre order starts in'}
+          {remaining.expired
+            ? 'Pre-order is now open.'
+            : subtitle?.trim() || 'Pre order starts in'}
         </p>
 
         {/* Countdown Timer */}

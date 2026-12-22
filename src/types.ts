@@ -367,6 +367,8 @@ export interface StoreSettings {
   showProductsOnWebsite?: boolean;
   apothecaryMode?: 'products' | 'preorder';
   apothecaryPreorderDate?: string;
+  apothecaryPreorderHeadline?: string;
+  apothecaryPreorderSubtitle?: string;
   galleryItems?: GalleryItem[];
   shippingCharge: number;
   freeShippingThreshold: number;

@@ -5845,103 +5845,110 @@ export const AdminPage: React.FC = () => {
                 })}
               </div>
 
-              {/* Pre-Order Date Picker */}
-              <div className="rounded-2xl border border-[#d8cdc2] dark:border-white/15 p-4 bg-white/40 dark:bg-white/[0.03] space-y-2">
-                <label className="block space-y-1">
-                  <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
-                    Pre-Order Start Date &amp; Time (Countdown Target)
-                  </span>
-                  <input
-                    type="datetime-local"
-                    value={settings.apothecaryPreorderDate || ''}
-                    onChange={(e) =>
-                      setSettings({ ...settings, apothecaryPreorderDate: e.target.value })
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
-                  />
-                </label>
-                <p className="text-[11px] text-[#6f5e53] dark:text-[#b49f92]">
-                  When &ldquo;Show Pre-Order Countdown&rdquo; is selected, the homepage counts down live to this date &amp; time.
-                </p>
-              </div>
+              {(settings.apothecaryMode || 'products') === 'preorder' ? (
+                <div className="rounded-2xl border border-[#d8cdc2] dark:border-white/15 p-4 bg-white/40 dark:bg-white/[0.03] space-y-3">
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                      Pre-Order Start Date &amp; Time (Countdown Target)
+                    </span>
+                    <input
+                      type="datetime-local"
+                      value={settings.apothecaryPreorderDate || ''}
+                      onChange={(e) =>
+                        setSettings({ ...settings, apothecaryPreorderDate: e.target.value })
+                      }
+                      className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                      Headline Text
+                    </span>
+                    <input
+                      type="text"
+                      value={settings.apothecaryPreorderHeadline ?? 'The wait ends soon.'}
+                      onChange={(e) =>
+                        setSettings({ ...settings, apothecaryPreorderHeadline: e.target.value })
+                      }
+                      placeholder="The wait ends soon."
+                      className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                      Subtitle Text
+                    </span>
+                    <input
+                      type="text"
+                      value={settings.apothecaryPreorderSubtitle ?? 'Pre order starts in'}
+                      onChange={(e) =>
+                        setSettings({ ...settings, apothecaryPreorderSubtitle: e.target.value })
+                      }
+                      placeholder="Pre order starts in"
+                      className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {[0, 1, 2].map((slotIndex) => {
+                    const currentFeatured = settings.featuredProductIds || ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
+                    const selectedId = currentFeatured[slotIndex] || '';
+                    return (
+                      <label key={slotIndex} className="block space-y-1">
+                        <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
+                          Apothecary Card #{slotIndex + 1}
+                        </span>
+                        <select
+                          value={selectedId}
+                          onChange={(e) => {
+                            const nextIds = [...currentFeatured];
+                            nextIds[slotIndex] = e.target.value;
+                            setSettings({ ...settings, featuredProductIds: nextIds.filter(Boolean) });
+                          }}
+                          className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
+                        >
+                          <option value="">-- Choose Product --</option>
+                          {products.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} ({p.category}) {p.price !== null ? `₹${p.price}` : '[Price TBA]'}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
 
-              <div className="space-y-3">
-                {[0, 1, 2].map((slotIndex) => {
-                  const currentFeatured = settings.featuredProductIds || ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
-                  const selectedId = currentFeatured[slotIndex] || '';
-                  return (
-                    <label key={slotIndex} className="block space-y-1">
-                      <span className="text-xs uppercase font-semibold text-[#8a7768] dark:text-[#a89284]">
-                        Apothecary Card #{slotIndex + 1}
-                      </span>
-                      <select
-                        value={selectedId}
-                        onChange={(e) => {
-                          const nextIds = [...currentFeatured];
-                          nextIds[slotIndex] = e.target.value;
-                          setSettings({ ...settings, featuredProductIds: nextIds.filter(Boolean) });
-                        }}
-                        className="w-full min-h-[44px] px-3 rounded-xl sunrise-input text-sm"
-                      >
-                        <option value="">-- Choose Product --</option>
-                        {products.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} ({p.category}) {p.price !== null ? `₹${p.price}` : '[Price TBA]'}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                })}
-              </div>
-
-              <div className="pt-2 flex items-center justify-between">
+              <div className="pt-2 flex items-center justify-between gap-3">
+                {(settings.apothecaryMode || 'products') === 'products' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const defaultFeatured = ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
+                      const updated = { ...settings, featuredProductIds: defaultFeatured };
+                      await saveAdminSettingsPatch(updated, 'Default Apothecary products restored.');
+                    }}
+                    className="min-h-[40px] px-4 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider"
+                  >
+                    Reset Defaults
+                  </button>
+                ) : (
+                  <span />
+                )}
                 <button
                   type="button"
-                  onClick={async () => {
-                    const defaultFeatured = ['prod-acid-shanti', 'prod-ashwagandha-ghan-tablet', 'prod-blissmaya'];
-                    const updated = { ...settings, featuredProductIds: defaultFeatured };
-                    setSettings(updated);
-                    const resp = await fetch('/api/admin/settings', {
-                      method: 'PUT',
-                      credentials: 'same-origin',
-                      headers: buildApiHeaders(adminToken, {
-                        'Content-Type': 'application/json',
-                      }),
-                      body: JSON.stringify(updated),
-                    });
-                    const d = await resp.json().catch(() => ({}));
-                    if (resp.ok && isVerifiedAdminSignedIn()) {
-                      await saveSettingsToFirestore(d.settings || updated);
-                    }
-                    await refreshCatalog();
-                    showToast('Default Apothecary products restored.');
-                  }}
-                  className="min-h-[40px] px-4 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider"
+                  disabled={savingPageContent}
+                  onClick={() =>
+                    saveAdminSettingsPatch(
+                      settings,
+                      'The Apothecary section settings saved and synced.',
+                    )
+                  }
+                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em] disabled:opacity-60"
                 >
-                  Reset Defaults
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const resp = await fetch('/api/admin/settings', {
-                      method: 'PUT',
-                      credentials: 'same-origin',
-                      headers: buildApiHeaders(adminToken, {
-                        'Content-Type': 'application/json',
-                      }),
-                      body: JSON.stringify(settings),
-                    });
-                    const d = await resp.json().catch(() => ({}));
-                    if (resp.ok && isVerifiedAdminSignedIn()) {
-                      await saveSettingsToFirestore(d.settings || settings);
-                    }
-                    await refreshCatalog();
-                    showToast('The Apothecary featured products updated on homepage.');
-                  }}
-                  className="min-h-[44px] px-6 py-2.5 rounded-xl sunrise-btn-coral text-xs uppercase tracking-[0.12em]"
-                >
-                  Save Apothecary Selection
+                  {savingPageContent ? 'Saving...' : 'Save Apothecary Selection'}
                 </button>
               </div>
             </div>
