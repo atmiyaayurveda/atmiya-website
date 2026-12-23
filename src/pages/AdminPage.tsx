@@ -567,7 +567,7 @@ export const AdminPage: React.FC = () => {
       }
     };
     syncActiveShiprocketOrders();
-    const timer = window.setInterval(syncActiveShiprocketOrders, 30000);
+    const timer = window.setInterval(syncActiveShiprocketOrders, 300_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
@@ -619,7 +619,7 @@ export const AdminPage: React.FC = () => {
       }
     };
     void refreshOrders();
-    const timer = window.setInterval(refreshOrders, 30_000);
+    const timer = window.setInterval(refreshOrders, 300_000);
     return () => {
       controller.abort();
       window.clearInterval(timer);

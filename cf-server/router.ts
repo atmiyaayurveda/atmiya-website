@@ -36,6 +36,7 @@ import {
   fsPatchDoc,
   fsQueryEq,
   fsSetDoc,
+  invalidatePublicCatalogCache,
   loadAdminConfig,
   loadAllConsultations,
   loadAllCoupons,
@@ -522,7 +523,6 @@ export async function handleApiRequest(
   try {
     // ==================== PUBLIC CATALOG & CONFIG ====================
     if (method === 'GET' && route === '/bootstrap') {
-      await dispatchPreorderNotificationsCf(env);
       const catalog = await loadPublicCatalog(env);
       const cf = getCashfreeConfig(env);
       return jsonRes({
@@ -2341,6 +2341,7 @@ export async function handleApiRequest(
           updatedAt: nowIso,
         };
         await fsSetDoc(`/products/${id}`, { ...product, createdAt: nowIso }, saToken);
+        invalidatePublicCatalogCache();
         return jsonRes({ product }, 201);
       }
 
@@ -2358,6 +2359,7 @@ export async function handleApiRequest(
           updatedAt: new Date().toISOString(),
         };
         await fsSetDoc(`/products/${id}`, merged, saToken);
+        invalidatePublicCatalogCache();
         return jsonRes({ product: merged });
       }
 
@@ -2373,6 +2375,7 @@ export async function handleApiRequest(
         } else {
           await fsDeleteDoc(`/products/${id}`, saToken);
         }
+        invalidatePublicCatalogCache();
         return jsonRes({ ok: true });
       }
 
@@ -2760,6 +2763,7 @@ export async function handleApiRequest(
           };
         }
         await fsSetDoc('/settings/store', nextSettings, saToken);
+        invalidatePublicCatalogCache();
         return jsonRes({ settings: nextSettings });
       }
 

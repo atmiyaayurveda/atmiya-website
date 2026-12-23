@@ -325,6 +325,23 @@ export function toSafeId(raw: string): string {
   return cleaned || `doc-${Date.now()}`;
 }
 
+let cachedPublicCatalog: {
+  data: {
+    products: Product[];
+    articles: JournalArticle[];
+    settings: StoreSettings;
+    doctors: DoctorProfile[];
+    herbs: typeof INITIAL_HERBS;
+    slotLocks: SlotLockRecord[];
+  };
+  fetchedAt: number;
+} | null = null;
+const PUBLIC_CATALOG_TTL_MS = 60_000;
+
+export function invalidatePublicCatalogCache(): void {
+  cachedPublicCatalog = null;
+}
+
 export async function loadPublicCatalog(env: Env): Promise<{
   products: Product[];
   articles: JournalArticle[];
@@ -333,6 +350,9 @@ export async function loadPublicCatalog(env: Env): Promise<{
   herbs: typeof INITIAL_HERBS;
   slotLocks: SlotLockRecord[];
 }> {
+  if (cachedPublicCatalog && Date.now() - cachedPublicCatalog.fetchedAt < PUBLIC_CATALOG_TTL_MS) {
+    return cachedPublicCatalog.data;
+  }
   const token = await getServiceAccountAccessToken(env);
   const [prodDocs, artDocs, settingsDoc, slotDocs] = await Promise.all([
     fsListCollection('products', token, 200),
@@ -549,7 +569,13 @@ export async function loadPublicCatalog(env: Env): Promise<{
     });
   }
 
-  return { products, articles, settings, doctors, herbs: INITIAL_HERBS, slotLocks };
+  const result = { products, articles, settings, doctors, herbs: INITIAL_HERBS, slotLocks };
+  if (settingsDoc || prodDocs.length > 0) {
+    cachedPublicCatalog = { data: result, fetchedAt: Date.now() };
+  } else if (cachedPublicCatalog) {
+    return cachedPublicCatalog.data;
+  }
+  return result;
 }
 
 export async function loadAllCoupons(env: Env): Promise<CouponCode[]> {

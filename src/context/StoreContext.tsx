@@ -208,14 +208,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const refreshCatalog = useCallback(async () => {
     try {
-      const [bootResp, cloudData] = await Promise.all([
-        fetch('/api/bootstrap', { credentials: 'same-origin' }).catch(() => null),
-        fetchPublicCatalogFromFirestore().catch(() => ({
-          products: [] as Product[],
-          articles: [] as JournalArticle[],
-          settings: null as StoreSettings | null,
-        })),
-      ]);
+      const bootResp = await fetch('/api/bootstrap', { credentials: 'same-origin' }).catch(() => null);
+      const cloudData =
+        bootResp && bootResp.ok
+          ? {
+              products: [] as Product[],
+              articles: [] as JournalArticle[],
+              settings: null as StoreSettings | null,
+            }
+          : await fetchPublicCatalogFromFirestore().catch(() => ({
+              products: [] as Product[],
+              articles: [] as JournalArticle[],
+              settings: null as StoreSettings | null,
+            }));
       const data =
         bootResp && bootResp.ok
           ? await safeJson<{
