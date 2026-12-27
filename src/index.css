@@ -358,100 +358,90 @@
   transform: translateY(-1px);
 }
 
-/* Warm Sunrise Aurora & Frosted-White Glassmorphism (Admin Dashboard) */
+/* Atmiya Ayurveda Textile-Inspired Admin Dashboard Tokens */
 .sunrise-aurora-bg {
-  background-color: #fff2e6;
+  background-color: #F5EFE5;
   background-image:
-    radial-gradient(at 8% 8%, rgba(255, 217, 168, 0.92) 0px, transparent 52%),
-    radial-gradient(at 92% 10%, rgba(255, 157, 122, 0.72) 0px, transparent 50%),
-    radial-gradient(at 88% 92%, rgba(255, 198, 130, 0.75) 0px, transparent 52%),
-    radial-gradient(at 10% 92%, rgba(255, 143, 160, 0.52) 0px, transparent 50%),
-    linear-gradient(135deg, #fff2e6 0%, #ffe4d1 50%, #ffd9c4 100%);
+    radial-gradient(at 15% 10%, rgba(255, 252, 247, 0.7) 0px, transparent 55%),
+    radial-gradient(at 85% 90%, rgba(232, 223, 208, 0.5) 0px, transparent 55%);
 }
 
 .sunrise-aurora-bloom {
-  background-image:
-    radial-gradient(circle at 72% 24%, rgba(242, 82, 27, 0.14) 0%, transparent 46%),
-    radial-gradient(circle at 26% 68%, rgba(239, 143, 42, 0.16) 0%, transparent 48%);
-  filter: blur(56px);
+  background-image: none;
 }
 
 .sunrise-glass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.56) 100%);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: #FFFCF7;
+  border: 1px solid #E6DEC9;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    0 10px 30px -12px rgba(120, 60, 20, 0.28);
+    0 1px 2px rgba(32, 24, 46, 0.04),
+    0 10px 26px -18px rgba(32, 24, 46, 0.14);
 }
 
 .sunrise-glass-soft {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.44) 100%);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 6px 18px -10px rgba(120, 60, 20, 0.16);
+  background: #F9F4EB;
+  border: 1px solid #E6DEC9;
+  box-shadow: 0 1px 2px rgba(32, 24, 46, 0.03);
 }
 
 .sunrise-input {
-  background: rgba(255, 255, 255, 0.74);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  color: #1c1512;
-  box-shadow: inset 0 1px 2px rgba(120, 60, 20, 0.06);
-  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: #FFFCF7;
+  border: 1px solid #DDD4C3;
+  color: #20182E;
+  box-shadow: inset 0 1px 2px rgba(32, 24, 46, 0.03);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.sunrise-input::placeholder {
+  color: #8E8499;
 }
 
 .sunrise-input:focus {
-  border-color: #f2521b;
-  background: rgba(255, 255, 255, 0.94);
+  border-color: #20182E;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(32, 24, 46, 0.08);
   outline: none;
 }
 
 .sunrise-btn-coral {
-  background: linear-gradient(135deg, #f2521b 0%, #d8410f 100%);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 10px 22px -10px rgba(242, 82, 27, 0.52);
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: #20182E;
+  color: #FFFCF7;
+  border: 1px solid #20182E;
+  box-shadow: 0 4px 12px -4px rgba(32, 24, 46, 0.28);
+  transition: background-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sunrise-btn-coral:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background-color: #2F2442;
   transform: translateY(-1px);
 }
 
 .sunrise-btn-soft {
-  background: rgba(255, 255, 255, 0.68);
-  color: #1c1512;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 6px 16px -10px rgba(120, 60, 20, 0.18);
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: #FFFCF7;
+  color: #20182E;
+  border: 1px solid #DED5C4;
+  box-shadow: 0 1px 2px rgba(32, 24, 46, 0.04);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sunrise-btn-soft:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.9);
-  border-color: rgba(242, 82, 27, 0.35);
+  background: #F5EFE5;
+  border-color: #20182E;
   transform: translateY(-1px);
 }
 
 .admin-shell {
-  font-family: "Inter", var(--font-sans);
-  color: #1c1512;
+  font-family: "Plus Jakarta Sans", "DM Sans", "Inter", var(--font-sans);
+  color: #20182E;
+  background-color: #F5EFE5;
 }
 
 .admin-shell h1,
 .admin-shell h2,
 .admin-shell h3,
 .admin-shell .font-display-admin {
-  font-family: "Space Grotesk", var(--font-sans);
-  letter-spacing: -0.02em;
+  font-family: "Plus Jakarta Sans", "Space Grotesk", var(--font-sans);
+  letter-spacing: -0.025em;
 }
 
 .admin-shell .font-mono-admin {
@@ -460,74 +450,104 @@
 }
 
 .admin-shell :focus-visible {
-  outline: 2px solid #f2521b;
+  outline: 2px solid #394C9A;
   outline-offset: 2px;
 }
 
+/* Override legacy dark-mode utility remnants inside light textile shell for high-contrast consistency */
+.admin-shell .text-\[\#1c1512\] { color: #20182E; }
+.admin-shell .text-\[\#5c5049\] { color: #544B61; }
+.admin-shell .text-\[\#8a7768\] { color: #786E84; }
+
+/* Dark Plum-Navy Sidebar & Status Bar */
+.textile-sidebar {
+  background-color: #20182E;
+  color: #F5EFE5;
+  box-shadow: 0 18px 40px -18px rgba(32, 24, 46, 0.45);
+}
+
+.textile-status-strip {
+  background-color: #191326;
+  color: #F5EFE5;
+  border: 1px solid rgba(255, 252, 247, 0.08);
+}
+
+/* Woven Linen Card Surface & Stitch Embroidery Keyframes */
+.textile-linen-weave {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.055) 0px,
+      rgba(255, 255, 255, 0.055) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.045) 0px,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+@keyframes stitchDraw {
+  0% {
+    stroke-dashoffset: 14;
+    opacity: 0.15;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.stitch-stroke {
+  stroke-dasharray: 14;
+  stroke-dashoffset: 14;
+  animation: stitchDraw 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle dark theme variant if user toggles theme */
 .dark .sunrise-aurora-bg {
-  background-color: #0b0706;
-  background-image:
-    radial-gradient(at 8% 8%, rgba(242, 82, 27, 0.18) 0px, transparent 48%),
-    radial-gradient(at 92% 10%, rgba(239, 143, 42, 0.14) 0px, transparent 46%),
-    radial-gradient(at 88% 92%, rgba(216, 65, 15, 0.14) 0px, transparent 50%),
-    radial-gradient(at 10% 92%, rgba(251, 113, 133, 0.1) 0px, transparent 46%),
-    linear-gradient(145deg, #0b0706 0%, #120c0a 52%, #0d0807 100%);
+  background-color: #15101F;
+  background-image: none;
 }
-
-.dark .sunrise-aurora-bloom {
-  background-image:
-    radial-gradient(circle at 72% 24%, rgba(242, 82, 27, 0.12) 0%, transparent 44%),
-    radial-gradient(circle at 26% 68%, rgba(239, 143, 42, 0.09) 0%, transparent 46%);
-  filter: blur(64px);
-}
-
 .dark .sunrise-glass {
-  background: linear-gradient(165deg, rgba(46, 33, 29, 0.92) 0%, rgba(28, 20, 18, 0.88) 100%);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid rgba(255, 224, 200, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 226, 0.16),
-    0 18px 40px -12px rgba(0, 0, 0, 0.78);
+  background: #20182E;
+  border: 1px solid rgba(255, 252, 247, 0.12);
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.55);
 }
-
 .dark .sunrise-glass-soft {
-  background: linear-gradient(165deg, rgba(60, 44, 39, 0.86) 0%, rgba(42, 30, 27, 0.8) 100%);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(255, 224, 200, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 226, 0.12),
-    0 8px 22px -10px rgba(0, 0, 0, 0.55);
+  background: #2A203B;
+  border: 1px solid rgba(255, 252, 247, 0.1);
 }
-
 .dark .sunrise-input {
-  background: rgba(18, 12, 10, 0.86);
-  border: 1px solid rgba(255, 224, 200, 0.22);
-  color: #faf3ed;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  background: #171223;
+  border: 1px solid rgba(255, 252, 247, 0.16);
+  color: #F5EFE5;
 }
-
-.dark .sunrise-input::placeholder { color: #9e8779; }
-.dark .sunrise-input option { background-color: #1c1412; color: #faf3ed; }
+.dark .sunrise-input::placeholder { color: #9A8FAD; }
+.dark .sunrise-input option { background-color: #20182E; color: #F5EFE5; }
 .dark .sunrise-input:focus {
-  border-color: #f2521b;
-  background: rgba(24, 16, 14, 0.96);
+  border-color: #D7A52D;
+  background: #1B1529;
 }
-
+.dark .sunrise-btn-coral {
+  background-color: #D7A52D;
+  color: #20182E;
+  border-color: #D7A52D;
+}
 .dark .sunrise-btn-soft {
-  background: rgba(58, 42, 37, 0.88);
-  color: #faf3ed;
-  border: 1px solid rgba(255, 224, 200, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 226, 0.12),
-    0 6px 16px -10px rgba(0, 0, 0, 0.55);
+  background: #2A203B;
+  color: #F5EFE5;
+  border: 1px solid rgba(255, 252, 247, 0.15);
 }
 .dark .sunrise-btn-soft:hover:not(:disabled) {
-  background: rgba(74, 54, 47, 0.96);
-  border-color: rgba(242, 82, 27, 0.55);
+  background: #35294A;
+  border-color: rgba(215, 165, 45, 0.45);
 }
-.dark.admin-shell { background-color: #0b0706; color: #faf3ed; }
+.dark.admin-shell { background-color: #15101F; color: #F5EFE5; }
 
 /* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
