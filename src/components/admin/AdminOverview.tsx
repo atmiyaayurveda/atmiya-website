@@ -40,18 +40,18 @@ function getOrderStatusBadge(order: OrderRecord): { label: string; className: st
   if (order.status === 'Payment Failed' || order.status === 'Cancelled' || order.paymentStatus === 'failed') {
     return {
       label: order.status === 'Cancelled' ? 'Cancelled' : 'Pending',
-      className: 'bg-[#fb7185]/14 text-[#be123c] dark:bg-[#fb7185]/20 dark:text-[#fda4af]',
+      className: 'bg-[#C9302C]/10 text-[#9F1E1B] dark:bg-[#C9302C]/22 dark:text-[#FCA5A5]',
     };
   }
   if (order.status === 'Delivered' || order.status === 'Confirmed' || order.paymentStatus === 'paid') {
     return {
       label: order.status === 'Delivered' ? 'Completed' : 'Confirmed',
-      className: 'bg-emerald-500/14 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300',
+      className: 'bg-[#127F45]/12 text-[#0D5E33] dark:bg-[#127F45]/24 dark:text-[#6EE7B7]',
     };
   }
   return {
     label: order.status === 'Preparing' ? 'Processing' : order.status || 'Processing',
-    className: 'bg-[#ef8f2a]/16 text-[#b45309] dark:bg-[#ef8f2a]/20 dark:text-[#fbbf24]',
+    className: 'bg-[#2563EB]/12 text-[#123A8C] dark:bg-[#8FB0FF]/18 dark:text-[#8FB0FF]',
   };
 }
 
@@ -246,10 +246,10 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
 
     const total = prepaidCount + codCount + enquiryCount + catalogInteractions;
     const raw = [
-      { label: 'Cashfree Online', count: prepaidCount, color: '#f2521b' },
-      { label: 'Cash on Delivery', count: codCount, color: '#ef8f2a' },
-      { label: 'Consultations', count: enquiryCount, color: '#fb7185' },
-      { label: 'Registered Members', count: catalogInteractions, color: '#cfa37e' },
+      { label: 'Cashfree Online', count: prepaidCount, color: '#2563EB' },
+      { label: 'Cash on Delivery', count: codCount, color: '#06B6D4' },
+      { label: 'Consultations', count: enquiryCount, color: '#7C5CFF' },
+      { label: 'Registered Members', count: catalogInteractions, color: '#127F45' },
     ];
 
     const fallbackShares = [48, 27, 15, 10];
@@ -355,8 +355,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
       label: `Revenue (${dateRange === '1y' ? 'This year' : `Last ${rangeDays}d`})`,
       value: `₹${rangeRevenue.toLocaleString('en-IN')}`,
       delta: revenueDeltaPct,
-      accent: '#f2521b',
-      chipBg: 'bg-[#f2521b]/12 text-[#f2521b] dark:bg-[#f2521b]/20 dark:text-[#ff784b]',
+      accent: '#2563EB',
+      chipBg: 'bg-[#2563EB]/12 text-[#123A8C] dark:bg-[#8FB0FF]/18 dark:text-[#8FB0FF]',
       sparkline: revSparkline,
       icon: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -368,8 +368,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
       label: 'Customers & patients',
       value: customersCount.toLocaleString('en-IN'),
       delta: customerDeltaPct,
-      accent: '#ef8f2a',
-      chipBg: 'bg-[#ef8f2a]/14 text-[#d97706] dark:bg-[#ef8f2a]/20 dark:text-[#fbbf24]',
+      accent: '#06B6D4',
+      chipBg: 'bg-[#06B6D4]/14 text-[#0E7490] dark:bg-[#06B6D4]/20 dark:text-[#67E8F9]',
       sparkline: custSparkline,
       icon: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -384,8 +384,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
       label: 'Fulfillment rate',
       value: `${fulfillmentRate.toFixed(1)}%`,
       delta: conversionDeltaPct,
-      accent: '#10b981',
-      chipBg: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/18 dark:text-emerald-300',
+      accent: '#127F45',
+      chipBg: 'bg-[#127F45]/12 text-[#0D5E33] dark:bg-[#127F45]/24 dark:text-[#6EE7B7]',
       sparkline: convSparkline,
       icon: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -397,8 +397,8 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
       label: 'Avg. order value',
       value: `₹${avgOrderValue.toLocaleString('en-IN')}`,
       delta: aovDeltaPct,
-      accent: '#f2521b',
-      chipBg: 'bg-[#d8410f]/12 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b]',
+      accent: '#7C5CFF',
+      chipBg: 'bg-[#7C5CFF]/12 text-[#5B3FD9] dark:bg-[#7C5CFF]/22 dark:text-[#C4B5FD]',
       sparkline: aovSparkline,
       icon: (
         <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -412,12 +412,15 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Row 1: 4-up KPI Stat Cards */}
+      {/* Row 1: 4-up Layered Glass KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {kpis.map((kpi) => {
           const isPositive = kpi.delta >= 0;
           return (
-            <div key={kpi.label} className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-3">
+            <div
+              key={kpi.label}
+              className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-3 transition-transform duration-200 hover:-translate-y-0.5"
+            >
               <div className="flex items-center justify-between gap-3">
                 <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${kpi.chipBg}`}>
                   {kpi.icon}
@@ -474,11 +477,11 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
 
             <div className="flex items-center gap-4 text-xs text-[#5c5049] dark:text-[#d6c2b6] shrink-0">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#f2521b]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2563EB]" />
                 This year
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#ef8f2a]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#06B6D4]" />
                 Last year
               </span>
             </div>
@@ -491,7 +494,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 <span className="font-semibold text-[#1c1512] dark:text-[#faf3ed]">
                   {monthlyChart.thisPoints[hoveredMonth].month}:
                 </span>
-                <span className="font-mono-admin font-semibold text-[#f2521b] dark:text-[#ff784b]">
+                <span className="font-mono-admin font-semibold text-[#2563EB] dark:text-[#8FB0FF]">
                   ₹{monthlyChart.thisPoints[hoveredMonth].val.toLocaleString('en-IN')}
                 </span>
               </div>
@@ -506,10 +509,10 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 aria-label="Revenue over time area chart"
               >
                 <defs>
-                  <linearGradient id="sunriseCoralArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f2521b" stopOpacity="0.3" />
-                    <stop offset="85%" stopColor="#f2521b" stopOpacity="0.04" />
-                    <stop offset="100%" stopColor="#f2521b" stopOpacity="0" />
+                  <linearGradient id="sereneBlueArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2563EB" stopOpacity="0.28" />
+                    <stop offset="85%" stopColor="#06B6D4" stopOpacity="0.06" />
+                    <stop offset="100%" stopColor="#06B6D4" stopOpacity="0" />
                   </linearGradient>
                 </defs>
 
@@ -531,18 +534,18 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 <path
                   d={monthlyChart.lastPath}
                   fill="none"
-                  stroke="#ef8f2a"
+                  stroke="#06B6D4"
                   strokeWidth="2"
                   strokeDasharray="5 5"
                   vectorEffect="non-scaling-stroke"
                 />
 
-                <path d={monthlyChart.areaPath} fill="url(#sunriseCoralArea)" />
+                <path d={monthlyChart.areaPath} fill="url(#sereneBlueArea)" />
 
                 <path
                   d={monthlyChart.thisPath}
                   fill="none"
-                  stroke="#f2521b"
+                  stroke="#2563EB"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
@@ -552,7 +555,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               {/* Non-distorting HTML circular points */}
               {monthlyChart.thisPoints[monthlyChart.highlightIdx] && (
                 <div
-                  className="pointer-events-none absolute w-3.5 h-3.5 rounded-full bg-[#f2521b] border-[3px] border-white dark:border-[#241814] shadow-sm -translate-x-1/2 -translate-y-1/2"
+                  className="pointer-events-none absolute w-3.5 h-3.5 rounded-full bg-[#2563EB] border-[3px] border-white dark:border-[#111A2E] shadow-sm -translate-x-1/2 -translate-y-1/2"
                   style={{
                     left: `${(monthlyChart.thisPoints[monthlyChart.highlightIdx].x / 720) * 100}%`,
                     top: `${(monthlyChart.thisPoints[monthlyChart.highlightIdx].y / 220) * 100}%`,
@@ -561,7 +564,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               )}
               {monthlyChart.thisPoints[monthlyChart.endIdx] && (
                 <div
-                  className="pointer-events-none absolute w-3 h-3 rounded-full bg-[#f2521b] shadow-sm -translate-x-1/2 -translate-y-1/2"
+                  className="pointer-events-none absolute w-3 h-3 rounded-full bg-[#06B6D4] shadow-sm -translate-x-1/2 -translate-y-1/2"
                   style={{
                     left: `${(monthlyChart.thisPoints[monthlyChart.endIdx].x / 720) * 100}%`,
                     top: `${(monthlyChart.thisPoints[monthlyChart.endIdx].y / 220) * 100}%`,
@@ -581,7 +584,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                   onBlur={() => setHoveredMonth(null)}
                   className={`font-mono-admin text-[11px] py-1 rounded-lg transition-colors ${
                     hoveredMonth === idx || idx === monthlyChart.endIdx
-                      ? 'text-[#f2521b] dark:text-[#ff784b] font-semibold bg-white/55 dark:bg-white/10'
+                      ? 'text-[#2563EB] dark:text-[#8FB0FF] font-semibold bg-white/65 dark:bg-white/10'
                       : 'text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
                   }`}
                 >
@@ -668,7 +671,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
               <button
                 type="button"
                 onClick={onViewAllOrders}
-                className="text-xs font-semibold text-[#f2521b] hover:text-[#d8410f] dark:text-[#ff784b] dark:hover:text-[#ff9c75] transition-colors whitespace-nowrap shrink-0"
+                className="text-xs font-semibold text-[#2563EB] hover:text-[#123A8C] dark:text-[#8FB0FF] dark:hover:text-[#BAE6FD] transition-colors whitespace-nowrap shrink-0"
               >
                 View all →
               </button>
@@ -721,7 +724,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                       >
                         <td className="py-3.5 pr-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#f2521b]/18 to-[#ef8f2a]/24 text-[#d8410f] dark:from-[#f2521b]/28 dark:to-[#ef8f2a]/28 dark:text-[#ff8a5e] font-semibold text-xs flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#2563EB]/16 to-[#06B6D4]/22 text-[#123A8C] dark:from-[#2563EB]/28 dark:to-[#06B6D4]/26 dark:text-[#8FB0FF] font-semibold text-xs flex items-center justify-center shrink-0">
                               {initials}
                             </div>
                             <div className="min-w-0">
@@ -771,7 +774,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-[#1c1512] dark:text-[#faf3ed]">Monthly goal</h2>
-              <span className="rounded-full bg-[#f2521b]/12 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b] px-2.5 py-0.5 text-xs font-semibold font-mono-admin">
+              <span className="rounded-full bg-[#2563EB]/12 text-[#123A8C] dark:bg-[#8FB0FF]/20 dark:text-[#8FB0FF] px-2.5 py-0.5 text-xs font-semibold font-mono-admin">
                 {goalStats.goalPct}%
               </span>
             </div>
@@ -796,7 +799,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 cy="70"
                 r={goalStats.radius}
                 fill="none"
-                stroke="#f2521b"
+                stroke="#2563EB"
                 strokeWidth="12"
                 strokeLinecap="round"
                 strokeDasharray={`${goalStats.dashLen.toFixed(2)} ${goalStats.circ.toFixed(2)}`}
@@ -822,7 +825,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 </div>
                 <div className="h-2 w-full rounded-full bg-white/65 dark:bg-white/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#f2521b] to-[#ef8f2a]"
+                    className="h-full rounded-full bg-gradient-to-r from-[#2563EB] to-[#06B6D4]"
                     style={{ width: `${Math.max(4, bar.pct)}%` }}
                   />
                 </div>

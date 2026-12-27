@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { signInWithPopup, signOut as firebaseSignOut } from 'firebase/auth';
 import {
   Calendar,
@@ -180,12 +180,20 @@ export const AdminPage: React.FC = () => {
   const [confirmDeleteConsultId, setConfirmDeleteConsultId] = useState<string | null>(null);
   const [adminDark, setAdminDark] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem('atmiya_admin_theme') !== 'light';
+      return window.localStorage.getItem('atmiya_admin_theme') === 'dark';
     } catch {
-      return true;
+      return false;
     }
   });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [hoveredNavKey, setHoveredNavKey] = useState<string | null>(null);
+  const navContainerRef = useRef<HTMLElement | null>(null);
+  const navItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [navLens, setNavLens] = useState<{ top: number; height: number; visible: boolean }>({
+    top: 0,
+    height: 44,
+    visible: false,
+  });
   const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
   const [dateMenuOpen, setDateMenuOpen] = useState(false);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
@@ -210,6 +218,20 @@ export const AdminPage: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  useLayoutEffect(() => {
+    const targetKey = hoveredNavKey || tab;
+    const btn = navItemRefs.current[targetKey];
+    if (!btn) {
+      setNavLens((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setNavLens({
+      top: btn.offsetTop,
+      height: btn.offsetHeight,
+      visible: true,
+    });
+  }, [tab, hoveredNavKey, sidebarCollapsed, isAuthenticated]);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -1928,15 +1950,15 @@ export const AdminPage: React.FC = () => {
       <div className="fixed inset-0 -z-10 sunrise-aurora-bloom pointer-events-none" aria-hidden="true" />
 
       <div className="max-w-[1480px] mx-auto p-3 sm:p-5 lg:p-6 flex gap-5 items-start">
-        {/* Sticky Left Sidebar (Expanded with Labels by Default, Collapsible) */}
+        {/* Nimbara Navy-to-Cobalt Floating Liquid-Glass Sidebar */}
         <aside
           aria-label="Admin workspace navigation"
-          className={`hidden lg:flex shrink-0 sticky top-5 h-[calc(100vh-2.5rem)] sunrise-glass rounded-3xl flex-col justify-between py-4 px-3 z-30 transition-all duration-200 ${
+          className={`hidden lg:flex shrink-0 sticky top-5 h-[calc(100vh-2.5rem)] nimbara-sidebar rounded-3xl flex-col justify-between py-4 px-3 z-30 transition-all duration-200 ${
             sidebarCollapsed ? 'w-[78px] items-center' : 'w-[248px]'
           }`}
         >
           {/* Official Atmiya Ayurveda Brand Header & Collapse Toggle */}
-          <div className={`flex flex-col gap-5 w-full flex-1 min-h-0 ${sidebarCollapsed ? 'items-center' : ''}`}>
+          <div className={`relative z-10 flex flex-col gap-4 w-full flex-1 min-h-0 ${sidebarCollapsed ? 'items-center' : ''}`}>
             <div
               className={`flex items-center w-full ${
                 sidebarCollapsed ? 'flex-col gap-2.5' : 'justify-between gap-2 px-1'
@@ -1952,17 +1974,17 @@ export const AdminPage: React.FC = () => {
                 }`}
               >
                 <img
-                  src={logoSrc}
+                  src="/assets/atmiya/tm-hexagon-ivory.png"
                   alt="Atmiya Ayurveda Logo"
                   className="w-10 h-10 object-contain rounded-xl shrink-0 transition-transform group-hover:-translate-y-0.5"
                 />
                 {!sidebarCollapsed && (
                   <div className="min-w-0 leading-tight">
-                    <p className="font-display-admin text-sm font-bold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                    <p className="font-display-admin text-sm font-bold text-[#FFFFFF] truncate">
                       Atmiya Ayurveda
                     </p>
-                    <p className="text-[11px] text-[#8a7768] dark:text-[#a89284] truncate">
-                      Admin Console
+                    <p className="text-[11px] text-[#C3D0EE]/80 truncate">
+                      Mumbai Console
                     </p>
                   </div>
                 )}
@@ -1973,7 +1995,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setSidebarCollapsed((c) => !c)}
                 title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10 transition-colors shrink-0"
+                className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#C3D0EE] hover:text-[#FFFFFF] hover:bg-white/12 transition-colors shrink-0"
               >
                 {sidebarCollapsed ? (
                   <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1989,33 +2011,69 @@ export const AdminPage: React.FC = () => {
               </button>
             </div>
 
+            {!sidebarCollapsed && (
+              <div className="px-2.5 py-2 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.1em] text-[#9EE6F2] font-semibold">
+                    Workspace
+                  </p>
+                  <p className="text-xs font-semibold text-[#FFFFFF] truncate">
+                    Atmiya · Andheri &amp; Malad
+                  </p>
+                </div>
+                <span className="w-2 h-2 rounded-full bg-[#06B6D4] shadow-[0_0_8px_#06B6D4] shrink-0" />
+              </div>
+            )}
+
             <nav
+              ref={navContainerRef}
+              onMouseLeave={() => setHoveredNavKey(null)}
               data-lenis-prevent
-              className={`flex flex-col gap-1.5 w-full flex-1 min-h-0 overflow-y-auto pr-0.5 no-scrollbar my-2 ${
+              className={`relative flex flex-col gap-1.5 w-full flex-1 min-h-0 overflow-y-auto pr-0.5 no-scrollbar my-1 ${
                 sidebarCollapsed ? 'items-center' : ''
               }`}
             >
+              {/* Gliding Liquid-Glass Lens */}
+              {navLens.visible && (
+                <div
+                  aria-hidden="true"
+                  className="nimbara-nav-lens"
+                  style={{
+                    transform: `translate3d(0, ${navLens.top}px, 0)`,
+                    height: `${navLens.height}px`,
+                    left: sidebarCollapsed ? '8px' : '0px',
+                    right: sidebarCollapsed ? '8px' : '0px',
+                  }}
+                />
+              )}
+
               {visibleTabs.map((item) => {
                 const active = tab === item.key;
                 return (
                   <button
                     key={item.key}
+                    ref={(el) => {
+                      navItemRefs.current[item.key] = el;
+                    }}
                     type="button"
                     onClick={() => setTab(item.key)}
+                    onMouseEnter={() => setHoveredNavKey(item.key)}
                     title={item.label}
                     aria-label={item.label}
                     aria-current={active ? 'page' : undefined}
-                    className={`rounded-2xl inline-flex items-center shrink-0 transition-all ${
+                    className={`relative z-10 rounded-2xl inline-flex items-center shrink-0 transition-colors duration-150 ${
                       sidebarCollapsed
                         ? 'w-12 h-12 justify-center'
                         : 'w-full h-11 px-3 gap-3 text-left'
                     } ${
                       active
-                        ? 'bg-gradient-to-br from-[#f2521b] to-[#d8410f] text-white shadow-[0_10px_20px_-8px_rgba(242,82,27,0.55)]'
-                        : 'text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10'
+                        ? 'text-[#FFFFFF] font-semibold'
+                        : 'text-[#C3D0EE] hover:text-[#FFFFFF]'
                     }`}
                   >
-                    <span className="shrink-0">{item.icon}</span>
+                    <span className={`shrink-0 transition-colors ${active ? 'text-[#9EE6F2]' : ''}`}>
+                      {item.icon}
+                    </span>
                     {!sidebarCollapsed && (
                       <span className="text-[13px] font-medium truncate whitespace-nowrap">
                         {item.label}
@@ -2027,14 +2085,33 @@ export const AdminPage: React.FC = () => {
             </nav>
           </div>
 
-          {/* Bottom pinned Storefront link & Staff Avatar */}
-          <div className={`flex flex-col gap-2 w-full pt-3 border-t border-white/45 dark:border-white/10 ${sidebarCollapsed ? 'items-center' : ''}`}>
+          {/* Bottom pinned Monthly Revenue Card, Storefront link & Staff Avatar */}
+          <div className={`relative z-10 flex flex-col gap-2 w-full pt-3 border-t border-white/15 ${sidebarCollapsed ? 'items-center' : ''}`}>
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => setTab('orders')}
+                className="w-full text-left p-3 rounded-2xl bg-white/10 hover:bg-white/14 border border-white/15 transition-colors space-y-1.5"
+              >
+                <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.08em] text-[#9EE6F2] font-semibold">
+                  <span>Revenue total</span>
+                  <span className="text-[#FFFFFF] font-mono-admin">Live →</span>
+                </div>
+                <p className="font-mono-admin text-sm font-bold text-[#FFFFFF]">
+                  ₹{orders
+                    .filter((o) => o.status !== 'Cancelled' && o.status !== 'Payment Failed')
+                    .reduce((s, o) => s + o.totalAmount, 0)
+                    .toLocaleString('en-IN')}
+                </p>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => navigate('/')}
               title="Open Storefront Website"
               aria-label="Open Storefront Website"
-              className={`rounded-2xl inline-flex items-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#1c1512] dark:hover:text-[#faf3ed] hover:bg-white/60 dark:hover:bg-white/10 transition-colors ${
+              className={`rounded-2xl inline-flex items-center text-[#C3D0EE] hover:text-[#FFFFFF] hover:bg-white/12 transition-colors ${
                 sidebarCollapsed ? 'w-11 h-11 justify-center' : 'w-full h-10 px-3 gap-3 text-left'
               }`}
             >
@@ -2058,26 +2135,26 @@ export const AdminPage: React.FC = () => {
               aria-label="Lock staff session"
               className={`rounded-2xl inline-flex items-center transition-all ${
                 sidebarCollapsed
-                  ? 'w-11 h-11 justify-center rounded-full bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs border-2 border-white/85 dark:border-white/20 shadow-sm hover:brightness-105'
-                  : 'w-full px-2.5 py-2 gap-2.5 sunrise-glass-soft hover:bg-white/75 dark:hover:bg-white/10 text-left'
+                  ? 'w-11 h-11 justify-center rounded-full bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white font-semibold text-xs border-2 border-white/35 shadow-sm hover:brightness-105'
+                  : 'w-full px-2.5 py-2 gap-2.5 bg-white/10 hover:bg-white/16 border border-white/15 text-left'
               }`}
             >
               {sidebarCollapsed ? (
                 staffInitials
               ) : (
                 <>
-                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-full bg-gradient-to-br from-[#2563EB] to-[#06B6D4] text-white font-semibold text-xs flex items-center justify-center shrink-0">
                     {staffInitials}
                   </span>
                   <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed] truncate">
+                    <span className="block text-xs font-semibold text-[#FFFFFF] truncate">
                       {staffSession?.name || 'Admin'}
                     </span>
-                    <span className="block text-[10px] text-[#8a7768] dark:text-[#a89284] truncate">
+                    <span className="block text-[10px] text-[#C3D0EE]/80 truncate">
                       Lock session
                     </span>
                   </span>
-                  <Lock className="w-3.5 h-3.5 text-[#8a7768] dark:text-[#a89284] shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-[#C3D0EE] shrink-0" />
                 </>
               )}
             </button>
@@ -2156,7 +2233,7 @@ export const AdminPage: React.FC = () => {
                     }}
                     className="h-[44px] sunrise-glass-soft rounded-2xl px-3.5 inline-flex items-center gap-2 text-xs font-medium text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/75 dark:hover:bg-white/10 transition-colors whitespace-nowrap"
                   >
-                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#f2521b] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#2563EB] shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="4" width="18" height="18" rx="2" />
                       <path d="M16 2v4M8 2v4M3 10h18" />
                     </svg>
@@ -2185,7 +2262,7 @@ export const AdminPage: React.FC = () => {
                           }}
                           className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
                             dateRange === k
-                              ? 'bg-[#f2521b] text-white'
+                              ? 'bg-[#2563EB] text-white'
                               : 'text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/65 dark:hover:bg-white/10'
                           }`}
                         >
@@ -2205,7 +2282,7 @@ export const AdminPage: React.FC = () => {
                   className="w-[44px] h-[44px] sunrise-glass-soft rounded-2xl inline-flex items-center justify-center text-[#1c1512] dark:text-[#faf3ed] hover:bg-white/75 dark:hover:bg-white/10 transition-colors shrink-0"
                 >
                   {adminDark ? (
-                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#ef8f2a]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 text-[#06B6D4]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="4" />
                       <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
                     </svg>
@@ -2232,7 +2309,7 @@ export const AdminPage: React.FC = () => {
                       <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                     </svg>
                     {hasNotifications && (
-                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#f2521b] ring-2 ring-white dark:ring-[#1f1411]" />
+                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#2563EB] ring-2 ring-white dark:ring-[#1f1411]" />
                     )}
                   </button>
 
@@ -2261,7 +2338,7 @@ export const AdminPage: React.FC = () => {
                             className="w-full text-left p-2.5 rounded-xl bg-white/60 dark:bg-white/8 hover:bg-white/85 dark:hover:bg-white/14 flex items-center justify-between transition-colors"
                           >
                             <span className="text-[#1c1512] dark:text-[#faf3ed] font-medium">Active orders in queue</span>
-                            <span className="font-mono-admin font-semibold text-[#f2521b]">
+                            <span className="font-mono-admin font-semibold text-[#2563EB]">
                               {pendingOrdersCount}
                             </span>
                           </button>
@@ -2276,7 +2353,7 @@ export const AdminPage: React.FC = () => {
                             className="w-full text-left p-2.5 rounded-xl bg-white/60 dark:bg-white/8 hover:bg-white/85 dark:hover:bg-white/14 flex items-center justify-between transition-colors"
                           >
                             <span className="text-[#1c1512] dark:text-[#faf3ed] font-medium">Pending consultations</span>
-                            <span className="font-mono-admin font-semibold text-[#ef8f2a]">
+                            <span className="font-mono-admin font-semibold text-[#06B6D4]">
                               {pendingEnquiriesCount}
                             </span>
                           </button>
@@ -2298,7 +2375,7 @@ export const AdminPage: React.FC = () => {
 
                 {/* Avatar Chip + Lock Session */}
                 <div className="h-[44px] sunrise-glass-soft rounded-2xl pl-1.5 pr-2 inline-flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-semibold text-xs flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#2563EB] to-[#2563EB] text-white font-semibold text-xs flex items-center justify-center shrink-0">
                     {staffInitials}
                   </div>
                   <div className="hidden sm:block text-left leading-tight pr-1">
@@ -2315,7 +2392,7 @@ export const AdminPage: React.FC = () => {
                     }}
                     title="Lock session"
                     aria-label="Lock session"
-                    className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#f2521b] hover:bg-white/70 dark:hover:bg-white/10 transition-colors"
+                    className="w-8 h-8 rounded-xl inline-flex items-center justify-center text-[#5c5049] dark:text-[#d6c2b6] hover:text-[#2563EB] hover:bg-white/70 dark:hover:bg-white/10 transition-colors"
                   >
                     <Lock className="w-3.5 h-3.5" />
                   </button>
@@ -2358,7 +2435,7 @@ export const AdminPage: React.FC = () => {
                     className={`w-4 h-4 ${
                       firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-[#f2521b]'
+                        : 'text-[#2563EB]'
                     }`}
                   />
                   <p className="text-xs font-semibold text-[#1c1512] dark:text-[#faf3ed]">
@@ -2380,7 +2457,7 @@ export const AdminPage: React.FC = () => {
                       href={`https://console.cloud.google.com/apis/credentials/consent?project=${FIREBASE_PROJECT_NUMBER}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#f2521b] dark:text-[#ff784b] underline font-medium"
+                      className="text-[#2563EB] dark:text-[#8FB0FF] underline font-medium"
                     >
                       Open Google Cloud OAuth Consent Screen ({FIREBASE_PROJECT_NUMBER})
                     </a>
@@ -2552,7 +2629,7 @@ export const AdminPage: React.FC = () => {
             {newProductOpen && hasPerm('products:create') && (
               <form
                 onSubmit={handleCreateProduct}
-                className="sunrise-glass rounded-3xl border-2 border-[#f2521b]/45 p-6 space-y-4"
+                className="sunrise-glass rounded-3xl border-2 border-[#2563EB]/45 p-6 space-y-4"
               >
                 <div className="flex justify-between items-center">
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
@@ -2561,7 +2638,7 @@ export const AdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setNewProductOpen(false)}
-                    className="text-xs uppercase text-[#f2521b] dark:text-[#ff784b] underline"
+                    className="text-xs uppercase text-[#2563EB] dark:text-[#8FB0FF] underline"
                   >
                     Cancel
                   </button>
@@ -2659,7 +2736,7 @@ export const AdminPage: React.FC = () => {
                         type="checkbox"
                         checked={newProdInStock}
                         onChange={(e) => setNewProdInStock(e.target.checked)}
-                        className="accent-[#f2521b]"
+                        className="accent-[#2563EB]"
                       />
                       In Stock
                     </label>
@@ -2721,7 +2798,7 @@ export const AdminPage: React.FC = () => {
             {editingProduct && (
               <form
                 onSubmit={handleSaveEditedProduct}
-                className="sunrise-glass rounded-3xl border-2 border-[#f2521b]/45 p-6 space-y-4"
+                className="sunrise-glass rounded-3xl border-2 border-[#2563EB]/45 p-6 space-y-4"
               >
                 <div className="flex justify-between items-center">
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed]">
@@ -2730,7 +2807,7 @@ export const AdminPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setEditingProduct(null)}
-                    className="text-xs uppercase text-[#f2521b] dark:text-[#ff784b] underline"
+                    className="text-xs uppercase text-[#2563EB] dark:text-[#8FB0FF] underline"
                   >
                     Cancel
                   </button>
@@ -2865,7 +2942,7 @@ export const AdminPage: React.FC = () => {
                         onChange={(e) =>
                           setEditingProduct({ ...editingProduct, inStock: e.target.checked })
                         }
-                        className="accent-[#f2521b]"
+                        className="accent-[#2563EB]"
                       />
                       In Stock
                     </label>
@@ -3013,7 +3090,7 @@ export const AdminPage: React.FC = () => {
                                     [p.id]: { ...draft, inStock: e.target.checked },
                                   }))
                                 }
-                                className="accent-[#f2521b]"
+                                className="accent-[#2563EB]"
                               />
                               <span>{draft.inStock ? 'In Stock' : 'Out'}</span>
                             </label>
@@ -3074,7 +3151,7 @@ export const AdminPage: React.FC = () => {
                                 setEditingProduct(p);
                                 window.scrollTo({ top: 180, behavior: 'smooth' });
                               }}
-                              className="text-xs uppercase tracking-[0.08em] text-[#f2521b] dark:text-[#ff784b] underline"
+                              className="text-xs uppercase tracking-[0.08em] text-[#2563EB] dark:text-[#8FB0FF] underline"
                             >
                               Edit
                             </button>
@@ -3109,7 +3186,7 @@ export const AdminPage: React.FC = () => {
                   onClick={() => setOrderRangeMenuOpen((prev) => !prev)}
                   className="min-h-[44px] px-4 py-2 rounded-xl sunrise-btn-soft text-xs font-medium inline-flex items-center gap-2.5"
                 >
-                  <Calendar className="w-4 h-4 text-[#f2521b]" />
+                  <Calendar className="w-4 h-4 text-[#2563EB]" />
                   <span>
                     {
                       (
@@ -3152,12 +3229,12 @@ export const AdminPage: React.FC = () => {
                         }}
                         className={`w-full px-3 py-2 rounded-xl text-xs flex items-center justify-between text-left transition-colors ${
                           orderDateRange === key
-                            ? 'bg-[#f2521b]/12 text-[#f2521b] font-semibold'
+                            ? 'bg-[#2563EB]/12 text-[#2563EB] font-semibold'
                             : 'text-[#1c1512] dark:text-[#faf3ed] hover:bg-black/5 dark:hover:bg-white/10'
                         }`}
                       >
                         <span>{label}</span>
-                        {orderDateRange === key && <Check className="w-3.5 h-3.5 text-[#f2521b]" />}
+                        {orderDateRange === key && <Check className="w-3.5 h-3.5 text-[#2563EB]" />}
                       </button>
                     ))}
                   </div>
@@ -3304,7 +3381,7 @@ export const AdminPage: React.FC = () => {
                           href={`https://app.shiprocket.in/seller/orders/details/${o.shiprocket.orderId}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline inline-flex items-center gap-1 text-[#f2521b] dark:text-[#ff784b]"
+                          className="underline inline-flex items-center gap-1 text-[#2563EB] dark:text-[#8FB0FF]"
                         >
                           Open in Shiprocket <ExternalLink className="w-3 h-3" />
                         </a>
@@ -3400,7 +3477,7 @@ export const AdminPage: React.FC = () => {
                             showToast(d.error || 'Could not send order email.');
                           }
                         }}
-                        className="text-xs uppercase tracking-[0.08em] text-[#f2521b] dark:text-[#ff784b] underline"
+                        className="text-xs uppercase tracking-[0.08em] text-[#2563EB] dark:text-[#8FB0FF] underline"
                       >
                         Email Order to Clinic
                       </button>
@@ -3617,13 +3694,13 @@ export const AdminPage: React.FC = () => {
                   return (
                     <div
                       key={cust.id}
-                      className="sunrise-glass rounded-2xl p-5 hover:border-[#f2521b]/45 transition-all flex flex-col justify-between space-y-4 shadow-xs"
+                      className="sunrise-glass rounded-2xl p-5 hover:border-[#2563EB]/45 transition-all flex flex-col justify-between space-y-4 shadow-xs"
                     >
                       <div className="space-y-3">
                         {/* Top row: Avatar & Account status */}
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white font-display-admin text-lg font-semibold flex items-center justify-center shadow-xs shrink-0">
+                            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#2563EB] text-white font-display-admin text-lg font-semibold flex items-center justify-center shadow-xs shrink-0">
                               {cust.name.slice(0, 2).toUpperCase() || 'CU'}
                             </div>
                             <div className="min-w-0">
@@ -3679,7 +3756,7 @@ export const AdminPage: React.FC = () => {
                             <p className="font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5">
                               {cust.enquiries.length} enquiry
                             </p>
-                            <p className="text-[10px] text-[#f2521b] dark:text-[#ff784b] font-medium">
+                            <p className="text-[10px] text-[#2563EB] dark:text-[#8FB0FF] font-medium">
                               {latestEnquiry ? latestEnquiry.status.split(' ')[0] : 'None'}
                             </p>
                           </div>
@@ -3688,7 +3765,7 @@ export const AdminPage: React.FC = () => {
                         {latestOrder && (
                           <div className="text-[11px] text-[#5c5049] dark:text-[#d6c2b6] bg-white/45 dark:bg-white/5 p-2 rounded-lg border border-white/45 dark:border-white/10 flex items-center justify-between">
                             <span className="truncate">Latest: <strong className="text-[#1c1512] dark:text-[#faf3ed]">{latestOrder.reference}</strong></span>
-                            <span className="px-2 py-0.5 bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b] rounded-full font-semibold text-[10px]">{latestOrder.status}</span>
+                            <span className="px-2 py-0.5 bg-[#2563EB]/14 text-[#123A8C] dark:bg-[#2563EB]/20 dark:text-[#8FB0FF] rounded-full font-semibold text-[10px]">{latestOrder.status}</span>
                           </div>
                         )}
                       </div>
@@ -3719,7 +3796,7 @@ export const AdminPage: React.FC = () => {
               {/* Header */}
               <div className="p-5 sm:p-6 border-b border-white/65 dark:border-white/10 flex items-start justify-between gap-4 bg-white/55 dark:bg-white/4">
                 <div className="flex items-center gap-3 sm:gap-4">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#f2521b] to-[#ef8f2a] text-white flex items-center justify-center font-display-admin text-xl sm:text-2xl font-semibold shadow-md shrink-0">
+                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-[#2563EB] to-[#2563EB] text-white flex items-center justify-center font-display-admin text-xl sm:text-2xl font-semibold shadow-md shrink-0">
                     {activeCustomer.name.slice(0, 2).toUpperCase() || 'CU'}
                   </div>
                   <div className="min-w-0">
@@ -3740,7 +3817,7 @@ export const AdminPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-xs text-[#8a7768] dark:text-[#a89284] mt-1">
                       <a
                         href={`mailto:${activeCustomer.email}`}
-                        className="inline-flex items-center gap-1.5 hover:text-[#f2521b] dark:hover:text-[#ff784b] underline"
+                        className="inline-flex items-center gap-1.5 hover:text-[#2563EB] dark:hover:text-[#8FB0FF] underline"
                       >
                         <Mail className="w-3.5 h-3.5" />
                         {activeCustomer.email}
@@ -3748,7 +3825,7 @@ export const AdminPage: React.FC = () => {
                       {activeCustomer.phone && (
                         <a
                           href={`tel:${activeCustomer.phone}`}
-                          className="inline-flex items-center gap-1.5 hover:text-[#f2521b] dark:hover:text-[#ff784b] underline"
+                          className="inline-flex items-center gap-1.5 hover:text-[#2563EB] dark:hover:text-[#8FB0FF] underline"
                         >
                           <Phone className="w-3.5 h-3.5" />
                           {activeCustomer.phone}
@@ -3794,7 +3871,7 @@ export const AdminPage: React.FC = () => {
                   <p className="text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed] mt-0.5 tabular-nums">
                     {activeCustomer.enquiries.length}
                   </p>
-                  <p className="text-[11px] text-[#f2521b] dark:text-[#ff784b] font-medium mt-0.5">
+                  <p className="text-[11px] text-[#2563EB] dark:text-[#8FB0FF] font-medium mt-0.5">
                     {activeCustomer.enquiries.filter((e) => e.status.includes('Pending')).length} pending review
                   </p>
                 </div>
@@ -3814,7 +3891,7 @@ export const AdminPage: React.FC = () => {
                   onClick={() => setCustomerModalTab('orders')}
                   className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
                     customerModalTab === 'orders'
-                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      ? 'border-[#2563EB] text-[#2563EB] dark:text-[#8FB0FF]'
                       : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
                   }`}
                 >
@@ -3826,7 +3903,7 @@ export const AdminPage: React.FC = () => {
                   onClick={() => setCustomerModalTab('consultations')}
                   className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
                     customerModalTab === 'consultations'
-                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      ? 'border-[#2563EB] text-[#2563EB] dark:text-[#8FB0FF]'
                       : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
                   }`}
                 >
@@ -3838,7 +3915,7 @@ export const AdminPage: React.FC = () => {
                   onClick={() => setCustomerModalTab('profile')}
                   className={`py-3.5 border-b-2 transition-all inline-flex items-center gap-1.5 ${
                     customerModalTab === 'profile'
-                      ? 'border-[#f2521b] text-[#f2521b] dark:text-[#ff784b]'
+                      ? 'border-[#2563EB] text-[#2563EB] dark:text-[#8FB0FF]'
                       : 'border-transparent text-[#8a7768] dark:text-[#a89284] hover:text-[#1c1512] dark:hover:text-[#faf3ed]'
                   }`}
                 >
@@ -3896,7 +3973,7 @@ export const AdminPage: React.FC = () => {
                                     ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300'
                                     : o.status === 'Cancelled'
                                     ? 'bg-red-100 text-red-800 dark:bg-rose-400/20 dark:text-rose-300'
-                                    : 'bg-[#ef8f2a]/16 text-[#b45309] dark:bg-[#ef8f2a]/20 dark:text-[#fbbf24]'
+                                    : 'bg-[#06B6D4]/16 text-[#b45309] dark:bg-[#06B6D4]/20 dark:text-[#fbbf24]'
                                 }`}
                               >
                                 {o.status}
@@ -3973,7 +4050,7 @@ export const AdminPage: React.FC = () => {
                                     showToast(d.error || 'Failed to email order.');
                                   }
                                 }}
-                                className="text-xs text-[#f2521b] dark:text-[#ff784b] hover:text-[#1c1512] dark:hover:text-[#faf3ed] underline font-medium"
+                                className="text-xs text-[#2563EB] dark:text-[#8FB0FF] hover:text-[#1c1512] dark:hover:text-[#faf3ed] underline font-medium"
                               >
                                 Email Order Details
                               </button>
@@ -4012,7 +4089,7 @@ export const AdminPage: React.FC = () => {
                                 enq.status.includes('Completed')
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/18 dark:text-emerald-300'
                                   : enq.status.includes('Scheduled')
-                                  ? 'bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b]'
+                                  ? 'bg-[#2563EB]/14 text-[#123A8C] dark:bg-[#2563EB]/20 dark:text-[#8FB0FF]'
                                   : 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-300'
                               }`}
                             >
@@ -4226,7 +4303,7 @@ export const AdminPage: React.FC = () => {
               <div className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                    <Stethoscope className="w-5 h-5 text-[#f2521b]" />
+                    <Stethoscope className="w-5 h-5 text-[#2563EB]" />
                     User Consultations &amp; Patient Details
                   </h2>
                   <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
@@ -4260,7 +4337,7 @@ export const AdminPage: React.FC = () => {
                   <p className="text-2xl font-bold text-amber-700 dark:text-amber-300 mt-1">{pendingCount}</p>
                 </div>
                 <div className="sunrise-glass rounded-2xl p-4">
-                  <p className="text-[11px] uppercase tracking-wider text-[#f2521b]">Completed</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#2563EB]">Completed</p>
                   <p className="text-2xl font-bold text-[#1c1512] dark:text-[#faf3ed] mt-1">{completedCount}</p>
                 </div>
               </div>
@@ -4353,13 +4430,13 @@ export const AdminPage: React.FC = () => {
                               </p>
                               <p>
                                 <strong>Phone:</strong>{' '}
-                                <a href={`tel:${enq.phone}`} className="underline text-[#f2521b] dark:text-[#ff784b]">
+                                <a href={`tel:${enq.phone}`} className="underline text-[#2563EB] dark:text-[#8FB0FF]">
                                   {enq.phone}
                                 </a>
                               </p>
                               <p>
                                 <strong>Email:</strong>{' '}
-                                <a href={`mailto:${enq.email}`} className="underline text-[#f2521b] dark:text-[#ff784b]">
+                                <a href={`mailto:${enq.email}`} className="underline text-[#2563EB] dark:text-[#8FB0FF]">
                                   {enq.email}
                                 </a>
                               </p>
@@ -4503,7 +4580,7 @@ export const AdminPage: React.FC = () => {
             <div className="sunrise-glass rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                  <Calendar className="w-5 h-5 text-[#f2521b]" />
+                  <Calendar className="w-5 h-5 text-[#2563EB]" />
                   Appointments, Schedules &amp; Doctor Availability
                 </h2>
                 <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
@@ -4581,7 +4658,7 @@ export const AdminPage: React.FC = () => {
                     setAdminBookingBusy(false);
                   }
                 }}
-                className="sunrise-glass rounded-3xl p-6 space-y-4 border border-[#f2521b]/30"
+                className="sunrise-glass rounded-3xl p-6 space-y-4 border border-[#2563EB]/30"
               >
                 <div className="flex items-center justify-between border-b border-white/25 dark:border-white/10 pb-3">
                   <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
@@ -4732,7 +4809,7 @@ export const AdminPage: React.FC = () => {
                       type="checkbox"
                       checked={adminBookNotify}
                       onChange={(e) => setAdminBookNotify(e.target.checked)}
-                      className="accent-[#f2521b]"
+                      className="accent-[#2563EB]"
                     />
                     Send confirmation email to patient &amp; atmiyaayurveda@gmail.com
                   </label>
@@ -4814,7 +4891,7 @@ export const AdminPage: React.FC = () => {
                           }}
                           className="px-3.5 py-2 rounded-xl sunrise-btn-glass text-xs font-semibold inline-flex items-center gap-1.5"
                         >
-                          <Upload className="w-3.5 h-3.5 text-[#f2521b]" />
+                          <Upload className="w-3.5 h-3.5 text-[#2563EB]" />
                           Doctor Portraits
                         </button>
                       )}
@@ -5068,7 +5145,7 @@ export const AdminPage: React.FC = () => {
                             {enq.fullName} ({enq.reference})
                           </p>
                           {typeof enq.feeAmount === 'number' && (
-                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#f2521b]/14 text-[#d8410f] dark:bg-[#f2521b]/20 dark:text-[#ff784b] tabular-nums">
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2563EB]/14 text-[#123A8C] dark:bg-[#2563EB]/20 dark:text-[#8FB0FF] tabular-nums">
                               ₹{enq.feeAmount.toLocaleString('en-IN')} · {enq.paymentStatus || 'pending'}
                             </span>
                           )}
@@ -5990,7 +6067,7 @@ export const AdminPage: React.FC = () => {
             <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
               <div className="space-y-1">
                 <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                  <ShoppingBag className="w-5 h-5 text-[#f2521b]" />
+                  <ShoppingBag className="w-5 h-5 text-[#2563EB]" />
                   The Apothecary Section (Products / Pre-Order)
                 </h2>
                 <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
@@ -6160,7 +6237,7 @@ export const AdminPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/25 dark:border-white/10 pb-4">
                       <div>
                         <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                          <Sparkles className="w-5 h-5 text-[#f2521b]" />
+                          <Sparkles className="w-5 h-5 text-[#2563EB]" />
                           Coming Soon Showcase (Home Page)
                         </h2>
                         <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
@@ -6369,7 +6446,7 @@ export const AdminPage: React.FC = () => {
             >
               <div className="space-y-1 border-b border-white/25 dark:border-white/10 pb-4">
                 <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                  <Stethoscope className="w-5 h-5 text-[#f2521b]" />
+                  <Stethoscope className="w-5 h-5 text-[#2563EB]" />
                   Clinical Leadership — Doctor Profiles &amp; Portraits
                 </h2>
                 <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
@@ -6440,7 +6517,7 @@ export const AdminPage: React.FC = () => {
 
                         <div className="flex-1 w-full space-y-3">
                           <div>
-                            <p className="text-[11px] uppercase tracking-wider font-semibold text-[#f2521b] dark:text-[#ff784b]">
+                            <p className="text-[11px] uppercase tracking-wider font-semibold text-[#2563EB] dark:text-[#8FB0FF]">
                               {draft.role || fallbackRole}
                             </p>
                             <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
@@ -6619,7 +6696,7 @@ export const AdminPage: React.FC = () => {
 
               {/* Checkout Coupons Section */}
               <div className="space-y-3 pt-2 border-t border-white/30 dark:divide-white/10">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f2521b] dark:text-[#ff784b]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#8FB0FF]">
                   Checkout Coupons (Store Orders Only)
                 </h3>
                 <form
@@ -6731,7 +6808,7 @@ export const AdminPage: React.FC = () => {
 
               {/* Consultation Coupons Section */}
               <div className="space-y-3 pt-4 border-t border-white/30 dark:border-white/10">
-                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#f2521b] dark:text-[#ff784b]">
+                <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2563EB] dark:text-[#8FB0FF]">
                   Consultation Coupons (Appointments Only)
                 </h3>
                 <form
@@ -6846,7 +6923,7 @@ export const AdminPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                    <Mail className="w-5 h-5 text-[#f2521b]" />
+                    <Mail className="w-5 h-5 text-[#2563EB]" />
                     Order &amp; Consultation Email Alerts
                   </h2>
                   <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6]">
@@ -6911,7 +6988,7 @@ export const AdminPage: React.FC = () => {
               {testEmailFeedback && (
                 <p
                   className={`text-sm font-medium ${
-                    testEmailFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                    testEmailFeedback.ok ? 'text-[#2563EB] dark:text-[#8FB0FF]' : 'text-red-700 dark:text-rose-400'
                   }`}
                 >
                   {testEmailFeedback.message}
@@ -6924,7 +7001,7 @@ export const AdminPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/30 dark:border-white/10">
                 <div>
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-[#f2521b]" />
+                    <Sparkles className="w-5 h-5 text-[#2563EB]" />
                     Impact &amp; Counting Numbers
                   </h2>
                   <p className="text-sm text-[#5c5049] dark:text-[#d6c2b6] mt-0.5">
@@ -7791,7 +7868,7 @@ export const AdminPage: React.FC = () => {
                 }
               }}
               className={`lg:col-span-5 sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4 ${
-                editingArticle ? 'border-2 border-[#f2521b]/50 ring-2 ring-[#f2521b]/20' : ''
+                editingArticle ? 'border-2 border-[#2563EB]/50 ring-2 ring-[#2563EB]/20' : ''
               }`}
             >
               <div className="flex items-center justify-between pb-2 border-b border-white/20 dark:border-white/10">
@@ -7852,7 +7929,7 @@ export const AdminPage: React.FC = () => {
               <div className="sunrise-glass-soft rounded-2xl p-4 space-y-3 border border-white/20 dark:border-white/10">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#8a7768] dark:text-[#a89284] flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-[#f2521b]" />
+                    <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
                     Essay Hero Image (Optional)
                   </span>
                   {artImageUrl && (
@@ -7884,8 +7961,8 @@ export const AdminPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <label className="relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-white/30 dark:border-white/15 rounded-xl cursor-pointer hover:border-[#f2521b]/50 transition-colors bg-white/5">
-                      <Upload className="w-5 h-5 text-[#f2521b] mb-1" />
+                    <label className="relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-white/30 dark:border-white/15 rounded-xl cursor-pointer hover:border-[#2563EB]/50 transition-colors bg-white/5">
+                      <Upload className="w-5 h-5 text-[#2563EB] mb-1" />
                       <span className="text-xs text-[#5c5049] dark:text-[#d6c2b6] font-medium text-center">
                         {artUploading ? 'Compressing & uploading...' : 'Upload Image File (WebP, PNG, JPG)'}
                       </span>
@@ -7999,7 +8076,7 @@ Second paragraph follows here..."
                   key={a.id}
                   className={`sunrise-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-all ${
                     editingArticle?.id === a.id
-                      ? 'border-2 border-[#f2521b] ring-2 ring-[#f2521b]/20 bg-[#f2521b]/5'
+                      ? 'border-2 border-[#2563EB] ring-2 ring-[#2563EB]/20 bg-[#2563EB]/5'
                       : ''
                   }`}
                 >
@@ -8045,7 +8122,7 @@ Second paragraph follows here..."
                       }}
                       className="min-h-[36px] px-3 py-1.5 rounded-xl sunrise-btn-glass text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
                     >
-                      <ImageIcon className="w-3.5 h-3.5 text-[#f2521b]" />
+                      <ImageIcon className="w-3.5 h-3.5 text-[#2563EB]" />
                       Edit / Photo
                     </button>
 
@@ -8140,7 +8217,7 @@ Second paragraph follows here..."
               >
                 <div className="space-y-1">
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-[#f2521b]" />
+                    <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
                     Primary Admin Login ID &amp; Password
                   </h2>
                   <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
@@ -8203,7 +8280,7 @@ Second paragraph follows here..."
                 {adminCredFeedback && (
                   <p
                     className={`text-xs font-medium ${
-                      adminCredFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                      adminCredFeedback.ok ? 'text-[#2563EB] dark:text-[#8FB0FF]' : 'text-red-700 dark:text-rose-400'
                     }`}
                   >
                     {adminCredFeedback.message}
@@ -8270,7 +8347,7 @@ Second paragraph follows here..."
               >
                 <div className="space-y-1">
                   <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                    <UserPlus className="w-5 h-5 text-[#f2521b]" />
+                    <UserPlus className="w-5 h-5 text-[#2563EB]" />
                     Create Manager ID &amp; Password
                   </h2>
                   <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
@@ -8339,7 +8416,7 @@ Second paragraph follows here..."
                               setMgrPermissions((prev) => prev.filter((p) => p !== opt.key));
                             }
                           }}
-                          className="accent-[#f2521b]"
+                          className="accent-[#2563EB]"
                         />
                         <span>{opt.label}</span>
                       </label>
@@ -8350,7 +8427,7 @@ Second paragraph follows here..."
                 {mgrFeedback && (
                   <p
                     className={`text-xs font-medium ${
-                      mgrFeedback.ok ? 'text-[#f2521b] dark:text-[#ff784b]' : 'text-red-700 dark:text-rose-400'
+                      mgrFeedback.ok ? 'text-[#2563EB] dark:text-[#8FB0FF]' : 'text-red-700 dark:text-rose-400'
                     }`}
                   >
                     {mgrFeedback.message}
@@ -8369,7 +8446,7 @@ Second paragraph follows here..."
             {/* Existing Managers List */}
             <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-5">
               <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#f2521b]" />
+                <Users className="w-5 h-5 text-[#2563EB]" />
                 Manager Accounts ({managers.length})
               </h2>
 
@@ -8413,7 +8490,7 @@ Second paragraph follows here..."
                                     [m.id]: { ...draft, active: e.target.checked },
                                   }))
                                 }
-                                className="accent-[#f2521b]"
+                                className="accent-[#2563EB]"
                               />
                               Active Account
                             </label>
@@ -8453,7 +8530,7 @@ Second paragraph follows here..."
                                     [m.id]: { ...draft, permissions: nextPerms },
                                   }));
                                 }}
-                                className="accent-[#f2521b]"
+                                className="accent-[#2563EB]"
                               />
                               <span>{opt.label}</span>
                             </label>
@@ -8524,7 +8601,7 @@ Second paragraph follows here..."
             <div className="sunrise-glass rounded-3xl p-6 sm:p-7 space-y-4">
               <div className="space-y-1">
                 <h2 className="font-display-admin text-2xl text-[#1c1512] dark:text-[#faf3ed] flex items-center gap-2">
-                  <Download className="w-5 h-5 text-[#f2521b]" />
+                  <Download className="w-5 h-5 text-[#2563EB]" />
                   Project Backup &amp; Chat History Export
                 </h2>
                 <p className="text-xs text-[#8a7768] dark:text-[#a89284]">
@@ -8564,7 +8641,7 @@ Second paragraph follows here..."
           <div className="relative w-full max-w-2xl max-h-[92vh] sunrise-glass bg-white/95 dark:bg-[#1a110e]/95 rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/80 dark:border-white/15">
             <div className="px-6 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.12em] text-[#f2521b] font-semibold">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#2563EB] font-semibold">
                   Admin Order Entry
                 </p>
                 <h3 className="font-editorial text-xl font-semibold text-[#1c1512] dark:text-[#faf3ed]">
@@ -8824,7 +8901,7 @@ Second paragraph follows here..."
           <div className="relative w-full max-w-2xl max-h-[92vh] sunrise-glass bg-white/95 dark:bg-[#1a110e]/95 rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-white/80 dark:border-white/15">
             <div className="px-6 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.12em] text-[#f2521b] font-semibold">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#2563EB] font-semibold">
                   Shiprocket Dispatch
                 </p>
                 <h3 className="font-display-admin text-xl text-[#1c1512] dark:text-[#faf3ed]">
