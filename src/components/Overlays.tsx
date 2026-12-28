@@ -392,7 +392,7 @@ export const Overlays: React.FC = () => {
               {searchResults.matchedArticles.length > 0 && (
                 <div>
                   <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold mb-3">
-                    Botanical Journal ({searchResults.matchedArticles.length})
+                    Ayurvedic Blogs ({searchResults.matchedArticles.length})
                   </p>
                   <div className="divide-y divide-white/15">
                     {searchResults.matchedArticles.slice(0, 4).map((art) => (
@@ -401,7 +401,7 @@ export const Overlays: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setSearchOpen(false);
-                          navigate(`/journal/${art.slug}`);
+                          navigate(`/blogs/${art.slug}`);
                         }}
                         className="w-full py-3 flex items-center justify-between gap-4 text-left hover:bg-white/10 rounded-xl px-3 transition-colors"
                       >

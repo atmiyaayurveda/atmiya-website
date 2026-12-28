@@ -303,28 +303,24 @@ export const HeroSection: React.FC = () => {
 
       {/* Centered Editorial Headline & CTAs */}
       <div className="max-w-4xl mx-auto w-full text-center space-y-5 sm:space-y-6 relative z-[20] px-2">
-        <h1 className="font-nav text-xs tracking-[0.08em] text-[#E7D3A1] font-medium">
-          Ayurvedic Clinic in Mumbai · Rooted in Ayurveda
-        </h1>
-        <p
-          role="presentation"
-          className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#FFFFFF] [text-shadow:0_10px_30px_rgba(15,7,22,0.55)]"
-        >
-          Nature&apos;s <span className="text-[#D4AF37]">Wisdom.</span>
-          <br />
-          Modern Wellness.
+        <p className="font-nav text-xs tracking-[0.08em] text-[#E7D3A1] font-medium">
+          Nature&apos;s Wisdom. Modern Wellness.
         </p>
+        <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#FFFFFF] [text-shadow:0_10px_30px_rgba(15,7,22,0.55)]">
+          Ayurvedic Clinic <span className="text-[#D4AF37]">in Mumbai</span>
+        </h1>
         <p className="font-body text-sm sm:text-lg text-[#E2DFEB] max-w-2xl mx-auto leading-relaxed">
-          Thoughtfully developed Ayurvedic herbal formulations, guided by knowledge, quality and
-          personalised care.
+          Personalised consultations with Dr. Sahaj Shah and Dr. Pranita Shah in Andheri West and
+          Malad West. Book an in-person visit with Nadi Pariksha (pulse reading), or an online
+          video consultation.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
-          <MagneticButton href="/shop" variant="gold-solid">
-            <span>Explore Our Formulations</span>
+          <MagneticButton href="/consultations" variant="gold-solid">
+            <span>Book a Consultation</span>
             <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </MagneticButton>
-          <MagneticButton href="/consultations" variant="secondary">
-            <span>Book a Consultation</span>
+          <MagneticButton href="/shop" variant="secondary">
+            <span>Explore Our Formulations</span>
           </MagneticButton>
         </div>
       </div>

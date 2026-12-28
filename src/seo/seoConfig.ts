@@ -78,6 +78,9 @@ export function getLegacyRedirectTarget(rawPathname: string): string | null {
   if (LEGACY_REDIRECTS[lower]) return LEGACY_REDIRECTS[lower];
   const normalized = normalizePathname(lower);
   if (LEGACY_REDIRECTS[normalized]) return LEGACY_REDIRECTS[normalized];
+  // Article URLs moved to /blogs; /journal itself is the reflection workbook.
+  const oldArticle = /^\/journal\/([^/]+)\/?$/.exec(clean);
+  if (oldArticle) return `/blogs/${oldArticle[1]}`;
   return null;
 }
 
@@ -132,7 +135,7 @@ function renderSnapshotShell(opts: {
   bodyHtml: string;
   faqs?: AeoFaqItem[];
 }): string {
-  const nav = `<nav aria-label="Primary"><a href="/">Home</a> | <a href="/consultations">Ayurvedic Consultations</a> | <a href="/doctors">Our Doctors</a> | <a href="/shop">Ayurvedic Medicine &amp; Shop</a> | <a href="/assessments">Ayurvedic Assessments</a> | <a href="/journal">Botanical Journal</a> | <a href="/about">About Us</a> | <a href="/contact">Contact</a></nav>`;
+  const nav = `<nav aria-label="Primary"><a href="/">Home</a> | <a href="/consultations">Ayurvedic Consultations</a> | <a href="/doctors">Our Doctors</a> | <a href="/shop">Ayurvedic Medicine &amp; Shop</a> | <a href="/assessments">Ayurvedic Assessments</a> | <a href="/blogs">Ayurvedic Blogs</a> | <a href="/journal">My Journal</a> | <a href="/about">About Us</a> | <a href="/contact">Contact</a></nav>`;
 
   const faqHtml =
     opts.faqs && opts.faqs.length > 0
@@ -494,7 +497,7 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
 }
 
 export function buildArticleSchema(article: JournalArticle): Record<string, unknown> {
-  const url = `${SITE_URL}/journal/${article.slug}`;
+  const url = `${SITE_URL}/blogs/${article.slug}`;
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
@@ -584,7 +587,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
 
     const articleLinks = articles
       .slice(0, 8)
-      .map((a) => `<li><a href="/journal/${esc(a.slug)}">${esc(a.title)}</a> — ${esc(a.excerpt)}</li>`)
+      .map((a) => `<li><a href="/blogs/${esc(a.slug)}">${esc(a.title)}</a> — ${esc(a.excerpt)}</li>`)
       .join('');
     const prodLinks = products
       .slice(0, 8)
@@ -611,12 +614,12 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
         buildFaqSchema(ATMIYA_AEO_FAQS),
       ],
       bodySnapshotHtml: renderSnapshotShell({
-        h1: 'Atmiya Ayurveda — Personalised Ayurvedic Clinic in Mumbai',
+        h1: 'Ayurvedic Clinic in Mumbai',
         intro:
-          'Atmiya Ayurveda offers authentic Ayurvedic consultations, Nadi Pariksha (pulse reading), Marma therapy, and thoughtfully developed Ayurvedic herbal formulations in Andheri West (Amboli) and Malad West, Mumbai, plus online video consultations worldwide.',
+          'Book a personalised Ayurvedic consultation at Atmiya Ayurveda in Andheri West (Amboli) and Malad West, Mumbai. Consult Dr. Sahaj Shah or Dr. Pranita Shah for in-person consultations including Nadi Pariksha (pulse reading), or online video consultations. Explore thoughtfully developed herbal formulations.',
         bodyHtml: `<section><h2>Ayurvedic Services in Mumbai &amp; Online</h2><ul><li><a href="/consultations">In-Person Ayurvedic Consultation with Nadi Pariksha (₹1,500)</a></li><li><a href="/consultations">Online Video Ayurvedic Consultation (₹1,000)</a></li><li><a href="/shop">Ayurvedic Medicine &amp; Herbal Formulations</a></li><li><a href="/assessments">Ayurvedic Prakriti, Vikriti &amp; Agni Assessments</a></li></ul></section><section><h2>Our Ayurvedic Doctors in Mumbai</h2><ul><li><strong>Dr. Sahaj S. Shah</strong> — B.A.M.S., M.S. Surgery (Ayurveda), Advanced Fellowship in Integrative Oncology</li><li><strong>Dr. Pranita S. Shah</strong> — B.A.M.S., M.D. Medicine (Ayurveda / Kayachikitsa)</li></ul><p><a href="/doctors">View full doctor profiles</a></p></section>${
           prodLinks ? `<section><h2>Featured Ayurvedic Formulations</h2><ul>${prodLinks}</ul></section>` : ''
-        }<section><h2>From Our Botanical Journal</h2><ul>${articleLinks}</ul></section><section><h2>Visit Our Clinic</h2><p><a href="/ayurvedic-clinic-andheri-west">Our Andheri West Clinic</a> · <a href="/nadi-pariksha-mumbai">Nadi Pariksha in Mumbai</a></p></section>`,
+        }<section><h2>From Our Ayurvedic Blogs</h2><ul>${articleLinks}</ul></section><section><h2>Visit Our Clinic</h2><p><a href="/ayurvedic-clinic-andheri-west">Our Andheri West Clinic</a> · <a href="/nadi-pariksha-mumbai">Nadi Pariksha in Mumbai</a></p></section>`,
         faqs: ATMIYA_AEO_FAQS,
       }),
     };
@@ -1346,12 +1349,12 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     const slug = path.slice(isBlogs ? '/blogs/'.length : '/journal/'.length);
     const article = articles.find((a) => a.slug === slug);
     if (article) {
-      const title = `${article.title} | Atmiya Ayurveda Journal`;
+      const title = `${article.title} | Atmiya Ayurveda Blogs`;
       const description = (article.excerpt || article.content[0] || '').slice(0, 160);
       return {
         statusCode: 200,
-        canonicalPath: `/journal/${article.slug}`,
-        canonicalUrl: `${SITE_URL}/journal/${article.slug}`,
+        canonicalPath: `/blogs/${article.slug}`,
+        canonicalUrl: `${SITE_URL}/blogs/${article.slug}`,
         title,
         description,
         keywords: `${article.title}, ${article.category}, Ayurveda, Atmiya Ayurveda`,
@@ -1364,8 +1367,8 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           buildArticleSchema(article),
           buildBreadcrumbSchema([
             { name: 'Home', path: '/' },
-            { name: 'Journal', path: '/journal' },
-            { name: article.title, path: `/journal/${article.slug}` },
+            { name: 'Blogs', path: '/blogs' },
+            { name: article.title, path: `/blogs/${article.slug}` },
           ]),
         ],
         bodySnapshotHtml: renderSnapshotShell({
@@ -1385,7 +1388,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       canonicalPath: path,
       canonicalUrl: `${SITE_URL}${path}`,
       title: 'Article Not Found | Atmiya Ayurveda',
-      description: 'The requested journal article could not be found on Atmiya Ayurveda.',
+      description: 'The requested blog article could not be found on Atmiya Ayurveda.',
       keywords: 'Atmiya Ayurveda',
       robots: 'noindex, nofollow',
       ogType: 'website',
@@ -1394,8 +1397,8 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
       jsonLd: [],
       bodySnapshotHtml: renderSnapshotShell({
         h1: 'Article Not Found',
-        intro: 'The requested journal article could not be found.',
-        bodyHtml: `<p><a href="/journal">Read all journal articles</a>.</p>`,
+        intro: 'The requested blog article could not be found.',
+        bodyHtml: `<p><a href="/blogs">Read all Ayurvedic blogs</a>.</p>`,
       }),
     };
   }
@@ -1566,7 +1569,8 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     `- Ayurvedic Medicine & Herbal Shop: ${SITE_URL}/shop`,
     `- Ayurvedic Herbs Guide: ${SITE_URL}/herbs`,
     `- Ayurvedic Assessments: ${SITE_URL}/assessments`,
-    `- Botanical Journal: ${SITE_URL}/journal`,
+    `- Ayurvedic Blogs: ${SITE_URL}/blogs`,
+    `- My Journal: ${SITE_URL}/journal`,
     `- Clinic Gallery & Testimonials: ${SITE_URL}/gallery`,
     `- About Us: ${SITE_URL}/about`,
     `- Contact: ${SITE_URL}/contact`,
@@ -1586,9 +1590,9 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
   }
 
   if (articles.length > 0) {
-    lines.push('## Botanical Journal Articles');
+    lines.push('## Ayurvedic Blog Articles');
     for (const a of articles) {
-      lines.push(`- [${a.title}](${SITE_URL}/journal/${a.slug}): ${a.excerpt}`);
+      lines.push(`- [${a.title}](${SITE_URL}/blogs/${a.slug}): ${a.excerpt}`);
     }
     lines.push('');
   }
