@@ -628,6 +628,13 @@ export const HomePage: React.FC = () => {
                 Our Andheri West Clinic
               </a>
               <a
+                href="/ayurvedic-clinic-malad-west"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Our Malad West Clinic
+              </a>
+              <a
                 href="/nadi-pariksha-mumbai"
                 className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
               >
@@ -771,6 +778,13 @@ export const HomePage: React.FC = () => {
               >
                 <MapPin className="w-4 h-4" strokeWidth={1.5} />
                 Our Andheri West Clinic
+              </a>
+              <a
+                href="/ayurvedic-clinic-malad-west"
+                className="min-h-[42px] px-4 py-2 ivory-pill-btn text-xs font-nav font-semibold inline-flex items-center gap-2"
+              >
+                <MapPin className="w-4 h-4" strokeWidth={1.5} />
+                Our Malad West Clinic
               </a>
               <a
                 href="/nadi-pariksha-mumbai"

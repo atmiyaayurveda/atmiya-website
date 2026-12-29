@@ -109,6 +109,7 @@ export const Footer: React.FC = () => {
                 { label: 'Nadi Pariksha Mumbai', href: '/nadi-pariksha-mumbai' },
                 { label: 'Panchakarma Consultation', href: '/panchakarma-consultation' },
                 { label: 'Andheri West Clinic', href: '/ayurvedic-clinic-andheri-west' },
+                { label: 'Malad West Clinic', href: '/ayurvedic-clinic-malad-west' },
                 { label: 'Our Doctors', href: '/doctors' },
                 { label: 'Shop Formulations', href: '/shop' },
                 { label: 'Ayurvedic Herbs', href: '/herbs' },

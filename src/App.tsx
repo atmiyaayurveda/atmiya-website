@@ -31,6 +31,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { NotFoundPage } from './pages/NotFoundPage.tsx';
 import {
   AndheriWestClinicPage,
+  MaladWestClinicPage,
   DoctorDetailPage,
   HerbsPage,
   NadiParikshaPage,
@@ -263,6 +264,7 @@ const AppRouter: React.FC = () => {
     if (normalizedPath === '/nadi-pariksha-mumbai') return <NadiParikshaPage />;
     if (normalizedPath === '/panchakarma-consultation') return <PanchakarmaConsultationPage />;
     if (normalizedPath === '/ayurvedic-clinic-andheri-west') return <AndheriWestClinicPage />;
+    if (normalizedPath === '/ayurvedic-clinic-malad-west') return <MaladWestClinicPage />;
     if (normalizedPath === '/doctors') return <DoctorsPage />;
     if (normalizedPath === '/doctors/dr-sahaj-shah') return <DoctorDetailPage doctorId="doc-sahaj" />;
     if (normalizedPath === '/doctors/dr-pranita-shah') return <DoctorDetailPage doctorId="doc-pranita" />;

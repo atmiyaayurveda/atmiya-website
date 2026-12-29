@@ -4,9 +4,9 @@ import { useStore } from '../context/StoreContext.tsx';
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
-import { formatClinicAddress, formatClinicHours } from '../utils/display.ts';
 import { trackEvent } from '../utils/analytics.ts';
 import type { AeoFaqItem } from '../seo/aeoFaqs.ts';
+import { CLINIC_PAGES, CLINIC_DOCTORS, CLINIC_SERVICES, clinicFaqs, publishedClinicDetail, NADI_INTRO, NADI_VISIT, NADI_LIMITS, NADI_FAQS, type ClinicPageKey } from '../seo/clinicSeoContent.ts';
 
 const LandingShell: React.FC<{
   eyebrow: string;
@@ -85,6 +85,7 @@ const LandingShell: React.FC<{
           <a href="/nadi-pariksha-mumbai" onClick={(e) => { e.preventDefault(); navigate('/nadi-pariksha-mumbai'); }} className="hover:underline">Nadi Pariksha Mumbai</a>
           <a href="/panchakarma-consultation" onClick={(e) => { e.preventDefault(); navigate('/panchakarma-consultation'); }} className="hover:underline">Panchakarma Consultation</a>
           <a href="/ayurvedic-clinic-andheri-west" onClick={(e) => { e.preventDefault(); navigate('/ayurvedic-clinic-andheri-west'); }} className="hover:underline">Andheri West Clinic</a>
+          <a href="/ayurvedic-clinic-malad-west" onClick={(e) => { e.preventDefault(); navigate('/ayurvedic-clinic-malad-west'); }} className="hover:underline">Malad West Clinic</a>
           <a href="/doctors/dr-sahaj-shah" onClick={(e) => { e.preventDefault(); navigate('/doctors/dr-sahaj-shah'); }} className="hover:underline">Dr. Sahaj S. Shah</a>
           <a href="/doctors/dr-pranita-shah" onClick={(e) => { e.preventDefault(); navigate('/doctors/dr-pranita-shah'); }} className="hover:underline">Dr. Pranita S. Shah</a>
           <a href="/herbs" onClick={(e) => { e.preventDefault(); navigate('/herbs'); }} className="hover:underline">Ayurvedic Herbs</a>
@@ -146,25 +147,13 @@ export const OnlineConsultationPage: React.FC = () => {
 };
 
 export const NadiParikshaPage: React.FC = () => {
-  const faqs: AeoFaqItem[] = [
-    {
-      question: 'Does Nadi Pariksha replace blood tests or medical scans?',
-      answer:
-        'No. At Atmiya Ayurveda, Nadi Pariksha is presented as a traditional Ayurvedic clinical observation—never a substitute for necessary modern diagnostic testing, laboratory reports, or imaging.',
-    },
-    {
-      question: 'Where can I book Nadi Pariksha in Mumbai?',
-      answer:
-        'In-person Nadi Pariksha is available by prior appointment at Atmiya Ayurveda in Andheri West (Amboli) and Malad West, Mumbai, included within the ₹1,500 first-time in-person consultation.',
-    },
-  ];
   return (
     <LandingShell
       eyebrow="Traditional Pulse Assessment · Mumbai"
-      title="Nadi Pariksha"
+      title="Nadi Pariksha (Ayurvedic Pulse Reading)"
       accent="in Mumbai"
-      intro="Nadi Pariksha (Ayurvedic pulse reading) is a classical method of clinical observation performed in person by gently palpating the radial pulse at the wrist. At Atmiya Ayurveda in Andheri West and Malad West, Mumbai, it is used alongside careful listening and modern medical reports."
-      faqs={faqs}
+      intro={NADI_INTRO}
+      faqs={NADI_FAQS}
       faqHeading="Nadi Pariksha FAQs"
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
@@ -180,14 +169,10 @@ export const NadiParikshaPage: React.FC = () => {
         <div className="obsidian-glass rounded-[24px] p-7 space-y-4 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">How It Fits Into Your Visit</h2>
           <p className="text-sm text-[#E2DFEB] leading-relaxed">
-            Dr. Sahaj S. Shah trained in classical pulse reading, including study in the tradition
-            of the late Dr. Pankaj Naram. During an in-person consultation, Nadi Pariksha helps
-            inform an understanding of Vata, Pitta, and Kapha patterns, Prakriti, and Vikriti.
+            {NADI_VISIT}
           </p>
           <p className="text-sm text-[#D6D1E0] leading-relaxed">
-            <strong>Important:</strong> Nadi Pariksha complements—and does not replace—conventional
-            medical diagnosis, blood tests, or imaging. First-time in-person consultations including
-            Nadi Pariksha are <strong>₹1,500</strong> (follow-ups <strong>₹500</strong>).
+            <strong>Important:</strong> {NADI_LIMITS}
           </p>
         </div>
       </div>
@@ -230,43 +215,50 @@ export const PanchakarmaConsultationPage: React.FC = () => {
   );
 };
 
-export const AndheriWestClinicPage: React.FC = () => {
+const ClinicLocationPage: React.FC<{ clinicKey: ClinicPageKey }> = ({ clinicKey }) => {
   const { settings } = useStore();
+  const clinic = CLINIC_PAGES[clinicKey];
+  const other = CLINIC_PAGES[clinicKey === 'andheri' ? 'malad' : 'andheri'];
+  const address = (clinicKey === 'andheri' ? publishedClinicDetail(settings.clinicAddress) : undefined) ?? clinic.location;
+  const hours = clinicKey === 'andheri' ? publishedClinicDetail(settings.clinicHours) : undefined;
   return (
-    <LandingShell
-      eyebrow="Mumbai Clinic Location"
-      title="Ayurvedic Clinic in"
-      accent="Andheri West, Mumbai"
-      intro="Atmiya Ayurveda welcomes patients by prior appointment in Andheri West (Amboli), Mumbai, led by Dr. Sahaj S. Shah and Dr. Pranita S. Shah. We also serve patients at our Malad West clinic and via online video consultations."
-    >
+    <LandingShell eyebrow="Mumbai Clinic Location" title={clinic.title} intro={clinic.intro}
+      faqs={clinicFaqs(clinicKey)} faqHeading={`${clinic.locality} Clinic FAQs`}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="obsidian-glass rounded-[24px] p-7 space-y-4 border border-white/15">
-          <h2 className="font-editorial text-3xl text-[#FFFFFF]">Clinic Details</h2>
-          <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-            <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />
-            <span>{formatClinicAddress(settings.clinicAddress)}</span>
-          </p>
-          <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-            <Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />
-            <span>{formatClinicHours(settings.clinicHours)}</span>
-          </p>
-          <p className="text-sm text-[#D6D1E0]">
-            Calls: <strong>+91 97691 13556</strong> · WhatsApp: <strong>+91 97693 65699</strong> ·
-            Email: <strong>contact@atmiyaayurveda.com</strong>
-          </p>
-        </div>
-        <div className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
+        <section className="obsidian-glass rounded-[24px] p-7 space-y-4 border border-white/15">
+          <h2 className="font-editorial text-3xl text-[#FFFFFF]">Clinic Details &amp; Appointments</h2>
+          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />{address}</p>
+          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />{clinic.appointment}</p>
+          {hours && <p className="text-sm text-[#E2DFEB]">Clinic hours: {hours}</p>}
+          <p className="text-sm text-[#D6D1E0]">Calls: <a href="tel:+919769113556" className="underline">+91 97691 13556</a> · <a href="mailto:contact@atmiyaayurveda.com" className="underline">contact@atmiyaayurveda.com</a></p>
+          <a href="/contact" className="text-[#E7D3A1] underline text-sm">Contact the clinic</a>
+        </section>
+        <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">In-Person Consultation Fees</h2>
           <ul className="space-y-2 text-sm text-[#E2DFEB]">
-            <li>First-Time In-Person Visit (including Nadi Pariksha): <strong>₹1,500</strong></li>
-            <li>In-Person Follow-Up Consultation: <strong>₹500</strong></li>
-            <li>Also available: Malad West clinic &amp; Online Video Consultation (₹1,000 / ₹350)</li>
+            <li>First-time visit (including Nadi Pariksha): <strong>₹1,500</strong></li>
+            <li>In-person follow-up: <strong>₹500</strong></li>
+            <li>Online video: ₹1,000 first visit / ₹350 follow-up</li>
           </ul>
-        </div>
+          <a href="/consultations" className="text-[#E7D3A1] underline text-sm">View appointment options</a>
+        </section>
+        <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
+          <h2 className="font-editorial text-3xl text-[#FFFFFF]">What Your Consultation Includes</h2>
+          <ul className="list-disc pl-5 space-y-2 text-sm text-[#E2DFEB]">{CLINIC_SERVICES.map(service => <li key={service}>{service}</li>)}</ul>
+          <a href="/nadi-pariksha-mumbai" className="text-[#E7D3A1] underline text-sm">Learn about Nadi Pariksha</a>
+        </section>
+        <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
+          <h2 className="font-editorial text-3xl text-[#FFFFFF]">Meet Our Ayurvedic Doctors</h2>
+          {CLINIC_DOCTORS.map(doctor => <div key={doctor.path} className="text-sm text-[#E2DFEB]"><a href={doctor.path} className="text-[#E7D3A1] underline font-semibold">{doctor.name}</a><p>{doctor.qualifications}</p></div>)}
+        </section>
       </div>
+      <p className="text-sm text-[#E2DFEB]">Prefer a different location? Visit our <a href={other.path} className="text-[#E7D3A1] underline">{other.locality} clinic</a> or book an <a href="/online-consultation" className="text-[#E7D3A1] underline">online consultation</a>.</p>
     </LandingShell>
   );
 };
+
+export const AndheriWestClinicPage: React.FC = () => <ClinicLocationPage clinicKey="andheri" />;
+export const MaladWestClinicPage: React.FC = () => <ClinicLocationPage clinicKey="malad" />;
 
 export const DoctorDetailPage: React.FC<{ doctorId: 'doc-sahaj' | 'doc-pranita' }> = ({
   doctorId,

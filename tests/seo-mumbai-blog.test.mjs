@@ -61,3 +61,51 @@ test('Mumbai consultation priority pages preserve indexable HTML and contextual 
     }
   }
 });
+
+test('both clinic pages have distinct canonical, breadcrumbs, matching FAQs and meaningful content', async () => {
+  const paths = ['/ayurvedic-clinic-andheri-west', '/ayurvedic-clinic-malad-west'];
+  const xml = await (await get('/sitemap.xml')).text();
+  const titles = [];
+  for (const path of paths) {
+    const r = await get(path);
+    assert.equal(r.status, 200);
+    const html = await r.text();
+    assert.ok(html.includes('rel="canonical" href="' + site + path + '"'));
+    assert.ok(xml.includes('<loc>' + site + path + '</loc>'));
+    assert.ok(!/<meta name="robots" content="[^"]*noindex/i.test(html));
+    titles.push(html.match(/<title>(.*?)<\/title>/s)?.[1]);
+    const data = schemas(html);
+    const clinic = data.find(x => Array.isArray(x['@type']) && x['@type'].includes('MedicalClinic'));
+    assert.equal(clinic.url, site + path);
+    assert.equal(data.find(x => x['@type'] === 'BreadcrumbList').itemListElement.at(-1).item, site + path);
+    const faq = data.find(x => x['@type'] === 'FAQPage');
+    assert.equal(faq.mainEntity.length, 5);
+    for (const q of faq.mainEntity) assert.ok(html.includes(q.name));
+    for (const link of ['/consultations','/contact','/nadi-pariksha-mumbai','/doctors/dr-sahaj-shah','/doctors/dr-pranita-shah', paths.find(x => x !== path)]) {
+      assert.ok(html.includes('href="' + link + '"'), link);
+    }
+    assert.match(html, /₹1,500/);
+    assert.match(html, /₹500/);
+    if (path.includes('malad')) {
+      assert.equal(clinic.address.addressLocality,'Malad West, Mumbai');
+      assert.equal(clinic.address.streetAddress, undefined);
+      assert.equal(clinic.openingHours, undefined);
+      assert.match(html,/full street address shared upon booking/i);
+    }
+  }
+  assert.ok(titles.every(Boolean));
+  assert.equal(new Set(titles).size, 2);
+});
+
+test('both clinic routes are discoverable from home, consultations and contact; Nadi has matching FAQs', async () => {
+  for (const path of ['/', '/consultations', '/contact']) {
+    const html = await (await get(path)).text();
+    for (const clinic of ['/ayurvedic-clinic-andheri-west','/ayurvedic-clinic-malad-west']) assert.ok(html.includes('href="' + clinic + '"'), path + clinic);
+  }
+  const html = await (await get('/nadi-pariksha-mumbai')).text();
+  const faq = schemas(html).find(x => x['@type'] === 'FAQPage');
+  assert.equal(faq.mainEntity.length, 3);
+  for (const q of faq.mainEntity) assert.ok(html.includes(q.name));
+  assert.match(html, /How It Fits Into Your Visit/);
+  assert.ok(html.includes('href="/ayurvedic-clinic-malad-west"'));
+});

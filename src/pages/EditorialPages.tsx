@@ -506,6 +506,13 @@ export const ConsultationsPage: React.FC = () => (
                 Andheri West Clinic
               </a>
               <a
+                href="/ayurvedic-clinic-malad-west"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              >
+                <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Malad West Clinic
+              </a>
+              <a
                 href="/nadi-pariksha-mumbai"
                 className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
               >
@@ -567,6 +574,9 @@ export const ConsultationsPage: React.FC = () => (
               <span className="text-white/30">·</span>
               <a href="/ayurvedic-clinic-andheri-west" className="text-[#E7D3A1] hover:underline">
                 Andheri West Clinic
+              </a>
+              <a href="/ayurvedic-clinic-malad-west" className="text-[#E7D3A1] hover:underline">
+                Malad West Clinic
               </a>
             </div>
           </div>
@@ -1017,6 +1027,7 @@ export const ContactPage: React.FC = () => {
               >
                 Book Appointment
               </a>
+              <a href="/ayurvedic-clinic-malad-west" className="min-h-[44px] px-5 py-2 ivory-pill-btn text-xs font-nav font-semibold inline-flex items-center">Clinic Details</a>
             </div>
           </div>
 
