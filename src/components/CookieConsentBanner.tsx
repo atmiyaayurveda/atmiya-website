@@ -106,7 +106,7 @@ export const CookieConsentBanner: React.FC = () => {
         <aside
           role="region"
           aria-label="Cookie preferences"
-          className={`fixed z-[60] left-2.5 right-2.5 sm:left-auto sm:right-6 bottom-[calc(env(safe-area-inset-bottom,0px)+10px)] lg:bottom-6 sm:max-w-[390px] obsidian-glass rounded-[18px] p-3.5 sm:p-4 border border-[#D4AF37]/35 text-[#F7F3EA] shadow-[0_24px_54px_-16px_rgba(12,6,20,0.78)] transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+          className={`fixed z-[60] left-2.5 right-2.5 sm:left-auto sm:right-6 bottom-[calc(env(safe-area-inset-bottom,0px)+10px)] lg:bottom-6 sm:max-w-[390px] bg-[#140A1E] rounded-[18px] p-3.5 sm:p-4 border border-[#D4AF37]/45 text-[#F7F3EA] shadow-[0_24px_54px_-16px_rgba(12,6,20,0.92)] transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
             bannerEntered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
           }`}
         >
@@ -170,7 +170,7 @@ export const CookieConsentBanner: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="cookie-prefs-title"
-            className={`w-full max-w-lg obsidian-glass rounded-[28px] p-6 sm:p-7 border border-[#D4AF37]/35 text-[#F7F3EA] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)] space-y-5 transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+            className={`w-full max-w-lg bg-[#140A1E] rounded-[28px] p-6 sm:p-7 border border-[#D4AF37]/45 text-[#F7F3EA] shadow-[0_30px_70px_-15px_rgba(0,0,0,0.92)] space-y-5 transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
               prefsEntered ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'
             }`}
           >
