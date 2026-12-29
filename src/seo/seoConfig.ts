@@ -463,7 +463,7 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
   const url = `${SITE_URL}/product/${product.slug}`;
   const image = resolveAbsoluteImageUrl(product.imageUrl);
   const displayTitle = getProductDisplayTitle(product);
-  const cleanDescription = publicCatalogueProduct(product).shortDescription;
+  const cleanDescription = getEffectiveProductDescription(product);
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -638,7 +638,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
 
 function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}): SeoResolution {
   const path = normalizePathname(rawPathname);
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
   const settings = ctx.settings;
   const doctors = ctx.doctors;
@@ -1077,9 +1077,9 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
     const prodList = products
       .map(
         (p) =>
-          `<li><a href="/product/${esc(p.slug)}">${esc(p.name)}</a> — ${esc(p.category)}${
+          `<li><a href="/product/${esc(p.slug)}">${esc(getProductDisplayTitle(p))}</a> — ${esc(p.category)}${
             typeof p.price === 'number' && p.price > 0 ? ` (₹${p.price})` : ''
-          }: ${esc(p.shortDescription)}</li>`
+          }: ${esc(getEffectiveProductDescription(p))}</li>`
       )
       .join('');
     return {
@@ -1102,7 +1102,7 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
         ]),
       ],
       bodySnapshotHtml: renderSnapshotShell({
-        h1: 'Ayurvedic Medicine & Herbal Formulations — Atmiya Ayurveda Shop',
+        h1: 'Buy Ayurvedic Herbal Tablets Online',
         intro:
           'Classical and practitioner-guided Ayurvedic herbal formulations across Digestive Wellness, Mind & Emotional Well-being, Women’s Wellness, Respiratory Wellness, Skin & Hair Care, Daily Wellness, and Herbal Oils.',
         bodyHtml: prodList
@@ -1745,9 +1745,11 @@ export function buildSitemapXml(ctx: SeoContextData): string {
     );
   }
 
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
+  const PRODUCT_PAGE_LAST_CHANGED = '2026-12-29';
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
   for (const product of products) {
-    const lastmod = toIsoDate(product.updatedAt);
+    const prodDate = toIsoDate(product.updatedAt);
+    const lastmod = prodDate && prodDate > PRODUCT_PAGE_LAST_CHANGED ? prodDate : PRODUCT_PAGE_LAST_CHANGED;
     entries.push(
       `  <url>\n    <loc>${escapeXml(`${SITE_URL}/product/${product.slug}`)}</loc>${
         lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''
@@ -1799,7 +1801,7 @@ export function buildRobotsTxt(): string {
 }
 
 export function buildLlmsTxt(ctx: SeoContextData): string {
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
 
   const lines: string[] = [
@@ -1872,7 +1874,7 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     lines.push('## Herbal Formulations');
     for (const p of products) {
       const priceText = typeof p.price === 'number' && p.price > 0 ? ` — ₹${p.price}` : '';
-      lines.push(`- [${getProductDisplayTitle(p)}](${SITE_URL}/product/${p.slug}) (${p.category}${priceText}): ${p.shortDescription}`);
+      lines.push(`- [${getProductDisplayTitle(p)}](${SITE_URL}/product/${p.slug}) (${p.category}${priceText}): ${getEffectiveProductDescription(p)}`);
     }
     lines.push('');
   }

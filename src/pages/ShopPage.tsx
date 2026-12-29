@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { ProductCategory } from '../types.ts';
 import { calculateShippingForQty } from '../utils/shipping.ts';
@@ -29,6 +29,12 @@ export const ShopPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'alpha-asc' | 'alpha-desc' | 'price-asc' | 'price-desc'>(
     'alpha-asc',
   );
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const activeFilterCount =
+    (search.trim() ? 1 : 0) +
+    (category !== 'All Products' ? 1 : 0) +
+    (stockOnly ? 1 : 0) +
+    (priceFilter !== 'all' ? 1 : 0);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -114,8 +120,24 @@ export const ShopPage: React.FC = () => {
 
         <GoldSeparator />
 
+        {/* Mobile single Filter button so products appear on the first screen */}
+        <div className="mt-5 flex items-center justify-between gap-3 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((v) => !v)}
+            aria-expanded={mobileFiltersOpen}
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full obsidian-glass border border-[#D4AF37]/45 text-xs font-nav uppercase tracking-[0.1em] font-semibold text-[#E7D3A1]"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+          </button>
+          <span className="text-xs font-nav text-[#D6D1E0] font-numeric">
+            {filtered.length} of {products.length}
+          </span>
+        </div>
+
         {/* Obsidian Liquid Glass Filter & Search Toolbar */}
-        <div className="mt-8 obsidian-glass rounded-[24px] p-5 sm:p-6 space-y-5">
+        <div className={`${mobileFiltersOpen ? 'block' : 'hidden md:block'} mt-4 md:mt-8 obsidian-glass rounded-[24px] p-5 sm:p-6 space-y-5`}>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             <div className="md:col-span-5 relative">
               <Search className="w-4 h-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />

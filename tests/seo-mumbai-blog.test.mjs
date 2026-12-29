@@ -204,8 +204,16 @@ test('live-facing catalogue payload and product SEO use conservative description
   for (const product of (await products.json()).products) assert.match(product.shortDescription,/Product information: refer to the package label/);
   const item = data.products[0];
   const html = await (await get('/product/'+item.slug)).text();
-  assert.match(html,/Product information: refer to the package label/);
-  assert.ok(schemas(html).some(s=>s['@type']==='Product' && /Product information: refer to the package label/.test(s.description)));
+  const prodSchema = schemas(html).find(s=>s['@type']==='Product');
+  assert.ok(prodSchema && typeof prodSchema.description === 'string' && prodSchema.description.length > 0);
+  assert.doesNotMatch(prodSchema.description, /Product information: refer to the package label/);
+  assert.doesNotMatch(prodSchema.description, /diabetes|blood sugar|heart disease|blood pressure|weight loss|reproductive health/i);
+  const shopHtml = await (await get('/shop')).text();
+  assert.match(shopHtml, /<h1>Buy Ayurvedic Herbal Tablets Online<\/h1>/);
+  const llmsTxt = await (await get('/llms.txt')).text();
+  assert.doesNotMatch(llmsTxt, /Product information: refer to the package label/);
+  const { buildSitemapXml } = await import('../src/seo/seoConfig.ts');
+  assert.match(buildSitemapXml({ products: [{ ...item, updatedAt: '2026-01-01T00:00:00Z' }] }), /<lastmod>2026-12-29<\/lastmod>/);
 });
 
 test('all 14 guides and FAQs are published with Dr. Sahaj Shah review, sitemap, and secure admin route', async () => {

@@ -935,9 +935,10 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
         ],
       },
       {
-        heading: 'Possible Side Effects & Safety Reports',
+        heading: 'Ministry of AYUSH Advisory & Published Liver Safety Reports',
         body: [
-          'While many people take verified Tinospora cordifolia without issues, medical case reports and Ministry of AYUSH advisories have noted rare liver-related adverse events associated with unverified or improperly used Giloy preparations, as well as mild gastrointestinal upset or constipation in some individuals.',
+          'The Ministry of AYUSH advisory states that properly identified Tinospora cordifolia (Guduchi / Giloy) is safe and warns against botanical look-alikes such as Tinospora crispa.',
+          'Separately, published medical case series and clinical reviews have reported rare cases of herb-induced liver injury temporally associated with Giloy-containing preparations, alongside occasional mild gastrointestinal upset.',
           'Always verify the botanical name Tinospora cordifolia on the label and avoid self-medicating at high doses or for prolonged periods without physician review.',
         ],
       },
@@ -966,8 +967,16 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
     ],
     references: [
       {
-        label: 'Ministry of AYUSH / PIB — Advisory on Guduchi (Tinospora cordifolia) Safety & Species Verification',
+        label: 'Ministry of AYUSH / PIB — Advisory on Guduchi (Tinospora cordifolia) Safety & Look-Alike Species',
         url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1761086',
+      },
+      {
+        label: 'NIH PubMed Central — Tinospora cordifolia (Giloy)-Induced Liver Injury: Multicenter Case Series (PMC9226659)',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9226659/',
+      },
+      {
+        label: 'PubMed — Herb-Induced Liver Injury Associated with Tinospora cordifolia Review (PMID 37273324)',
+        url: 'https://pubmed.ncbi.nlm.nih.gov/37273324/',
       },
       {
         label: 'WHO — International Standard Terminologies on Ayurveda (2023)',

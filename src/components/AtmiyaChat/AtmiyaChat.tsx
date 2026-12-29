@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
+import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../../utils/cookies.ts';
 import './atmiya-chat.css';
 
 interface ChatMessage {
@@ -77,6 +78,25 @@ export const AtmiyaChat: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>(loadInitialMessages);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [hasConsentChoice, setHasConsentChoice] = useState(() =>
+    typeof window !== 'undefined' ? Boolean(getStoredCookieConsent()) : true,
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
+  );
+
+  useEffect(() => {
+    const syncConsent = () => setHasConsentChoice(Boolean(getStoredCookieConsent()));
+    const syncSize = () => setIsMobileViewport(window.innerWidth < 1024);
+    syncConsent();
+    syncSize();
+    window.addEventListener(CONSENT_CHANGED_EVENT, syncConsent);
+    window.addEventListener('resize', syncSize);
+    return () => {
+      window.removeEventListener(CONSENT_CHANGED_EVENT, syncConsent);
+      window.removeEventListener('resize', syncSize);
+    };
+  }, []);
 
   const launcherRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -193,7 +213,7 @@ export const AtmiyaChat: React.FC = () => {
 
   return (
     <div id="atmiya-chat-root">
-      {!open && (
+      {!open && (!isMobileViewport || hasConsentChoice) && (
         <button
           ref={launcherRef}
           type="button"

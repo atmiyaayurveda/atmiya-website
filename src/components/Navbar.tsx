@@ -13,6 +13,7 @@ import {
 import { useStore } from '../context/StoreContext.tsx';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
 import { LiquidGlassDock, type DockItem } from './LiquidGlassDock.tsx';
+import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../utils/cookies.ts';
 
 export const NAV_ITEMS = [
   { key: 'home', label: 'Home', path: '/' },
@@ -52,6 +53,16 @@ export const Navbar: React.FC<NavbarProps> = ({
     cartAnnouncement,
   } = useStore();
   const [scrolled, setScrolled] = useState(false);
+  const [hasConsentChoice, setHasConsentChoice] = useState(() =>
+    typeof window !== 'undefined' ? Boolean(getStoredCookieConsent()) : true,
+  );
+
+  useEffect(() => {
+    const sync = () => setHasConsentChoice(Boolean(getStoredCookieConsent()));
+    sync();
+    window.addEventListener(CONSENT_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, sync);
+  }, []);
 
   const isHeroPage = currentPath === '/' || currentPath === '';
   const useDarkHeroText = true;
@@ -249,16 +260,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Floating Bottom LiquidGlassDock */}
-      <div className="fixed bottom-3 left-3 right-3 z-[48] lg:hidden">
-        <LiquidGlassDock
-          items={mobileDockItems}
-          lightMode={isLight}
-          chrome={true}
-          variant="mobile-dock"
-          ariaLabel="Mobile quick navigation"
-        />
-      </div>
+      {/* Mobile Floating Bottom LiquidGlassDock (hidden while cookie banner is open) */}
+      {hasConsentChoice && (
+        <div className="fixed bottom-3 left-3 right-3 z-[48] lg:hidden">
+          <LiquidGlassDock
+            items={mobileDockItems}
+            lightMode={isLight}
+            chrome={true}
+            variant="mobile-dock"
+            ariaLabel="Mobile quick navigation"
+          />
+        </div>
+      )}
     </>
   );
 };
