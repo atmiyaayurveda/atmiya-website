@@ -11,7 +11,7 @@ export const SITE_URL = 'https://atmiyaayurveda.com';
 export const SITE_NAME = 'Atmiya Ayurveda';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/assets/atmiya/hero-rooted-in-tradition.webp`;
 export const BRAND_LOGO_URL = `${SITE_URL}/assets/atmiya/site-icon-plum.png`;
-export const ADMIN_ROUTE_PATH = '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114';
+export const ADMIN_ROUTE_PATH = '/clinic-portal';
 
 export const VERIFIED_CONTACT = {
   whatsappPrimary: '+91 97693 65699',
@@ -1772,7 +1772,6 @@ export function buildSitemapXml(ctx: SeoContextData): string {
 export function buildRobotsTxt(): string {
   const disallowed = [
     'Disallow: /admin',
-    `Disallow: ${ADMIN_ROUTE_PATH}`,
     'Disallow: /api/',
     'Disallow: /cart',
     'Disallow: /checkout',
@@ -1873,7 +1872,7 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     lines.push('## Herbal Formulations');
     for (const p of products) {
       const priceText = typeof p.price === 'number' && p.price > 0 ? ` — ₹${p.price}` : '';
-      lines.push(`- [${p.name}](${SITE_URL}/product/${p.slug}) (${p.category}${priceText}): ${p.shortDescription}`);
+      lines.push(`- [${getProductDisplayTitle(p)}](${SITE_URL}/product/${p.slug}) (${p.category}${priceText}): ${p.shortDescription}`);
     }
     lines.push('');
   }

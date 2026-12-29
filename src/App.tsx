@@ -46,6 +46,7 @@ const KnowledgePage = lazy(() => import('./pages/KnowledgePage.tsx').then((m) =>
 const GuideDetailPage = lazy(() => import('./pages/GuideDetailPage.tsx').then((m) => ({ default: m.GuideDetailPage })));
 import { findPublishedKnowledgePage } from './seo/knowledgeRegistry.ts';
 import { findGuideByPath } from './seo/guidesRegistry.ts';
+import { ADMIN_ROUTE_PATH } from './seo/seoConfig.ts';
 
 const AppRouter: React.FC = () => {
   const { currentPath, navigate, cartOpen, searchOpen } = useStore();
@@ -291,7 +292,7 @@ const AppRouter: React.FC = () => {
     if (normalizedPath === '/gallery') return <GalleryPage />;
     if (normalizedPath === '/contact') return <ContactPage />;
     if (normalizedPath === '/account') return <AccountPage />;
-    if (normalizedPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114') return <AdminPage />;
+    if (normalizedPath === ADMIN_ROUTE_PATH) return <AdminPage />;
     if (normalizedPath === '/privacy-policy') return <PolicyPage type="privacy" />;
     if (normalizedPath === '/terms') return <PolicyPage type="terms" />;
     if (normalizedPath === '/shipping-policy') return <PolicyPage type="shipping" />;
@@ -301,7 +302,7 @@ const AppRouter: React.FC = () => {
     return <NotFoundPage />;
   };
 
-  const isAdminRoute = normalizedPath === '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114';
+  const isAdminRoute = normalizedPath === ADMIN_ROUTE_PATH;
 
   if (isAdminRoute) {
     return (

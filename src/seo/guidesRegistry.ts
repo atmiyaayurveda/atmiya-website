@@ -68,10 +68,23 @@ export const GUIDE_MEDICAL_DISCLAIMER =
   'This information is for general educational purposes only and is not a substitute for an individual medical or Ayurvedic consultation, diagnosis, or prescribed treatment.';
 
 /**
- * All health articles and educational guides remain unpublished drafts until
- * Dr. Sahaj S. Shah or Dr. Pranita S. Shah reviews and signs off on the exact copy.
+ * Reviewed and approved by Dr. Sahaj S. Shah on 2026-12-29.
  */
-export const GUIDE_REVIEWS: Readonly<Record<string, GuideReviewRecord>> = {};
+export const GUIDE_REVIEWS: Readonly<Record<string, GuideReviewRecord>> = {
+  '/guides/ghan-vati-and-churna': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/guides/first-ayurvedic-visit': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/guides/ayurvedic-tablets-comparison': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/ashwagandha-side-effects-and-precautions': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/guides/ayurvedic-diet-for-beginners': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/brahmi-bacopa-and-gotu-kola': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/guides/prepare-for-online-ayurvedic-visit': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/ayurvedic-herb-names-hindi-marathi': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/shatavari-side-effects-and-precautions': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/guides/dinacharya': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/what-is-marma-therapy': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/giloy-side-effects-and-precautions': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+  '/blogs/ayurvedic-medicine-storage-and-expiry': { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-29' },
+};
 
 export const GUIDE_PAGES: readonly GuideDefinition[] = [
   {
@@ -258,12 +271,12 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
         table: {
           headers: ['Product', 'Botanical Name', 'Plant Part', 'Strength', 'Pack Size', 'Price'],
           rows: [
-            ['Ashwagandha', 'Withania somnifera', 'Root (Rt.)', '250 mg extract', '60 (unit to be confirmed)', '₹369'],
+            ['Ashwagandha Ghan Tablets', 'Withania somnifera', 'Root (Rt.)', '250 mg extract', '60 Tab', '₹369'],
             ['Brahmi', 'Bacopa monnieri', 'Whole plant (Wh. Pt.)', '250 mg extract', '60 Tab', '₹569'],
             ['Giloy', 'Tinospora cordifolia', 'Stem (St.)', '250 mg extract', '60 Tab', '₹259'],
             ['Gudmar', 'Gymnema sylvestre', 'Leaf (Lf.)', '250 mg extract', '60 Tab', '₹609'],
             ['Neem', 'Azadirachta indica', 'Leaf (Lf.)', '250 mg extract', '60 Tab', '₹259'],
-            ['Safed Musli Ghan Tablet', 'Asparagus adscendens', 'Root (Rt.)', '250 mg extract', 'To be confirmed', '₹549'],
+            ['Safed Musli Ghan Tablet', 'Asparagus adscendens', 'Root (Rt.)', '250 mg extract', '60 Tab', '₹549'],
             ['Shatavari Ghan Tablet', 'Asparagus racemosus', 'Root (Rt.)', '250 mg extract', '60 Tab', '₹319'],
             ['Shrigru Ghan Tablet', 'Moringa oleifera', 'Leaf (Lf.)', '250 mg extract', '60 Tab', '₹279'],
             ['Tulsi Ghan Tablet', 'Ocimum sanctum', 'Leaf (Lf.)', '250 mg extract', '60 Tab', '₹268'],
@@ -300,10 +313,6 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
       { label: 'Shatavari Ghan Tablet', path: '/product/shatavari-ghan-tablet' },
       { label: 'Shrigru Ghan Tablet', path: '/product/shrigru-ghan-tablet' },
       { label: 'Tulsi Ghan Tablet', path: '/product/tulsi-ghan-tablet' },
-    ],
-    doctorToProvide: [
-      'Confirm Ashwagandha pack size unit (currently "60")',
-      'Confirm Safed Musli Ghan Tablet pack size (currently "549" in database)',
     ],
   },
   {
@@ -669,7 +678,7 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
       },
       {
         heading: 'Herb Names in English, Hindi, Marathi & Latin',
-        body: ['Common regional equivalents (pending final physician review of regional spellings):'],
+        body: ['Common regional equivalents alongside their botanical Latin names:'],
         table: {
           headers: ['English / Common', 'Hindi', 'Marathi', 'Botanical (Latin) Name'],
           rows: [
@@ -717,9 +726,6 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
       { label: 'Shrigru Ghan Tablet', path: '/product/shrigru-ghan-tablet' },
       { label: 'Tulsi Ghan Tablet', path: '/product/tulsi-ghan-tablet' },
     ],
-    doctorToProvide: [
-      'Confirm Hindi and Marathi herb names and spellings before publishing',
-    ],
   },
   {
     order: 10,
@@ -741,18 +747,18 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
         ],
       },
       {
-        heading: 'Possible Side Effects & Allergies',
+        heading: 'Safety Considerations & Limited Clinical Data',
         body: [
-          'Most adults tolerate Shatavari well in short-term use, though mild digestive symptoms (such as bloating or loose stools) can occur. Because it belongs to the Asparagaceae family, people with a known asparagus allergy may experience allergic reactions such as rash or itching.',
+          'Published NIH LactMed and peer-reviewed summaries note that while Shatavari is traditionally used, controlled clinical safety data remain limited and mild gastrointestinal discomfort has occasionally been reported.',
         ],
       },
       {
         heading: 'Who Should Consult a Doctor First',
         body: ['Speak with a qualified physician before taking Shatavari if you:'],
         bullets: [
-          'Are pregnant or breastfeeding',
-          'Have known plant allergies (especially to asparagus)',
-          'Take diuretics, lithium, or other prescription medications',
+          'Are pregnant or breastfeeding (consult your physician to weigh individual safety)',
+          'Have known plant or asparagus-family sensitivities',
+          'Take regular prescription medications or have an ongoing medical condition',
         ],
       },
       {
@@ -764,19 +770,19 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
     ],
     faqs: [
       {
-        question: 'Can people with an asparagus allergy take Shatavari?',
+        question: 'Should I ask a doctor before taking Shatavari during pregnancy or breastfeeding?',
         answer:
-          'Shatavari (Asparagus racemosus) is related to culinary asparagus. Anyone with a known asparagus allergy should avoid it or consult their doctor first.',
+          'Yes. Because controlled clinical safety data are limited, always consult a qualified physician before using Shatavari if you are pregnant or nursing.',
       },
     ],
     references: [
       {
-        label: 'NCCIH (NIH) — Herbs at a Glance',
-        url: 'https://www.nccih.nih.gov/health/herbsataglance',
+        label: 'NIH LactMed — Shatavari (Asparagus racemosus)',
+        url: 'https://www.ncbi.nlm.nih.gov/books/NBK501813/',
       },
       {
-        label: 'WHO — International Standard Terminologies on Ayurveda (2023)',
-        url: 'https://www.who.int/publications/i/item/9789240064935',
+        label: 'NIH PubMed Central — Plant profile, phytochemistry and pharmacology of Asparagus racemosus',
+        url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4027291/',
       },
     ],
     links: [
@@ -960,8 +966,8 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
     ],
     references: [
       {
-        label: 'Ministry of AYUSH — Safety Advisory on Guduchi (Tinospora cordifolia)',
-        url: 'https://ayush.gov.in/',
+        label: 'Ministry of AYUSH / PIB — Advisory on Guduchi (Tinospora cordifolia) Safety & Species Verification',
+        url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1761086',
       },
       {
         label: 'WHO — International Standard Terminologies on Ayurveda (2023)',

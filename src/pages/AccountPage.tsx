@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ADMIN_ROUTE_PATH } from '../seo/seoConfig.ts';
 import { signInWithPopup } from 'firebase/auth';
 import {
   Calendar,
@@ -336,7 +337,7 @@ export const AccountPage: React.FC = () => {
 
           if ((data.role === 'admin' || data.role === 'manager') && data.staffSession) {
             setStaffSession(data.token || null, data.staffSession);
-            navigate('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114');
+            navigate(ADMIN_ROUTE_PATH);
             return;
           }
           if (data.token && data.user) {
@@ -539,7 +540,7 @@ export const AccountPage: React.FC = () => {
       if ((data.role === 'admin' || data.role === 'manager') && data.staffSession) {
         setStaffSession(data.token || null, data.staffSession);
         showToast(`Signed in as ${data.staffSession.name}.`);
-        navigate('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114');
+        navigate(ADMIN_ROUTE_PATH);
         return;
       }
 
@@ -953,7 +954,7 @@ export const AccountPage: React.FC = () => {
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => navigate('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114')}
+                onClick={() => navigate(ADMIN_ROUTE_PATH)}
                 className="min-h-[42px] px-5 py-2 plum-pill-btn text-xs font-nav uppercase tracking-[0.1em] font-semibold"
               >
                 Open {staffSession.role === 'admin' ? 'Admin' : 'Manager'} Panel

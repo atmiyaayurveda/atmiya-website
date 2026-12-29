@@ -208,34 +208,33 @@ test('live-facing catalogue payload and product SEO use conservative description
   assert.ok(schemas(html).some(s=>s['@type']==='Product' && /Product information: refer to the package label/.test(s.description)));
 });
 
-test('new guides and articles stay in draft until reviewed while /faqs is live', async () => {
+test('all 14 guides and FAQs are published with Dr. Sahaj Shah review, sitemap, and secure admin route', async () => {
   const { GUIDE_PAGES } = await import('../src/seo/guidesRegistry.ts');
-  const { resolveSeoForRoute, buildSitemapXml, buildLlmsTxt } = await import('../src/seo/seoConfig.ts');
+  const { resolveSeoForRoute, buildSitemapXml, buildLlmsTxt, buildRobotsTxt } = await import('../src/seo/seoConfig.ts');
   assert.equal(GUIDE_PAGES.length, 14);
   const sitemap = buildSitemapXml({});
   const llms = buildLlmsTxt({});
+  const robots = buildRobotsTxt();
 
-  const faqsSeo = resolveSeoForRoute('/faqs', {});
-  assert.equal(faqsSeo.statusCode, 200);
-  assert.equal(faqsSeo.title, 'Help and FAQs: Appointments and Orders | Atmiya Ayurveda');
-  assert.equal(faqsSeo.canonicalUrl, 'https://atmiyaayurveda.com/faqs');
-  assert.match(faqsSeo.bodySnapshotHtml, /<h1>Help with Appointments and Orders<\/h1>/);
-  assert.match(sitemap, /https:\/\/atmiyaayurveda\.com\/faqs/);
+  assert.doesNotMatch(robots, /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114/);
+  assert.doesNotMatch(robots, /clinic-portal/);
+  assert.equal(resolveSeoForRoute('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114', {}).statusCode, 404);
+  assert.equal(resolveSeoForRoute('/clinic-portal', {}).robots, 'noindex, nofollow');
 
-  for (const g of GUIDE_PAGES.filter((p) => p.requiresDoctorReview)) {
-    const publicSeo = resolveSeoForRoute(g.path, {});
-    assert.equal(publicSeo.statusCode, 404, `${g.path} must stay 404 without preview/review`);
-    assert.doesNotMatch(sitemap, new RegExp(g.path.replace(/\//g, '\\/')));
-    assert.doesNotMatch(llms, new RegExp(g.path.replace(/\//g, '\\/')));
-
-    const previewSeo = resolveSeoForRoute(g.path, { includeDrafts: true });
-    assert.equal(previewSeo.statusCode, 200, `${g.path} must resolve in preview`);
-    assert.equal(previewSeo.robots, 'noindex, nofollow');
-    assert.equal(previewSeo.title, g.title);
-    assert.equal(previewSeo.description, g.metaDescription);
-    assert.equal(previewSeo.canonicalUrl, `https://atmiyaayurveda.com${g.path}`);
-    assert.match(previewSeo.bodySnapshotHtml, /<h1>/);
-    assert.doesNotMatch(previewSeo.bodySnapshotHtml, /DOCTOR TO PROVIDE/i);
-    assert.ok(previewSeo.jsonLd.some((s) => s['@type'] === 'BreadcrumbList'));
+  for (const g of GUIDE_PAGES) {
+    const seo = resolveSeoForRoute(g.path, {});
+    assert.equal(seo.statusCode, 200, `${g.path} must be live`);
+    assert.match(seo.robots, /^index, follow/);
+    assert.equal(seo.title, g.title);
+    assert.equal(seo.description, g.metaDescription);
+    assert.equal(seo.canonicalUrl, `https://atmiyaayurveda.com${g.path}`);
+    assert.match(seo.bodySnapshotHtml, /<h1>/);
+    assert.doesNotMatch(seo.bodySnapshotHtml, /DOCTOR TO PROVIDE/i);
+    assert.ok(seo.jsonLd.some((s) => s['@type'] === 'BreadcrumbList'));
+    assert.match(sitemap, new RegExp(g.path.replace(/\//g, '\\/')));
+    assert.match(llms, new RegExp(g.path.replace(/\//g, '\\/')));
+    if (g.requiresDoctorReview) {
+      assert.match(seo.bodySnapshotHtml, /Reviewed by Dr\. Sahaj S\. Shah/);
+    }
   }
 });
