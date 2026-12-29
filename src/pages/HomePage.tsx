@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
 import type { Product } from '../types.ts';
 import {
   formatClinicAddress,
@@ -909,6 +910,11 @@ export const HomePage: React.FC = () => {
       {/* SECTION 09 — FREQUENTLY ASKED QUESTIONS (AEO) */}
       <section className="bg-transparent text-[#FFFFFF] py-16 sm:py-20 px-4 sm:px-6 border-t border-white/10">
         <AeoFaqSection />
+        <RelatedGuidesBar
+          className="max-w-7xl mx-auto mt-10"
+          heading="Help & Visit Guides"
+          paths={['/faqs', '/guides/first-ayurvedic-visit', '/guides/ayurvedic-tablets-comparison']}
+        />
       </section>
     </div>
   );

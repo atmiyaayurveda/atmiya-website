@@ -43,7 +43,9 @@ const GalleryPage = lazy(() => import('./pages/GalleryPage.tsx').then((m) => ({ 
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.tsx').then((m) => ({ default: m.ProductDetailPage })));
 const ShopPage = lazy(() => import('./pages/ShopPage.tsx').then((m) => ({ default: m.ShopPage })));
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage.tsx').then((m) => ({ default: m.KnowledgePage })));
+const GuideDetailPage = lazy(() => import('./pages/GuideDetailPage.tsx').then((m) => ({ default: m.GuideDetailPage })));
 import { findPublishedKnowledgePage } from './seo/knowledgeRegistry.ts';
+import { findGuideByPath } from './seo/guidesRegistry.ts';
 
 const AppRouter: React.FC = () => {
   const { currentPath, navigate, cartOpen, searchOpen } = useStore();
@@ -249,6 +251,11 @@ const AppRouter: React.FC = () => {
       : currentPath || '/';
 
   const renderPage = () => {
+    const isPreview =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('preview') === '1';
+    const guide = findGuideByPath(normalizedPath, { includeDrafts: isPreview });
+    if (guide) return <GuideDetailPage guide={guide} isPreview={isPreview} />;
     const knowledge = findPublishedKnowledgePage(normalizedPath);
     if (knowledge) return <KnowledgePage page={knowledge.page} review={knowledge.review} />;
     if (normalizedPath === '/') return <HomePage />;

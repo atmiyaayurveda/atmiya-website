@@ -3,6 +3,7 @@ import { ArrowRight, Calendar, MapPin, MessageCircle, Phone, Stethoscope } from 
 import { useStore } from '../context/StoreContext.tsx';
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
 import { DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
 import { trackEvent } from '../utils/analytics.ts';
 import type { AeoFaqItem } from '../seo/aeoFaqs.ts';
@@ -142,6 +143,10 @@ export const OnlineConsultationPage: React.FC = () => {
           </ul>
         </div>
       </div>
+      <RelatedGuidesBar
+        heading="Online Visit Preparation"
+        paths={['/guides/prepare-for-online-ayurvedic-visit', '/faqs']}
+      />
     </LandingShell>
   );
 };
@@ -313,6 +318,12 @@ export const DoctorDetailPage: React.FC<{ doctorId: 'doc-sahaj' | 'doc-pranita' 
           </div>
         </div>
       </div>
+      {doctorId === 'doc-sahaj' && (
+        <RelatedGuidesBar
+          heading="Related Clinical Guides"
+          paths={['/blogs/what-is-marma-therapy', '/guides/first-ayurvedic-visit']}
+        />
+      )}
     </LandingShell>
   );
 };
@@ -354,6 +365,18 @@ export const HerbsPage: React.FC = () => {
           </article>
         ))}
       </div>
+      <RelatedGuidesBar
+        heading="Herb Guides & Safety Articles"
+        paths={[
+          '/guides/ghan-vati-and-churna',
+          '/guides/ayurvedic-tablets-comparison',
+          '/blogs/ashwagandha-side-effects-and-precautions',
+          '/blogs/brahmi-bacopa-and-gotu-kola',
+          '/blogs/ayurvedic-herb-names-hindi-marathi',
+          '/blogs/shatavari-side-effects-and-precautions',
+          '/blogs/giloy-side-effects-and-precautions',
+        ]}
+      />
     </LandingShell>
   );
 };

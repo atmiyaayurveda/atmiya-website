@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
 import { safeJson } from '../utils/api.ts';
 import {
   ArrowLeft,
@@ -1228,6 +1229,12 @@ export const AssessmentsPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        <RelatedGuidesBar
+          className="mt-8 max-w-5xl mx-auto"
+          heading="Daily Routine Guides"
+          paths={['/guides/dinacharya']}
+        />
       </div>
     </div>
   );

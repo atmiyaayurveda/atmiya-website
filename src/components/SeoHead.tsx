@@ -26,11 +26,15 @@ export const SeoHead: React.FC = () => {
   const { currentPath, products, articles, doctors, settings } = useStore();
 
   useEffect(() => {
+    const includeDrafts =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('preview') === '1';
     const seo = resolveSeoForRoute(currentPath, {
       products,
       articles,
       doctors,
       settings,
+      includeDrafts,
     });
 
     document.title = seo.title;

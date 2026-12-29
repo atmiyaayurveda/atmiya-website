@@ -30,6 +30,8 @@ import { AeoFaqSection } from '../components/AeoFaqSection.tsx';
 import { BotanicalDivider, DoctorPortraitFrame } from '../components/BotanicalArt.tsx';
 import { ConsultationForm } from '../components/ConsultationForm.tsx';
 import { GoldSeparator, MagneticButton } from '../components/LuxuryChrome.tsx';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
+import { GUIDE_PAGES, GUIDE_REVIEWS, isGuideApproved } from '../seo/guidesRegistry.ts';
 
 export const PhilosophyPage: React.FC = () => {
   const { navigate, settings, doctors } = useStore();
@@ -397,6 +399,12 @@ export const PhilosophyPage: React.FC = () => {
               </div>
             ))}
           </div>
+
+          <RelatedGuidesBar
+            className="mt-10"
+            heading="Clinical Education"
+            paths={['/blogs/what-is-marma-therapy']}
+          />
         </div>
       </div>
     </div>
@@ -586,6 +594,11 @@ export const ConsultationsPage: React.FC = () => (
       <div className="pt-8">
         <AeoFaqSection />
       </div>
+
+      <RelatedGuidesBar
+        heading="Visit Preparation Guides"
+        paths={['/guides/first-ayurvedic-visit', '/guides/prepare-for-online-ayurvedic-visit', '/faqs']}
+      />
     </div>
   </div>
 );
@@ -695,6 +708,12 @@ export const DoctorsPage: React.FC = () => {
 
 export const BlogsPage: React.FC = () => {
   const { articles, navigate } = useStore();
+  const isPreview =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === '1';
+  const guideArticles = GUIDE_PAGES.filter(
+    (g) => g.kind === 'article' && (isPreview || isGuideApproved(g, GUIDE_REVIEWS)),
+  );
   return (
     <div className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
@@ -748,6 +767,60 @@ export const BlogsPage: React.FC = () => {
             </article>
           ))}
         </div>
+
+        {guideArticles.length > 0 && (
+          <div className="pt-8 space-y-6">
+            <GoldSeparator />
+            <div>
+              <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+                {isPreview ? 'Draft Preview · Pending Physician Review' : 'Herb & Safety Education'}
+              </p>
+              <h2 className="font-editorial text-3xl font-medium text-[#FFFFFF] mt-1">
+                Herb Safety &amp; Product Care Articles
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {guideArticles.map((g) => {
+                const href = isPreview && g.requiresDoctorReview ? `${g.path}?preview=1` : g.path;
+                return (
+                  <article
+                    key={g.path}
+                    className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#D4AF37]/60"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
+                        <span className="text-xs font-nav font-medium text-[#E7D3A1] truncate">
+                          {g.categoryLabel}
+                        </span>
+                      </div>
+                      <h3 className="font-editorial text-2xl font-medium text-[#FFFFFF] mt-4 leading-snug">
+                        {g.h1}
+                      </h3>
+                      <p className="mt-3 text-sm text-[#D6D1E0] leading-relaxed">
+                        {g.metaDescription}
+                      </p>
+                    </div>
+                    <div className="pt-6">
+                      <a
+                        href={href}
+                        onClick={(e) => {
+                          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                            e.preventDefault();
+                            navigate(href);
+                          }
+                        }}
+                        className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                      >
+                        Read guide
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -940,6 +1013,17 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               Educational Note: Information provided in the Atmiya Ayurveda Botanical Journal is for
               general educational awareness and does not replace personalised medical evaluation.
             </div>
+
+            <RelatedGuidesBar
+              heading="Related Guides"
+              paths={
+                article.slug === 'understanding-agni' || article.slug === 'why-personalised-care-matters'
+                  ? ['/guides/ayurvedic-diet-for-beginners']
+                  : article.slug === 'ayurveda-and-mindfulness' || article.slug === 'ayurvedic-winter-wellness'
+                    ? ['/guides/dinacharya']
+                    : []
+              }
+            />
           </div>
         </div>
       </article>
@@ -1071,6 +1155,11 @@ export const ContactPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        <RelatedGuidesBar
+          heading="Help & Visit Preparation"
+          paths={['/faqs', '/guides/first-ayurvedic-visit']}
+        />
       </div>
     </div>
   );
@@ -1107,6 +1196,12 @@ export const PolicyPage: React.FC<{
             </p>
           ))}
         </div>
+        {type === 'shipping' && (
+          <RelatedGuidesBar
+            heading="Storage & Delivery Help"
+            paths={['/blogs/ayurvedic-medicine-storage-and-expiry', '/faqs']}
+          />
+        )}
       </div>
     </div>
   );

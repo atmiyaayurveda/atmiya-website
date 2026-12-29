@@ -9,6 +9,7 @@ import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../utils/cookies.
 import { ProductVisualFrame } from '../components/BotanicalArt.tsx';
 import { GoldSeparator } from '../components/LuxuryChrome.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
 import { ShopComingSoon } from '../components/ShopComingSoon.tsx';
 
 export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
@@ -578,6 +579,22 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
           </section>
         )}
+
+        <RelatedGuidesBar
+          className="mt-10"
+          heading="Related Herb & Label Guides"
+          paths={
+            product.slug === 'ashwagandha'
+              ? ['/guides/ghan-vati-and-churna', '/blogs/ashwagandha-side-effects-and-precautions']
+              : product.slug === 'brahmi'
+                ? ['/blogs/brahmi-bacopa-and-gotu-kola']
+                : product.slug === 'giloy'
+                  ? ['/blogs/giloy-side-effects-and-precautions']
+                  : product.slug === 'shatavari-ghan-tablet'
+                    ? ['/blogs/shatavari-side-effects-and-precautions']
+                    : ['/faqs']
+          }
+        />
       </div>
     </div>
   );

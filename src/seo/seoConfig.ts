@@ -1,6 +1,7 @@
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import { publicCatalogueProduct } from '../utils/publicCatalogueCopy.ts';
 import { findPublishedKnowledgePage, knowledgeNavigationLinks, publishedKnowledgePages, publicKnowledgeLinks, knowledgeReviewers, KNOWLEDGE_DISCLAIMER } from './knowledgeRegistry.ts';
+import { findGuideByPath, isGuideApproved, publishedGuidePages, publicGuideLinks, GUIDE_MEDICAL_DISCLAIMER, GUIDE_REVIEWERS, GUIDE_REVIEWS } from './guidesRegistry.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
 import { getEffectiveProductDescription, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
 import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
@@ -156,7 +157,7 @@ function renderSnapshotShell(opts: {
     VERIFIED_CONTACT.email
   )} · Instagram: ${esc(
     VERIFIED_CONTACT.instagramHandle
-  )}</p><p><a href="/shipping-policy">Shipping Policy</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/medical-disclaimer">Medical Disclaimer</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms</a></p></footer>`;
+  )}</p><p><a href="/faqs">Help &amp; FAQs</a> | <a href="/shipping-policy">Shipping Policy</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/medical-disclaimer">Medical Disclaimer</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms</a></p></footer>`;
 }
 
 export interface SeoResolution {
@@ -179,6 +180,7 @@ export interface SeoContextData {
   articles?: JournalArticle[];
   doctors?: DoctorProfile[];
   settings?: StoreSettings;
+  includeDrafts?: boolean;
 }
 
 export function buildOrganizationSchema(): Record<string, unknown> {
@@ -683,6 +685,101 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
       twitterCard: 'summary_large_image',
       jsonLd: [],
       bodySnapshotHtml: '',
+    };
+  }
+
+  const guide = findGuideByPath(path, { includeDrafts: ctx.includeDrafts });
+  if (guide) {
+    const approved = isGuideApproved(guide, GUIDE_REVIEWS);
+    const review = approved ? GUIDE_REVIEWS[guide.path] : undefined;
+    const reviewer = review ? GUIDE_REVIEWERS[review.reviewerId] : undefined;
+    const sectionsHtml = guide.sections
+      .map((section) => {
+        const paragraphs = section.body.map((p) => `<p>${esc(p)}</p>`).join('');
+        const bullets = section.bullets?.length
+          ? `<ul>${section.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
+          : '';
+        const table = section.table
+          ? `<table><thead><tr>${section.table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${section.table.rows
+              .map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`)
+              .join('')}</tbody></table>`
+          : '';
+        return `<section><h2>${esc(section.heading)}</h2>${paragraphs}${bullets}${table}</section>`;
+      })
+      .join('');
+    const relatedHtml = publicGuideLinks(guide, ctx.includeDrafts)
+      .map((link) => `<li><a href="${esc(link.path)}">${esc(link.label)}</a></li>`)
+      .join('');
+    const refsHtml = guide.references?.length
+      ? `<section><h2>References</h2><ul>${guide.references
+          .map((ref) => `<li><a href="${esc(ref.url)}">${esc(ref.label)}</a></li>`)
+          .join('')}</ul></section>`
+      : '';
+    const reviewerHtml =
+      reviewer && review
+        ? `<p>Reviewed by ${esc(reviewer.name)} (${esc(reviewer.credentials)}) on ${esc(review.reviewedOn)}.</p>`
+        : '';
+    const disclaimerHtml = `<p><strong>Medical Disclaimer:</strong> ${esc(GUIDE_MEDICAL_DISCLAIMER)} <a href="/medical-disclaimer">Medical Disclaimer</a>.</p>`;
+
+    const breadcrumbItems =
+      guide.kind === 'article'
+        ? [{ name: 'Home', path: '/' }, { name: 'Blogs', path: '/blogs' }, { name: guide.h1, path }]
+        : guide.kind === 'guide'
+          ? [{ name: 'Home', path: '/' }, { name: 'Guides', path: '/shop' }, { name: guide.h1, path }]
+          : [{ name: 'Home', path: '/' }, { name: guide.h1, path }];
+
+    const jsonLd: Record<string, unknown>[] = [
+      baseOrg,
+      guide.kind === 'faq'
+        ? buildWebPageSchema({ path, name: guide.title, description: guide.metaDescription, type: 'WebPage' })
+        : {
+            '@context': 'https://schema.org',
+            '@type': guide.kind === 'article' ? 'BlogPosting' : 'Article',
+            '@id': `${SITE_URL}${path}#article`,
+            headline: guide.h1,
+            description: guide.metaDescription,
+            inLanguage: 'en-IN',
+            publisher: { '@id': `${SITE_URL}/#organization` },
+            mainEntityOfPage: { '@type': 'WebPage', '@id': `${SITE_URL}${path}` },
+            url: `${SITE_URL}${path}`,
+            ...(reviewer && review
+              ? {
+                  reviewedBy: { '@type': 'Person', name: reviewer.name, url: `${SITE_URL}${reviewer.path}` },
+                  lastReviewed: review.reviewedOn,
+                }
+              : {}),
+          },
+      buildBreadcrumbSchema(breadcrumbItems),
+    ];
+    if (guide.faqs && guide.faqs.length > 0) {
+      jsonLd.push(
+        buildFaqSchema(guide.faqs.map((f) => ({ question: f.question, answer: f.answer }))),
+      );
+    }
+
+    return {
+      statusCode: 200,
+      canonicalPath: path,
+      canonicalUrl: `${SITE_URL}${path}`,
+      title: guide.title,
+      description: guide.metaDescription,
+      keywords: '',
+      robots:
+        guide.requiresDoctorReview && !approved
+          ? 'noindex, nofollow'
+          : 'index, follow, max-image-preview:large',
+      ogType: guide.kind === 'faq' ? 'website' : 'article',
+      ogImage: DEFAULT_OG_IMAGE,
+      twitterCard: 'summary_large_image',
+      jsonLd,
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: guide.h1,
+        intro: guide.intro,
+        bodyHtml: `${reviewerHtml}${sectionsHtml}${
+          relatedHtml ? `<section><h2>Related Pages &amp; Resources</h2><ul>${relatedHtml}</ul></section>` : ''
+        }${refsHtml}${disclaimerHtml}`,
+        faqs: guide.faqs?.map((f) => ({ question: f.question, answer: f.answer })),
+      }),
     };
   }
 
@@ -1639,6 +1736,15 @@ export function buildSitemapXml(ctx: SeoContextData): string {
     entries.push(`  <url>\n    <loc>${escapeXml(SITE_URL + page.path)}</loc>\n    <lastmod>${review.reviewedOn}</lastmod>\n  </url>`);
   }
 
+  for (const guide of publishedGuidePages()) {
+    const review = GUIDE_REVIEWS[guide.path];
+    entries.push(
+      `  <url>\n    <loc>${escapeXml(SITE_URL + guide.path)}</loc>${
+        review ? `\n    <lastmod>${review.reviewedOn}</lastmod>` : ''
+      }\n    <changefreq>monthly</changefreq>\n    <priority>${guide.kind === 'faq' ? '0.7' : '0.7'}</priority>\n  </url>`,
+    );
+  }
+
   const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
   for (const product of products) {
     const lastmod = toIsoDate(product.updatedAt);
@@ -1753,6 +1859,13 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
   if (approvedGuides.length) {
     lines.push('## Clinically Reviewed Education');
     for (const {page} of approvedGuides) lines.push(`- [${page.title}](${SITE_URL}${page.path}): ${page.description}`);
+    lines.push('');
+  }
+
+  const liveGuides = publishedGuidePages();
+  if (liveGuides.length) {
+    lines.push('## Help & Guides');
+    for (const g of liveGuides) lines.push(`- [${g.h1}](${SITE_URL}${g.path}): ${g.metaDescription}`);
     lines.push('');
   }
 

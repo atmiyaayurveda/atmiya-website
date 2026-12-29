@@ -3,6 +3,7 @@ import { Calendar, Heart, User, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
 import { NAV_ITEMS } from './Navbar.tsx';
+import { guideNavigationLinks } from '../seo/guidesRegistry.ts';
 
 interface MobilePushMenuProps {
   isOpen: boolean;
@@ -88,6 +89,8 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
 
   const baseRoute = currentPath.split('?')[0];
   const currentSearch = typeof window !== 'undefined' ? window.location.search : '';
+  const isPreview = currentSearch.includes('preview=1');
+  const guideLinks = guideNavigationLinks(isPreview);
   const isWishlistActive = baseRoute === '/account' && currentSearch.includes('tab=wishlist');
   const isAccountActive = baseRoute === '/account' && !isWishlistActive;
 
@@ -201,6 +204,29 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
               </a>
             );
           })}
+
+          <div className="my-2 h-px bg-white/10" aria-hidden="true" />
+
+          {guideLinks.length > 0 && (
+            <div className="pt-1 pb-2 space-y-1">
+              <p className="px-3.5 py-1 text-[10px] font-nav uppercase tracking-[0.2em] text-[#D4AF37]">
+                Guides &amp; Help
+              </p>
+              {guideLinks.map((g) => (
+                <a
+                  key={g.path}
+                  href={g.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate(g.path);
+                  }}
+                  className="w-full min-h-[40px] px-3.5 py-2 rounded-xl flex items-center text-sm font-nav text-[#E8DFD0]/90 hover:bg-white/[0.06] hover:text-white transition-colors"
+                >
+                  {g.label}
+                </a>
+              ))}
+            </div>
+          )}
 
           <div className="my-2 h-px bg-white/10" aria-hidden="true" />
 

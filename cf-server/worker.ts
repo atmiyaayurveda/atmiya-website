@@ -216,13 +216,14 @@ export default {
       if (assetResp.ok) {
         const html = await assetResp.text();
         const catalog = await getSafeSeoCatalog(env);
-        const seo = resolveSeoForRoute(pathname, catalog);
+        const includeDrafts = url.searchParams.get('preview') === '1';
+        const seo = resolveSeoForRoute(pathname, { ...catalog, includeDrafts });
         const injectedHtml = injectSeoIntoHtml(html, seo);
 
         const headers = new Headers(assetResp.headers);
         headers.set('Content-Type', 'text/html; charset=utf-8');
         headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
-        if (seo.statusCode === 404) {
+        if (seo.statusCode === 404 || seo.robots.includes('noindex')) {
           headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
 

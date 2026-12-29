@@ -5,6 +5,7 @@ import type { ProductCategory } from '../types.ts';
 import { calculateShippingForQty } from '../utils/shipping.ts';
 import { GoldSeparator } from '../components/LuxuryChrome.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
+import { RelatedGuidesBar } from '../components/RelatedGuidesBar.tsx';
 import { ShopComingSoon } from '../components/ShopComingSoon.tsx';
 
 const CATEGORIES: Array<'All Products' | ProductCategory> = [
@@ -244,6 +245,17 @@ export const ShopPage: React.FC = () => {
             </div>
           </section>
         )}
+
+        <RelatedGuidesBar
+          className="mt-12"
+          heading="Product Guides & Help"
+          paths={[
+            '/faqs',
+            '/guides/ghan-vati-and-churna',
+            '/guides/ayurvedic-tablets-comparison',
+            '/blogs/ayurvedic-medicine-storage-and-expiry',
+          ]}
+        />
       </div>
     </div>
   );

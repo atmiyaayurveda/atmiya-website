@@ -6,9 +6,14 @@ import { requestOpenCookieSettings } from '../utils/cookies.ts';
 import { trackEvent } from '../utils/analytics.ts';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
 import { knowledgeNavigationLinks } from '../seo/knowledgeRegistry.ts';
+import { guideNavigationLinks } from '../seo/guidesRegistry.ts';
 
 export const Footer: React.FC = () => {
   const { navigate, settings } = useStore();
+  const isPreview =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === '1';
+  const guideLinks = guideNavigationLinks(isPreview);
   const year = new Date().getFullYear();
 
   return (
@@ -116,6 +121,7 @@ export const Footer: React.FC = () => {
                 { label: 'Ayurvedic Herbs', href: '/herbs' },
                 { label: 'Ayurvedic Blogs', href: '/blogs' },
                 ...knowledgeNavigationLinks().map(link => ({ label: link.label, href: link.path })),
+                ...guideLinks.map(link => ({ label: link.label, href: link.path })),
                 { label: 'My Journal', href: '/journal' },
                 { label: 'Clinic Gallery', href: '/gallery' },
                 { label: 'Assessments', href: '/assessments' },
@@ -150,6 +156,7 @@ export const Footer: React.FC = () => {
                 { label: 'Return and Refund Policy', href: '/refund-policy' },
                 { label: 'Cancellation Policy', href: '/cancellation-policy' },
                 { label: 'Medical Disclaimer', href: '/medical-disclaimer' },
+                { label: 'Help & FAQs', href: '/faqs' },
               ].map((link) => (
                 <li key={link.href}>
                   <a
