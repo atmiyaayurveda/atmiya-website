@@ -44,8 +44,10 @@ const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.tsx').the
 const ShopPage = lazy(() => import('./pages/ShopPage.tsx').then((m) => ({ default: m.ShopPage })));
 const KnowledgePage = lazy(() => import('./pages/KnowledgePage.tsx').then((m) => ({ default: m.KnowledgePage })));
 const GuideDetailPage = lazy(() => import('./pages/GuideDetailPage.tsx').then((m) => ({ default: m.GuideDetailPage })));
+const CityConsultationPage = lazy(() => import('./pages/CityConsultationPage.tsx').then((m) => ({ default: m.CityConsultationPage })));
 import { findPublishedKnowledgePage } from './seo/knowledgeRegistry.ts';
 import { findGuideByPath } from './seo/guidesRegistry.ts';
+import { findCityConsultationPage } from './seo/cityConsultationRegistry.ts';
 import { ADMIN_ROUTE_PATH } from './seo/seoConfig.ts';
 
 const AppRouter: React.FC = () => {
@@ -255,6 +257,8 @@ const AppRouter: React.FC = () => {
     const isPreview =
       typeof window !== 'undefined' &&
       new URLSearchParams(window.location.search).get('preview') === '1';
+    const cityPage = findCityConsultationPage(normalizedPath, { includeDrafts: true });
+    if (cityPage) return <CityConsultationPage city={cityPage} />;
     const guide = findGuideByPath(normalizedPath, { includeDrafts: isPreview });
     if (guide) return <GuideDetailPage guide={guide} isPreview={isPreview} />;
     const knowledge = findPublishedKnowledgePage(normalizedPath);

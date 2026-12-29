@@ -358,6 +358,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                         {hasVerifiedPrice ? ` · Total ₹${((product.price || 0) * quantity + codShipping).toLocaleString('en-IN')}` : ''}
                       </p>
                     )}
+                    <p className="text-[11px] text-[#E7D3A1]/95 pt-1 border-t border-white/10">
+                      Dispatched from Mumbai. Shipping charges are shown in your shopping bag and at checkout.
+                    </p>
                     <p className="text-[11px] text-[#D6D1E0]/90 pt-1 border-t border-white/10">
                       Damaged or incorrect shipments must be reported within 48 hours of delivery. Opened or
                       unsealed products cannot be returned unless damaged, defective or incorrect.{' '}
@@ -585,14 +588,14 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           heading="Related Herb & Label Guides"
           paths={
             product.slug === 'ashwagandha'
-              ? ['/guides/ghan-vati-and-churna', '/blogs/ashwagandha-side-effects-and-precautions']
+              ? ['/guides/ghan-vati-and-churna', '/blogs/ashwagandha-side-effects-and-precautions', '/blogs/ayurvedic-medicine-storage-and-expiry']
               : product.slug === 'brahmi'
-                ? ['/blogs/brahmi-bacopa-and-gotu-kola']
+                ? ['/guides/ghan-vati-and-churna', '/blogs/brahmi-bacopa-and-gotu-kola', '/blogs/ayurvedic-medicine-storage-and-expiry']
                 : product.slug === 'giloy'
-                  ? ['/blogs/giloy-side-effects-and-precautions']
+                  ? ['/guides/ghan-vati-and-churna', '/blogs/giloy-side-effects-and-precautions', '/blogs/ayurvedic-medicine-storage-and-expiry']
                   : product.slug === 'shatavari-ghan-tablet'
-                    ? ['/blogs/shatavari-side-effects-and-precautions']
-                    : ['/faqs']
+                    ? ['/guides/ghan-vati-and-churna', '/blogs/shatavari-side-effects-and-precautions', '/blogs/ayurvedic-medicine-storage-and-expiry']
+                    : ['/guides/ghan-vati-and-churna', '/blogs/ayurvedic-medicine-storage-and-expiry', '/faqs']
           }
         />
       </div>

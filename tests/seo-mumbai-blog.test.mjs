@@ -195,13 +195,16 @@ test('live-facing catalogue payload and product SEO use conservative description
   const data = await bootstrap.json();
   assert.ok(data.products.length > 0);
   for (const product of data.products) {
-    assert.match(product.shortDescription,/Product information: refer to the package label/);
+    assert.ok(product.shortDescription.length > 0);
+    assert.doesNotMatch(product.shortDescription, /Product information: refer to the package label|\[ADD/i);
     assert.equal(product.shortDescription,product.fullDescription);
   }
   assert.ok(!(data.settings.galleryItems || []).some(i=>i.category==='Testimonial'));
   const products = await get('/api/products');
   assert.equal(products.status,200);
-  for (const product of (await products.json()).products) assert.match(product.shortDescription,/Product information: refer to the package label/);
+  for (const product of (await products.json()).products) {
+    assert.doesNotMatch(product.shortDescription, /Product information: refer to the package label|\[ADD/i);
+  }
   const item = data.products[0];
   const html = await (await get('/product/'+item.slug)).text();
   const prodSchema = schemas(html).find(s=>s['@type']==='Product');
@@ -245,4 +248,60 @@ test('all 14 guides and FAQs are published with Dr. Sahaj Shah review, sitemap, 
       assert.match(seo.bodySnapshotHtml, /Reviewed by Dr\. Sahaj S\. Shah/);
     }
   }
+});
+
+test('Phase 1 city consultation previews (Mumbai & Pune) pass SEO, PIN, shingle similarity, and redirect checks', async () => {
+  const { CITY_CONSULTATION_PAGES, ALL_LOCATIONS, getDisplayPin } = await import('../src/seo/cityConsultationRegistry.ts');
+  const { resolveSeoForRoute, buildSitemapXml, getLegacyRedirectTarget } = await import('../src/seo/seoConfig.ts');
+
+  assert.equal(ALL_LOCATIONS.length, 554);
+  assert.equal(getLegacyRedirectTarget('/online-ayurvedic-consultation'), '/online-consultation');
+  assert.equal(getLegacyRedirectTarget('/ayurvedic-clinic/mumbai/andheri-west'), '/ayurvedic-clinic-andheri-west');
+
+  const sitemap = buildSitemapXml({});
+  const shinglesFor = (text) => {
+    const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    const set = new Set();
+    for (let i = 0; i <= words.length - 5; i++) set.add(words.slice(i, i + 5).join(' '));
+    return set;
+  };
+
+  const pageShingles = [];
+  for (const city of CITY_CONSULTATION_PAGES) {
+    const seo = resolveSeoForRoute(city.path, {});
+    assert.equal(seo.statusCode, 200);
+    assert.equal(seo.robots, 'noindex, nofollow');
+    assert.equal(seo.canonicalUrl, `https://atmiyaayurveda.com${city.path}`);
+    assert.ok(seo.title.length <= 60, `Title too long: ${seo.title}`);
+    assert.ok(seo.description.length <= 155, `Meta too long: ${seo.description}`);
+    assert.doesNotMatch(sitemap, new RegExp(city.path.replace(/\//g, '\\/')));
+    assert.doesNotMatch(seo.bodySnapshotHtml, /DOCTOR TO PROVIDE/i);
+    assert.ok(!seo.jsonLd.some((s) => s['@type'] === 'LocalBusiness' || s['@type'] === 'MedicalClinic' || s['@type'] === 'FAQPage'));
+    assert.ok(seo.jsonLd.some((s) => s['@type'] === 'Service' && s.serviceType === 'Online Ayurvedic video consultation'));
+    assert.ok(seo.jsonLd.some((s) => s['@type'] === 'BreadcrumbList'));
+
+    // Verify no unverified/mismatched PINs appear on the page
+    const unverifiedRows = ALL_LOCATIONS.filter((r) => r.planned_page === city.path && getDisplayPin(r) === '');
+    for (const row of unverifiedRows) {
+      if (row.source_pins && /^\d{6}$/.test(row.source_pins)) {
+        // Ensure source_pins from unverified/mismatched rows aren't leaked alongside that locality
+        const escapedLoc = row.locality.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        assert.doesNotMatch(seo.bodySnapshotHtml, new RegExp(`${escapedLoc}\\s*\\(${row.source_pins}\\)`));
+      }
+    }
+
+    const mainText = city.sections
+      .map((s) => `${s.heading} ${s.body.join(' ')} ${(s.bullets || []).join(' ')}`)
+      .join(' ')
+      .replace(/\b(Mumbai|Pune|Pimpri Chinchwad|Chakan|Talegaon Dabhade)\b/gi, 'CITY_NAME');
+    pageShingles.push(shinglesFor(mainText));
+  }
+
+  // 5-word shingle Jaccard similarity between Mumbai & Pune must be < 0.35
+  const [a, b] = pageShingles;
+  let inter = 0;
+  for (const s of a) if (b.has(s)) inter++;
+  const union = a.size + b.size - inter;
+  const jaccard = union > 0 ? inter / union : 0;
+  assert.ok(jaccard < 0.35, `Jaccard similarity ${jaccard.toFixed(3)} exceeds 0.35`);
 });

@@ -2,6 +2,7 @@ import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import { publicCatalogueProduct } from '../utils/publicCatalogueCopy.ts';
 import { findPublishedKnowledgePage, knowledgeNavigationLinks, publishedKnowledgePages, publicKnowledgeLinks, knowledgeReviewers, KNOWLEDGE_DISCLAIMER } from './knowledgeRegistry.ts';
 import { findGuideByPath, isGuideApproved, publishedGuidePages, publicGuideLinks, GUIDE_MEDICAL_DISCLAIMER, GUIDE_REVIEWERS, GUIDE_REVIEWS } from './guidesRegistry.ts';
+import { findCityConsultationPage, getCityZones, formatLocalityLabel, CITY_DISCLAIMER } from './cityConsultationRegistry.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
 import { getEffectiveProductDescription, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
 import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
@@ -67,6 +68,10 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/your-healing-journey/': '/consultations',
   '/cows-milk-go-dugdha-in-ayurveda': '/journal',
   '/cows-milk-go-dugdha-in-ayurveda/': '/journal',
+  '/online-ayurvedic-consultation': '/online-consultation',
+  '/online-ayurvedic-consultation/': '/online-consultation',
+  '/ayurvedic-clinic/mumbai/andheri-west': '/ayurvedic-clinic-andheri-west',
+  '/ayurvedic-clinic/mumbai/andheri-west/': '/ayurvedic-clinic-andheri-west',
 };
 
 export function normalizePathname(rawPathname: string): string {
@@ -685,6 +690,92 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
       twitterCard: 'summary_large_image',
       jsonLd: [],
       bodySnapshotHtml: '',
+    };
+  }
+
+  const city = findCityConsultationPage(path, { includeDrafts: true });
+  if (city) {
+    const zones = getCityZones(city.path);
+    const sectionsHtml = city.sections
+      .map((section) => {
+        const paragraphs = section.body.map((p) => `<p>${esc(p)}</p>`).join('');
+        const bullets = section.bullets?.length
+          ? `<ul>${section.bullets.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>`
+          : '';
+        const table = section.table
+          ? `<table><thead><tr>${section.table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${section.table.rows
+              .map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join('')}</tr>`)
+              .join('')}</tbody></table>`
+          : '';
+        return `<section><h2>${esc(section.heading)}</h2>${paragraphs}${bullets}${table}</section>`;
+      })
+      .join('');
+    const zonesHtml = `<section><h2>${esc(city.localitiesHeading)}</h2><p>${esc(city.localitiesIntro)}</p>${zones
+      .map(
+        (z) =>
+          `<article><h3>${esc(z.displayLabel)}</h3><p>${esc(
+            z.localities.map(formatLocalityLabel).join(' · '),
+          )}</p></article>`,
+      )
+      .join('')}</section>`;
+    const linksHtml = `<section><h2>Related Pages</h2><ul>${city.links
+      .map((l) => `<li><a href="${esc(l.path)}">${esc(l.label)}</a></li>`)
+      .join('')}</ul></section>`;
+    const disclaimerHtml = `<p><strong>Medical Disclaimer:</strong> ${esc(CITY_DISCLAIMER)} <a href="/medical-disclaimer">Medical Disclaimer</a>.</p>`;
+
+    return {
+      statusCode: 200,
+      canonicalPath: city.path,
+      canonicalUrl: `${SITE_URL}${city.path}`,
+      title: city.title,
+      description: city.metaDescription,
+      keywords: '',
+      robots: city.published ? 'index, follow, max-image-preview:large' : 'noindex, nofollow',
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      twitterCard: 'summary_large_image',
+      jsonLd: [
+        baseOrg,
+        buildWebPageSchema({ path: city.path, name: city.title, description: city.metaDescription }),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          '@id': `${SITE_URL}${city.path}#service`,
+          name: `Online Ayurvedic Video Consultation — ${city.cityName}`,
+          serviceType: 'Online Ayurvedic video consultation',
+          provider: { '@id': `${SITE_URL}/#organization` },
+          areaServed: { '@type': 'City', name: city.areaServed },
+          availableChannel: {
+            '@type': 'ServiceChannel',
+            serviceUrl: `${SITE_URL}/consultations`,
+          },
+          performer: [
+            {
+              '@type': 'Physician',
+              '@id': `${SITE_URL}/doctors/dr-sahaj-shah`,
+              name: 'Dr. Sahaj S. Shah',
+              url: `${SITE_URL}/doctors/dr-sahaj-shah`,
+            },
+            {
+              '@type': 'Physician',
+              '@id': `${SITE_URL}/doctors/dr-pranita-shah`,
+              name: 'Dr. Pranita S. Shah',
+              url: `${SITE_URL}/doctors/dr-pranita-shah`,
+            },
+          ],
+        },
+        buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Online Consultation', path: '/online-consultation' },
+          { name: city.breadcrumbLabel, path: city.path },
+        ]),
+      ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: city.h1,
+        intro: city.intro,
+        bodyHtml: `${sectionsHtml}${zonesHtml}${linksHtml}${disclaimerHtml}`,
+        faqs: city.faqs.map((f) => ({ question: f.question, answer: f.answer })),
+      }),
     };
   }
 
