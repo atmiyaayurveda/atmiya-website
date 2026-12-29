@@ -195,13 +195,16 @@ test('live-facing catalogue payload and product SEO use conservative description
   const data = await bootstrap.json();
   assert.ok(data.products.length > 0);
   for (const product of data.products) {
-    assert.match(product.shortDescription,/Product information: refer to the package label/);
+    assert.ok(product.shortDescription.length > 0);
+    assert.doesNotMatch(product.shortDescription, /Product information: refer to the package label|\[ADD/i);
     assert.equal(product.shortDescription,product.fullDescription);
   }
   assert.ok(!(data.settings.galleryItems || []).some(i=>i.category==='Testimonial'));
   const products = await get('/api/products');
   assert.equal(products.status,200);
-  for (const product of (await products.json()).products) assert.match(product.shortDescription,/Product information: refer to the package label/);
+  for (const product of (await products.json()).products) {
+    assert.doesNotMatch(product.shortDescription, /Product information: refer to the package label|\[ADD/i);
+  }
   const item = data.products[0];
   const html = await (await get('/product/'+item.slug)).text();
   const prodSchema = schemas(html).find(s=>s['@type']==='Product');

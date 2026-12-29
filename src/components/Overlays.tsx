@@ -628,14 +628,14 @@ export const Overlays: React.FC = () => {
         </div>
       )}
 
-      {/* Floating WhatsApp action sits cleanly above the mobile navigation dock. */}
-      {!hideFloatingWhatsApp && (
+      {/* Floating WhatsApp action sits cleanly above the mobile navigation dock (hidden while cookie banner is open). */}
+      {!hideFloatingWhatsApp && hasConsentChoice && (
         <a
           href="https://wa.me/919769113556?text=Hello%20Atmiya%20Ayurveda%2C%20I%20would%20like%20to%20enquire%20about%20a%20personalised%20consultation."
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Atmiya Ayurveda on WhatsApp"
-          className={`${hasConsentChoice ? 'inline-flex' : 'hidden lg:inline-flex'} fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] right-3 sm:right-4 lg:bottom-6 lg:right-6 z-[49] items-center gap-2 rounded-full bg-[#180C24]/92 backdrop-blur-xl border border-[#D4AF37]/55 text-[#F7F3EA] px-3.5 sm:px-4 min-h-[42px] sm:min-h-[44px] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:border-[#E7D3A1] hover:-translate-y-0.5 transition-[border-color,background-color,transform] duration-200`}
+          className="inline-flex fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] right-3 sm:right-4 lg:bottom-6 lg:right-6 z-[49] items-center gap-2 rounded-full bg-[#180C24]/92 backdrop-blur-xl border border-[#D4AF37]/55 text-[#F7F3EA] px-3.5 sm:px-4 min-h-[42px] sm:min-h-[44px] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:border-[#E7D3A1] hover:-translate-y-0.5 transition-[border-color,background-color,transform] duration-200"
         >
           <MessageCircle className="w-4 h-4 text-[#E7D3A1] shrink-0" strokeWidth={1.75} />
           <span className="text-xs font-nav font-semibold whitespace-nowrap">

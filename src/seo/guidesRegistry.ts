@@ -938,7 +938,7 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
         heading: 'Ministry of AYUSH Advisory & Published Liver Safety Reports',
         body: [
           'The Ministry of AYUSH advisory states that properly identified Tinospora cordifolia (Guduchi / Giloy) is safe and warns against botanical look-alikes such as Tinospora crispa.',
-          'Separately, published medical case series and clinical reviews have reported rare cases of herb-induced liver injury temporally associated with Giloy-containing preparations, alongside occasional mild gastrointestinal upset.',
+          'Separately, published medical case reports have described rare cases of herb-induced liver injury temporally associated with Giloy-containing preparations, alongside occasional mild gastrointestinal upset.',
           'Always verify the botanical name Tinospora cordifolia on the label and avoid self-medicating at high doses or for prolonged periods without physician review.',
         ],
       },
@@ -971,11 +971,11 @@ export const GUIDE_PAGES: readonly GuideDefinition[] = [
         url: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=1761086',
       },
       {
-        label: 'NIH PubMed Central — Tinospora cordifolia (Giloy)-Induced Liver Injury: Multicenter Case Series (PMC9226659)',
+        label: 'PMC9226659: "Tinospora-cordifolia: Herb induced liver injury: 3 case reports", Reactions Weekly, 2022',
         url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9226659/',
       },
       {
-        label: 'PubMed — Herb-Induced Liver Injury Associated with Tinospora cordifolia Review (PMID 37273324)',
+        label: 'PMID 37273324: "Tinospora cordifolia (Guduchi/Giloy)-Induced Liver Injury: A Case Review", Cureus, 2023',
         url: 'https://pubmed.ncbi.nlm.nih.gov/37273324/',
       },
       {
