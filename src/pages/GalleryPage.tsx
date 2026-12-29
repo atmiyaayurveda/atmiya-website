@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight,
   ChevronLeft,
   ChevronRight,
   Film,
@@ -10,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { GalleryItem } from '../types.ts';
-import { GoldSeparator, MagneticButton } from '../components/LuxuryChrome.tsx';
+import { GoldSeparator } from '../components/LuxuryChrome.tsx';
 
 function getEmbedVideoUrl(rawUrl: string): string | null {
   try {
@@ -42,7 +41,6 @@ function getEmbedVideoUrl(rawUrl: string): string | null {
 
 const CATEGORIES: Array<'All' | GalleryItem['category']> = [
   'All',
-  'Testimonial',
   'Clinic & Care',
   'Formulations',
   'Events',
@@ -56,7 +54,7 @@ export const GalleryPage: React.FC = () => {
 
   const items = useMemo(() => {
     const raw = Array.isArray(settings?.galleryItems) ? settings.galleryItems : [];
-    return raw.filter((item) => item && item.published !== false && item.url);
+    return raw.filter((item) => item && item.published !== false && item.category !== 'Testimonial' && item.url);
   }, [settings?.galleryItems]);
 
   const filtered = useMemo(() => {
@@ -101,14 +99,13 @@ export const GalleryPage: React.FC = () => {
         {/* Hero Header */}
         <div className="space-y-4">
           <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
-            Atmiya Ayurveda · Patient Stories &amp; Clinic Moments
+            Atmiya Ayurveda · Clinic Gallery
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-medium text-[#FFFFFF]">
-            Clinic <span className="italic text-[#E7D3A1]">Gallery</span> &amp; Testimonials
+            Clinic <span className="italic text-[#E7D3A1]">Gallery</span>
           </h1>
           <p className="text-sm sm:text-base text-[#D6D1E0] max-w-2xl leading-relaxed">
-            Real patient experiences, clinic glimpses from Andheri West &amp; Malad West, and
-            thoughtfully crafted Ayurvedic formulations shared with consent.
+            Clinic and event photographs shared with consent.
           </p>
         </div>
 
@@ -172,12 +169,12 @@ export const GalleryPage: React.FC = () => {
             <div className="space-y-2 max-w-lg mx-auto">
               <h2 className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF]">
                 {items.length === 0
-                  ? 'Patient Stories & Gallery Coming Soon'
+                  ? 'Clinic Gallery Coming Soon'
                   : 'No Media Matches This Filter'}
               </h2>
               <p className="text-sm text-[#D6D1E0] leading-relaxed">
                 {items.length === 0
-                  ? 'Our clinic team is curating verified patient testimonial videos and clinic photographs. Please check back shortly or book a consultation to speak with our physicians.'
+                  ? 'Clinic photographs will be available here when published.'
                   : 'Try switching back to All media or selecting another category.'}
               </p>
             </div>
@@ -193,12 +190,7 @@ export const GalleryPage: React.FC = () => {
                 >
                   Show All Media
                 </button>
-              ) : (
-                <MagneticButton href="/consultations" variant="primary">
-                  <span>Book a Consultation</span>
-                  <ArrowRight className="w-4 h-4" />
-                </MagneticButton>
-              )}
+              ) : null}
             </div>
           </div>
         ) : (

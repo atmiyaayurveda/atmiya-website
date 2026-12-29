@@ -1,4 +1,5 @@
 import { INITIAL_COUPONS } from '../server/seedData.ts';
+import { publicCatalogueProduct, publicGallerySettings } from '../src/utils/publicCatalogueCopy.ts';
 import type {
   CartItem,
   ConsultationEnquiry,
@@ -582,11 +583,11 @@ export async function handleApiRequest(
       const catalog = await loadPublicCatalog(env);
       const cf = getCashfreeConfig(env);
       return jsonRes({
-        products: catalog.products,
+        products: catalog.products.map(publicCatalogueProduct),
         herbs: catalog.herbs,
         doctors: catalog.doctors,
         articles: catalog.articles,
-        settings: catalog.settings,
+        settings: publicGallerySettings(catalog.settings),
         cashfreeConfigured: Boolean(cf.appId && cf.secretKey),
         cashfreeEnv: cf.env,
       });
@@ -594,7 +595,7 @@ export async function handleApiRequest(
 
     if (method === 'GET' && route === '/products') {
       const catalog = await loadPublicCatalog(env);
-      return jsonRes({ products: catalog.products });
+      return jsonRes({ products: catalog.products.map(publicCatalogueProduct) });
     }
 
     if (method === 'GET' && route === '/coupons/active') {
@@ -797,10 +798,10 @@ export async function handleApiRequest(
           (p) =>
             `- ${p.name} (${p.category}, ${p.packSize}): ${
               p.price ? `₹${p.price}` : 'Consultation pricing'
-            } | ${p.shortDescription}`,
+            } | ${publicCatalogueProduct(p).shortDescription}`,
         )
         .join('\n');
-      const systemPrompt = `You are "Atmiya", the warm, caring virtual Ayurveda assistant for Atmiya Ayurveda (https://atmiyaayurveda.com), led by Dr. Sahaj Shah and Dr. Pranita Shah (15+ years experience). Never diagnose or prescribe; gently suggest a consultation. Official contact: WhatsApp/phone +91 97693 65699 (https://wa.me/919769365699) and email contact@atmiyaayurveda.com. Clinics in Mumbai: Andheri West (Amboli) and Malad West (by prior appointment, 10:00 am–2:00 pm & 4:00 pm–8:00 pm). Online video consultations across India & globally. Fees: in-person with pulse reading ₹1,500; online first consultation ₹1,000; follow-up ₹750.\n\nAvailable Formulations:\n${prodLines}`;
+      const systemPrompt = `You are "Atmiya", the warm, caring virtual Ayurveda assistant for Atmiya Ayurveda (https://atmiyaayurveda.com), led by Dr. Sahaj Shah and Dr. Pranita Shah (15+ years experience). Never diagnose, prescribe, promise outcomes, make medicinal or disease-treatment claims, recommend a product for a symptom or suggest changing prescribed medicines. Provide factual product and clinic information and encourage appropriate medical care. Official contact: WhatsApp/phone +91 97693 65699 (https://wa.me/919769365699) and email contact@atmiyaayurveda.com. Clinics in Mumbai: Andheri West (Amboli) and Malad West (by prior appointment, 10:00 am–2:00 pm & 4:00 pm–8:00 pm). Online video consultations across India & globally. Fees: in-person with pulse reading ₹1,500; online first consultation ₹1,000; follow-up ₹750.\n\nAvailable Formulations:\n${prodLines}`;
 
       let replyText = '';
       for (const modelName of ['gemini-flash-lite-latest', 'gemini-2.5-flash']) {

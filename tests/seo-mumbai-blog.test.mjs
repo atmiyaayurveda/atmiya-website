@@ -109,3 +109,101 @@ test('both clinic routes are discoverable from home, consultations and contact; 
   assert.match(html, /How It Fits Into Your Visit/);
   assert.ok(html.includes('href="/ayurvedic-clinic-malad-west"'));
 });
+
+// These synthetic review records are used only in this test process. They are
+// NOT actual clinical sign-offs and must never enter knowledgeRegistry.ts.
+test('unreviewed knowledge pages are absent from public routes, sitemap and AI discovery', async () => {
+  const { KNOWLEDGE_PAGES, KNOWLEDGE_REVIEWS } = await import('../src/seo/knowledgeRegistry.ts');
+  const drafts = KNOWLEDGE_PAGES.filter(p => !KNOWLEDGE_REVIEWS[p.path]);
+  const sitemap = await (await get('/sitemap.xml')).text();
+  const llms = await (await get('/llms.txt')).text();
+  const home = await (await get('/')).text();
+  for (const page of drafts) {
+    const response = await get(page.path);
+    assert.equal(response.status, 404, page.path);
+    assert.doesNotMatch(await response.text(), new RegExp(page.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.ok(!sitemap.includes('<loc>' + site + page.path + '</loc>'));
+    assert.ok(!llms.includes(site + page.path));
+    assert.ok(!home.includes('href="' + page.path + '"'));
+  }
+});
+
+test('review gate rejects missing, altered, invalid and future reviews; synthetic reviewed fixture publishes correctly', async () => {
+  const { KNOWLEDGE_PAGES, KNOWLEDGE_REVIEWS, knowledgeFingerprint, isKnowledgeApproved } = await import('../src/seo/knowledgeRegistry.ts');
+  const page = KNOWLEDGE_PAGES.find(p => p.path === '/health-concerns/digestion');
+  const fixture = { reviewerId: 'doc-sahaj', reviewedOn: '2026-12-01', contentFingerprint: knowledgeFingerprint(page) };
+  assert.equal(isKnowledgeApproved(page, undefined), false);
+  assert.equal(isKnowledgeApproved(page, { ...fixture, reviewerId: 'not-a-real-doctor' }), false);
+  assert.equal(isKnowledgeApproved(page, { ...fixture, coReviewerIds: ['not-a-real-doctor'] }), false);
+  assert.equal(isKnowledgeApproved(page, { ...fixture, coReviewerIds: ['doc-sahaj'] }), false);
+  assert.equal(isKnowledgeApproved(page, { ...fixture, reviewedOn: '2999-01-01' }), false);
+  assert.equal(isKnowledgeApproved(page, { ...fixture, reviewedOn: '2026-02-30' }), false);
+  assert.equal(isKnowledgeApproved({ ...page, intro: 'Changed after sign-off' }, fixture), false);
+  assert.equal(isKnowledgeApproved(page, fixture), true);
+  const previousReview = KNOWLEDGE_REVIEWS[page.path];
+  const hubReview = KNOWLEDGE_REVIEWS['/health-concerns'];
+  try {
+    delete KNOWLEDGE_REVIEWS['/health-concerns'];
+    KNOWLEDGE_REVIEWS[page.path] = fixture; // test-only, automatically removed below
+    const res = await get(page.path);
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(html.includes('rel="canonical" href="' + site + page.path + '"'));
+    assert.match(html, /Clinically reviewed by/);
+    assert.doesNotMatch(html,/View consultation options/);
+    assert.ok(!html.includes('href="/health-concerns"'), 'unreviewed hub stays unlinked');
+    assert.ok(schemas(html).some(s => s['@type'] === 'MedicalWebPage' && s.lastReviewed === fixture.reviewedOn));
+    assert.ok((await (await get('/sitemap.xml')).text()).includes('<loc>' + site + page.path + '</loc>'));
+    assert.ok((await (await get('/')).text()).includes('href="' + page.path + '"'), 'approved detail is discoverable');
+  } finally {
+    if (previousReview) KNOWLEDGE_REVIEWS[page.path] = previousReview;
+    else delete KNOWLEDGE_REVIEWS[page.path];
+    if (hubReview) KNOWLEDGE_REVIEWS['/health-concerns'] = hubReview;
+  }
+});
+
+test('knowledge registry preserves distinct public URLs and requires valid current sign-offs', async () => {
+  const { KNOWLEDGE_PAGES, KNOWLEDGE_REVIEWS, isKnowledgeApproved } = await import('../src/seo/knowledgeRegistry.ts');
+  for (const field of ['path', 'title', 'description']) {
+    const unique = new Set(KNOWLEDGE_PAGES.map(page => page[field].trim()));
+    assert.equal(unique.size, KNOWLEDGE_PAGES.length, 'duplicate ' + field);
+  }
+  for (const [path, review] of Object.entries(KNOWLEDGE_REVIEWS)) {
+    const page = KNOWLEDGE_PAGES.find(p => p.path === path);
+    assert.ok(page && isKnowledgeApproved(page, review), 'Missing or stale clinical review: ' + path);
+  }
+});
+
+test('public product copy is factual and testimonial visibility is paused without mutating stored records', async () => {
+  const { publicCatalogueProduct, publicGallerySettings } = await import('../src/utils/publicCatalogueCopy.ts');
+  const { INITIAL_PRODUCTS } = await import('../server/seedData.ts');
+  const sample = { ...INITIAL_PRODUCTS[0], shortDescription: 'Unverified benefit claim', fullDescription: 'Unverified promise' };
+  const copy = publicCatalogueProduct(sample);
+  assert.notEqual(copy.shortDescription, sample.shortDescription);
+  for (const field of ['price','stockCount','ingredients','usageInstructions','precautions','imageUrl','published']) assert.deepEqual(copy[field],sample[field]);
+  assert.equal(sample.shortDescription,'Unverified benefit claim');
+  const settings = {galleryItems:[{category:'Testimonial',id:'a'}, {category:'Clinic & Care',id:'b'}]};
+  assert.equal(publicGallerySettings(settings).galleryItems.length, 1);
+  assert.equal(settings.galleryItems.length,2);
+  const gallery = await (await get('/gallery')).text();
+  assert.doesNotMatch(gallery,/Patient Testimonials/i);
+});
+
+test('live-facing catalogue payload and product SEO use conservative descriptions', async () => {
+  const bootstrap = await get('/api/bootstrap');
+  assert.equal(bootstrap.status,200);
+  const data = await bootstrap.json();
+  assert.ok(data.products.length > 0);
+  for (const product of data.products) {
+    assert.match(product.shortDescription,/Product information: refer to the package label/);
+    assert.equal(product.shortDescription,product.fullDescription);
+  }
+  assert.ok(!(data.settings.galleryItems || []).some(i=>i.category==='Testimonial'));
+  const products = await get('/api/products');
+  assert.equal(products.status,200);
+  for (const product of (await products.json()).products) assert.match(product.shortDescription,/Product information: refer to the package label/);
+  const item = data.products[0];
+  const html = await (await get('/product/'+item.slug)).text();
+  assert.match(html,/Product information: refer to the package label/);
+  assert.ok(schemas(html).some(s=>s['@type']==='Product' && /Product information: refer to the package label/.test(s.description)));
+});

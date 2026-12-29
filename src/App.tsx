@@ -42,6 +42,8 @@ const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage.tsx').then((m
 const GalleryPage = lazy(() => import('./pages/GalleryPage.tsx').then((m) => ({ default: m.GalleryPage })));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.tsx').then((m) => ({ default: m.ProductDetailPage })));
 const ShopPage = lazy(() => import('./pages/ShopPage.tsx').then((m) => ({ default: m.ShopPage })));
+const KnowledgePage = lazy(() => import('./pages/KnowledgePage.tsx').then((m) => ({ default: m.KnowledgePage })));
+import { findPublishedKnowledgePage } from './seo/knowledgeRegistry.ts';
 
 const AppRouter: React.FC = () => {
   const { currentPath, navigate, cartOpen, searchOpen } = useStore();
@@ -247,6 +249,8 @@ const AppRouter: React.FC = () => {
       : currentPath || '/';
 
   const renderPage = () => {
+    const knowledge = findPublishedKnowledgePage(normalizedPath);
+    if (knowledge) return <KnowledgePage page={knowledge.page} review={knowledge.review} />;
     if (normalizedPath === '/') return <HomePage />;
     if (normalizedPath === '/shop') return <ShopPage />;
     if (normalizedPath.startsWith('/product/')) {

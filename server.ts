@@ -18,6 +18,7 @@ import {
 } from './src/seo/seoConfig.ts';
 import { calculateShippingForQty, sanitizeShippingTiers } from './src/utils/shipping.ts';
 import { isProductVisible } from './src/types.ts';
+import { publicCatalogueProduct, publicGallerySettings } from './src/utils/publicCatalogueCopy.ts';
 import type {
   ConsultationEnquiry,
   ConsultationMode,
@@ -1068,11 +1069,11 @@ async function startServer() {
       .filter(isProductVisible)
       .sort((a, b) => a.name.localeCompare(b.name));
     res.json({
-      products: sortedProducts,
+      products: sortedProducts.map(publicCatalogueProduct),
       herbs: INITIAL_HERBS,
       doctors: getMergedDoctors(db),
       articles: db.articles,
-      settings: db.settings,
+      settings: publicGallerySettings(db.settings),
       cashfreeConfigured: isCashfreeConfigured(),
       cashfreeEnv: getCashfreeConfig().env,
     });
@@ -1083,7 +1084,7 @@ async function startServer() {
     const sortedProducts = [...db.products]
       .filter(isProductVisible)
       .sort((a, b) => a.name.localeCompare(b.name));
-    res.json({ products: sortedProducts });
+    res.json({ products: sortedProducts.map(publicCatalogueProduct) });
   });
 
   const CHAT_FALLBACK_REPLY =
@@ -1102,7 +1103,7 @@ async function startServer() {
             (p) =>
               `- ${p.name} (${p.category}, ${p.packSize}): ${
                 p.price && p.price > 0 ? `₹${p.price.toLocaleString('en-IN')}` : 'Price confirmed on consultation'
-              } | ${p.inStock ? 'In stock' : 'Currently out of stock'} — ${p.shortDescription}`,
+              } | ${p.inStock ? 'In stock' : 'Currently out of stock'} — ${publicCatalogueProduct(p).shortDescription}`,
           )
           .join('\n')
       : 'Formulations are currently in Coming Soon mode on the website; visitors can browse or enquire via consultation.';
@@ -1228,7 +1229,7 @@ Note: Never share any phone number or email other than +91 97693 65699 (https://
       const matched = db.products.filter((p) => q.includes(p.name.toLowerCase()));
       if (matched.length > 0) {
         const p = matched[0];
-        return `**${p.name}** (${p.category}, ${p.packSize}): ${p.shortDescription}\nPrice: ${p.price ? `₹${p.price.toLocaleString('en-IN')}` : 'Confirmed on consultation'}.\n\nBrowse the Wellness Collection at https://atmiya-ayurveda.netlify.app/ or book a consultation on WhatsApp at +91 97693 65699: https://wa.me/919769365699`;
+        return `**${p.name}** (${p.category}, ${p.packSize}): ${publicCatalogueProduct(p).shortDescription}\nPrice: ${p.price ? `₹${p.price.toLocaleString('en-IN')}` : 'Confirmed on consultation'}.\n\nBrowse the Wellness Collection at https://atmiya-ayurveda.netlify.app/ or book a consultation on WhatsApp at +91 97693 65699: https://wa.me/919769365699`;
       }
       const sampleNames = db.products.slice(0, 6).map((p) => p.name).join(', ');
       return `You can browse our Ayurvedic formulations (such as ${sampleNames}) in our Shop (/shop) or our Wellness Collection at https://atmiya-ayurveda.netlify.app/.\n\nProducts are best chosen after a consultation with our doctors. Message us on WhatsApp at +91 97693 65699: https://wa.me/919769365699`;

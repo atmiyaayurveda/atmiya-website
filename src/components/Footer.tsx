@@ -5,6 +5,7 @@ import { formatClinicAddress, formatClinicHours } from '../utils/display.ts';
 import { requestOpenCookieSettings } from '../utils/cookies.ts';
 import { trackEvent } from '../utils/analytics.ts';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
+import { knowledgeNavigationLinks } from '../seo/knowledgeRegistry.ts';
 
 export const Footer: React.FC = () => {
   const { navigate, settings } = useStore();
@@ -114,8 +115,9 @@ export const Footer: React.FC = () => {
                 { label: 'Shop Formulations', href: '/shop' },
                 { label: 'Ayurvedic Herbs', href: '/herbs' },
                 { label: 'Ayurvedic Blogs', href: '/blogs' },
+                ...knowledgeNavigationLinks().map(link => ({ label: link.label, href: link.path })),
                 { label: 'My Journal', href: '/journal' },
-                { label: 'Gallery & Testimonials', href: '/gallery' },
+                { label: 'Clinic Gallery', href: '/gallery' },
                 { label: 'Assessments', href: '/assessments' },
                 { label: 'Contact & Clinic Hours', href: '/contact' },
               ].map((link) => (

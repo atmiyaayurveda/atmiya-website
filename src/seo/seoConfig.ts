@@ -1,4 +1,6 @@
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
+import { publicCatalogueProduct } from '../utils/publicCatalogueCopy.ts';
+import { findPublishedKnowledgePage, knowledgeNavigationLinks, publishedKnowledgePages, publicKnowledgeLinks, knowledgeReviewers, KNOWLEDGE_DISCLAIMER } from './knowledgeRegistry.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
 import { getEffectiveProductDescription, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
 import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
@@ -137,7 +139,7 @@ function renderSnapshotShell(opts: {
   bodyHtml: string;
   faqs?: AeoFaqItem[];
 }): string {
-  const nav = `<nav aria-label="Primary"><a href="/">Home</a> | <a href="/consultations">Ayurvedic Consultations</a> | <a href="/doctors">Our Doctors</a> | <a href="/shop">Ayurvedic Medicine &amp; Shop</a> | <a href="/assessments">Ayurvedic Assessments</a> | <a href="/blogs">Ayurvedic Blogs</a> | <a href="/journal">My Journal</a> | <a href="/about">About Us</a> | <a href="/contact">Contact</a></nav>`;
+  const nav = `<nav aria-label="Primary"><a href="/">Home</a> | <a href="/consultations">Ayurvedic Consultations</a> | <a href="/doctors">Our Doctors</a> | <a href="/shop">Ayurvedic Medicine &amp; Shop</a> | <a href="/assessments">Ayurvedic Assessments</a> | <a href="/blogs">Ayurvedic Blogs</a>${knowledgeNavigationLinks().map(link => ` | <a href="${esc(link.path)}">${esc(link.label)}</a>`).join('')} | <a href="/journal">My Journal</a> | <a href="/about">About Us</a> | <a href="/contact">Contact</a></nav>`;
 
   const faqHtml =
     opts.faqs && opts.faqs.length > 0
@@ -459,7 +461,7 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
   const url = `${SITE_URL}/product/${product.slug}`;
   const image = resolveAbsoluteImageUrl(product.imageUrl);
   const displayTitle = getProductDisplayTitle(product);
-  const cleanDescription = getEffectiveProductDescription(product);
+  const cleanDescription = publicCatalogueProduct(product).shortDescription;
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -634,7 +636,7 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
 
 function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}): SeoResolution {
   const path = normalizePathname(rawPathname);
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
   const settings = ctx.settings;
   const doctors = ctx.doctors;
@@ -681,6 +683,46 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
       twitterCard: 'summary_large_image',
       jsonLd: [],
       bodySnapshotHtml: '',
+    };
+  }
+
+  const knowledge = findPublishedKnowledgePage(path);
+  if (knowledge) {
+    const { page, review } = knowledge;
+    const reviewers = knowledgeReviewers(review);
+    const title = `${page.title} | Atmiya Ayurveda`;
+    const body = page.sections.map(section =>
+      `<section><h2>${esc(section.heading)}</h2>${section.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>`
+    ).join('');
+    const related = publicKnowledgeLinks(page).map(link => `<li><a href="${esc(link.path)}">${esc(link.label)}</a></li>`).join('');
+    const refs = page.sources.map(source => `<li><a href="${esc(source.url)}">${esc(source.label)}</a></li>`).join('');
+    return {
+      statusCode: 200,
+      canonicalPath: path,
+      canonicalUrl: `${SITE_URL}${path}`,
+      title,
+      description: page.description,
+      keywords: '',
+      robots: 'index, follow, max-image-preview:large',
+      ogType: 'website',
+      ogImage: DEFAULT_OG_IMAGE,
+      twitterCard: 'summary_large_image',
+      jsonLd: [
+        baseOrg,
+        {
+          ...buildWebPageSchema({ path, name: title, description: page.description, type: page.category === 'hub' ? 'CollectionPage' : 'WebPage' }),
+          ...(page.category === 'symptom' || page.category === 'condition' ? { '@type': 'MedicalWebPage' } : {}),
+          reviewedBy: reviewers.map(reviewer => ({ '@type': 'Person', name: reviewer.name, url: SITE_URL + reviewer.path })),
+          lastReviewed: review.reviewedOn,
+          citation: page.sources.map(source => source.url),
+        },
+        buildBreadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Ayurvedic education', path: '/blogs' }, { name: page.title, path }]),
+      ],
+      bodySnapshotHtml: renderSnapshotShell({
+        h1: page.title,
+        intro: page.intro,
+        bodyHtml: `<p>Clinically reviewed by ${reviewers.map(reviewer => esc(reviewer.name)).join(' and ')} on ${esc(review.reviewedOn)}.</p>${body}<section><h2>Related resources</h2><ul>${related}</ul></section><section><h2>References</h2><ul>${refs}</ul><p><strong>Medical disclaimer:</strong> ${esc(KNOWLEDGE_DISCLAIMER)}</p></section>`,
+      }),
     };
   }
 
@@ -863,11 +905,11 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
   }
 
   if (path === '/gallery') {
-    const title = 'Clinic Gallery & Patient Testimonials | Atmiya Ayurveda Mumbai';
+    const title = 'Clinic Gallery | Atmiya Ayurveda Mumbai';
     const description =
-      'Watch patient testimonial videos and view clinic photographs from Atmiya Ayurveda in Andheri West & Malad West, Mumbai.';
+      'View clinic photographs and general gallery information from Atmiya Ayurveda.';
     const keywords =
-      'Atmiya Ayurveda gallery, Atmiya Ayurveda testimonials, Ayurvedic clinic Mumbai photos, patient stories Ayurveda Mumbai';
+      'Atmiya Ayurveda gallery, Ayurvedic clinic Mumbai photos';
     return {
       statusCode: 200,
       canonicalPath: '/gallery',
@@ -888,9 +930,9 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
         ]),
       ],
       bodySnapshotHtml: renderSnapshotShell({
-        h1: 'Clinic Gallery & Patient Testimonials — Atmiya Ayurveda',
+        h1: 'Clinic Gallery — Atmiya Ayurveda',
         intro: description,
-        bodyHtml: `<p><a href="/consultations">Book an in-person or online Ayurvedic consultation</a> or <a href="/shop">explore our herbal formulations</a>.</p>`,
+        bodyHtml: `<p>Clinic and event photographs.</p>`,
       }),
     };
   }
@@ -1593,7 +1635,11 @@ export function buildSitemapXml(ctx: SeoContextData): string {
       `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
   );
 
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
+  for (const {page, review} of publishedKnowledgePages()) {
+    entries.push(`  <url>\n    <loc>${escapeXml(SITE_URL + page.path)}</loc>\n    <lastmod>${review.reviewedOn}</lastmod>\n  </url>`);
+  }
+
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
   for (const product of products) {
     const lastmod = toIsoDate(product.updatedAt);
     entries.push(
@@ -1648,7 +1694,7 @@ export function buildRobotsTxt(): string {
 }
 
 export function buildLlmsTxt(ctx: SeoContextData): string {
-  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
+  const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings)).map(publicCatalogueProduct);
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
 
   const lines: string[] = [
@@ -1694,7 +1740,7 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     `- Ayurvedic Assessments: ${SITE_URL}/assessments`,
     `- Ayurvedic Blogs: ${SITE_URL}/blogs`,
     `- My Journal: ${SITE_URL}/journal`,
-    `- Clinic Gallery & Testimonials: ${SITE_URL}/gallery`,
+    `- Clinic Gallery: ${SITE_URL}/gallery`,
     `- About Us: ${SITE_URL}/about`,
     `- Contact: ${SITE_URL}/contact`,
     `- Medical Disclaimer: ${SITE_URL}/medical-disclaimer`,
@@ -1702,6 +1748,13 @@ export function buildLlmsTxt(ctx: SeoContextData): string {
     '## Frequently Asked Questions',
     ...ATMIYA_AEO_FAQS.flatMap((faq) => [`### ${faq.question}`, faq.answer, '']),
   ];
+
+  const approvedGuides = publishedKnowledgePages();
+  if (approvedGuides.length) {
+    lines.push('## Clinically Reviewed Education');
+    for (const {page} of approvedGuides) lines.push(`- [${page.title}](${SITE_URL}${page.path}): ${page.description}`);
+    lines.push('');
+  }
 
   if (products.length > 0) {
     lines.push('## Herbal Formulations');
