@@ -30,6 +30,14 @@ export interface Product {
   noPreservatives: boolean;
   published?: boolean; // when true (or undefined for legacy data) the product is live on the public site; false hides it
   featuredHerbId?: string;
+  manufacturer?: string;
+  marketer?: string;
+  ayushLicense?: string;
+  legalSellerName?: string;
+  sellerAddress?: string;
+  gstin?: string;
+  taxInclusiveText?: string;
+  reviews?: Array<{ author: string; rating: number; comment: string; date?: string }>;
   updatedAt: string;
 }
 

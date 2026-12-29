@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { ProductCategory } from '../types.ts';
+import { calculateShippingForQty } from '../utils/shipping.ts';
 import { GoldSeparator } from '../components/LuxuryChrome.tsx';
 import { ProductCard } from '../components/ProductCard.tsx';
 import { ShopComingSoon } from '../components/ShopComingSoon.tsx';
@@ -60,6 +61,14 @@ export const ShopPage: React.FC = () => {
     });
   }, [products, category, stockOnly, priceFilter, sortBy, search]);
 
+  const visibleCategories = useMemo(() => {
+    const present = new Set(products.map((p) => p.category));
+    const active = CATEGORIES.filter((c) => c === 'All Products' || present.has(c));
+    return active.length > 2 ? active : [];
+  }, [products]);
+  const prepaidStart = calculateShippingForQty(1, false, settings.shippingTiers);
+  const codStart = calculateShippingForQty(1, true, settings.shippingTiers);
+
   const recentProducts = useMemo(
     () =>
       recentlyViewed
@@ -74,10 +83,10 @@ export const ShopPage: React.FC = () => {
         <div className="max-w-7xl mx-auto">
           <div className="pb-8">
             <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
-              Atmiya Apothecary
+              Atmiya Shop
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-2">
-              Herbal <span className="text-[#E7D3A1]">Formulations</span>
+              Buy Ayurvedic Herbal <span className="text-[#E7D3A1]">Tablets Online</span>
             </h1>
           </div>
           <GoldSeparator className="mb-10" />
@@ -92,14 +101,13 @@ export const ShopPage: React.FC = () => {
       <div className="max-w-7xl mx-auto">
         <div className="pb-8">
           <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
-            Atmiya Apothecary
+            Atmiya Shop
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-2">
-            Herbal <span className="text-[#E7D3A1]">Formulations</span>
+            Buy Ayurvedic Herbal <span className="text-[#E7D3A1]">Tablets Online</span>
           </h1>
           <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
-            Sorted alphabetically by default. Formulations requiring practitioner guidance note their consultation requirement clearly; bespoke preparations list{' '}
-            <span className="font-medium text-[#E7D3A1]">Price on Consultation</span>.
+            Shop Ayurvedic herbal tablets from Atmiya Ayurveda, including Ashwagandha, Brahmi, Giloy and Shatavari. View ingredients, pack sizes and prices.
           </p>
         </div>
 
@@ -129,7 +137,7 @@ export const ShopPage: React.FC = () => {
                 }
                 className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input"
               >
-                <option value="all">All Price States</option>
+                <option value="all">Filter by price</option>
                 <option value="priced">Verified INR Price Only</option>
                 <option value="under1000">Under ₹1,000</option>
                 <option value="over1000">₹1,000 and Above</option>
@@ -165,22 +173,31 @@ export const ShopPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-4 border-t border-white/15">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-nav transition-[border-color,background-color] duration-200 whitespace-nowrap ${
-                  category === cat
-                    ? 'bg-[#C82B52]/85 text-[#FFFFFF] border border-white/40 font-semibold shadow-[0_8px_20px_-6px_rgba(200,43,82,0.55)]'
-                    : 'bg-white/6 text-[#D6D1E0] border border-white/15 hover:border-[#D4AF37]/60 hover:text-[#FFFFFF]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+          {visibleCategories.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-white/15">
+              {visibleCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-nav transition-[border-color,background-color] duration-200 whitespace-nowrap ${
+                    category === cat
+                      ? 'bg-[#C82B52]/85 text-[#FFFFFF] border border-white/40 font-semibold shadow-[0_8px_20px_-6px_rgba(200,43,82,0.55)]'
+                      : 'bg-white/6 text-[#D6D1E0] border border-white/15 hover:border-[#D4AF37]/60 hover:text-[#FFFFFF]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3 text-xs text-[#D6D1E0] flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="text-[#E7D3A1]">Delivery &amp; Payment:</strong> Online payment (UPI, cards, net banking) shipping starts at ₹{prepaidStart.toLocaleString('en-IN')}
+            {settings.codEnabled ? ` · Cash on Delivery starts at ₹${codStart.toLocaleString('en-IN')}` : ''}.
+          </span>
         </div>
 
         {/* Results */}

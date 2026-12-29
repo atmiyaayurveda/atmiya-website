@@ -1234,15 +1234,14 @@ export const CheckoutPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-2 font-medium text-sm">
                         <span className="flex items-center gap-2">
                           <CreditCard className="w-4 h-4 text-[#D4AF37]" />
-                          Cashfree Online Payment ({cashfreeEnv})
+                          Online Payment (UPI, Cards, Net Banking)
                         </span>
                         <span className="text-xs font-numeric text-[#E7D3A1]">
                           Shipping ₹{prepaidShipping.toLocaleString('en-IN')}
                         </span>
                       </div>
                       <p className="text-xs mt-1 text-[#D6D1E0]">
-                        UPI, Debit &amp; Credit Cards, and Net Banking via Cashfree server-verified
-                        checkout.
+                        Pay securely via UPI, Debit &amp; Credit Cards, or Net Banking. Total payable: ₹{(netSubtotal + prepaidShipping).toLocaleString('en-IN')}.
                       </p>
                       {!cashfreeConfigured && (
                         <p className="text-[11px] text-[#E7D3A1] mt-1.5">
@@ -1416,7 +1415,7 @@ export const CheckoutPage: React.FC = () => {
 
               <p className="text-[11px] text-[#D6D1E0] flex items-center gap-1.5 justify-center">
                 <Shield className="w-3.5 h-3.5 text-[#D4AF37]" />
-                Server-side price &amp; signature validation enabled.
+                Secure checkout via Cashfree &amp; Cash on Delivery.
               </p>
             </div>
           </div>

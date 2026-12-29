@@ -106,18 +106,14 @@ export const CookieConsentBanner: React.FC = () => {
         <aside
           role="region"
           aria-label="Cookie preferences"
-          className={`fixed z-[60] left-3 right-3 sm:left-auto sm:right-6 bottom-[calc(env(safe-area-inset-bottom,0px)+84px)] lg:bottom-6 sm:max-w-[440px] obsidian-glass rounded-[24px] p-5 border border-[#D4AF37]/35 text-[#F7F3EA] shadow-[0_24px_54px_-16px_rgba(12,6,20,0.78)] transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+          className={`fixed z-[60] left-2.5 right-2.5 sm:left-auto sm:right-6 bottom-[calc(env(safe-area-inset-bottom,0px)+10px)] lg:bottom-6 sm:max-w-[390px] obsidian-glass rounded-[18px] p-3.5 sm:p-4 border border-[#D4AF37]/35 text-[#F7F3EA] shadow-[0_24px_54px_-16px_rgba(12,6,20,0.78)] transition-all duration-[180ms] ease-out motion-reduce:transition-none motion-reduce:transform-none ${
             bannerEntered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
           }`}
         >
-          <div className="space-y-3.5">
-            <div className="space-y-1.5">
-              <h2 className="font-editorial text-xl font-medium text-[#FFFFFF] leading-tight">
-                Cookie preferences
-              </h2>
-              <p className="text-xs text-[#E8DFD0]/90 leading-relaxed">
-                We use essential cookies for sign-in, your cart, and checkout, plus optional preference
-                cookies to remember your wishlist and recently viewed formulations.{' '}
+          <div className="space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-[#E8DFD0]/90 leading-snug">
+                <strong className="text-[#FFFFFF] font-medium">Cookie preferences:</strong> Essential cookies for sign-in &amp; cart, plus optional preferences.{' '}
                 <a
                   href="/privacy-policy"
                   onClick={(e) => {
@@ -126,37 +122,36 @@ export const CookieConsentBanner: React.FC = () => {
                   }}
                   className="text-[#E7D3A1] underline underline-offset-2 hover:text-[#FFFFFF] focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
                 >
-                  Privacy Policy
+                  Privacy
                 </a>
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-[#D4AF37] text-[#24152F] border border-[#D4AF37] hover:bg-[#E7D3A1] text-xs font-nav uppercase tracking-[0.1em] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+                className="flex-1 min-h-[34px] px-3 py-1.5 rounded-full bg-[#D4AF37] text-[#24152F] border border-[#D4AF37] hover:bg-[#E7D3A1] text-[11px] font-nav uppercase tracking-[0.08em] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
                 Accept all
               </button>
               <button
                 type="button"
                 onClick={handleRejectOptional}
-                className="min-h-[42px] px-4 py-2 rounded-full bg-white/12 text-[#FFFFFF] border border-white/30 hover:bg-white/20 text-xs font-nav uppercase tracking-[0.1em] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+                className="flex-1 min-h-[34px] px-3 py-1.5 rounded-full bg-white/12 text-[#FFFFFF] border border-white/30 hover:bg-white/20 text-[11px] font-nav uppercase tracking-[0.08em] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
               >
-                Reject optional
+                Essential only
+              </button>
+              <button
+                ref={manageBtnRef}
+                type="button"
+                onClick={handleOpenManageFromBanner}
+                aria-label="Manage cookie preferences"
+                className="min-h-[34px] px-2.5 py-1.5 rounded-full bg-transparent text-[#E7D3A1] border border-[#D4AF37]/35 hover:bg-white/8 text-[11px] font-nav inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
-
-            <button
-              ref={manageBtnRef}
-              type="button"
-              onClick={handleOpenManageFromBanner}
-              className="w-full min-h-[38px] px-4 py-1.5 rounded-full bg-transparent text-[#E7D3A1] border border-[#D4AF37]/35 hover:bg-white/8 text-[11px] font-nav uppercase tracking-[0.12em] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-              Manage preferences
-            </button>
           </div>
         </aside>
       )}

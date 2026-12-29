@@ -249,7 +249,8 @@ export const ProductVisualFrame: React.FC<{
   name: string;
   packSize: string;
   className?: string;
-}> = ({ imageUrl, name, packSize, className = '' }) => {
+  priority?: boolean;
+}> = ({ imageUrl, name, packSize, className = '', priority = false }) => {
   const [imgFailed, setImgFailed] = React.useState(false);
 
   React.useEffect(() => {
@@ -263,8 +264,11 @@ export const ProductVisualFrame: React.FC<{
       >
         <img
           src={imageUrl}
-          alt={`${name} — Atmiya Ayurveda`}
-          loading="lazy"
+          alt={`Atmiya Ayurveda ${name} bottle`}
+          width={480}
+          height={480}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.03]"

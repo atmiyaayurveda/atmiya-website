@@ -1,3 +1,8 @@
+import { getStoredCookieConsent } from './cookies.ts';
+
+// Kept disabled by default until clinic approves enabling analytics measurement.
+export const ANALYTICS_ENABLED = false;
+
 export type AtmiyaAnalyticsEvent =
   | 'consultation_booking_start'
   | 'consultation_booking_complete'
@@ -6,6 +11,7 @@ export type AtmiyaAnalyticsEvent =
   | 'contact_form_complete'
   | 'view_item'
   | 'add_to_cart'
+  | 'begin_checkout'
   | 'purchase';
 
 const FORBIDDEN_PII_KEYS = new Set([
@@ -53,7 +59,8 @@ export function trackEvent(
   eventName: AtmiyaAnalyticsEvent,
   params: Record<string, unknown> = {}
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !ANALYTICS_ENABLED) return;
+  if (!getStoredCookieConsent()?.preferences) return;
   const safeParams = sanitizeAnalyticsParams(params);
   try {
     if (Array.isArray(window.dataLayer)) {

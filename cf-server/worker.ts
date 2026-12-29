@@ -93,9 +93,21 @@ export default {
       });
     }
 
-    // 0b. Canonical HTTPS hostname redirect (www -> non-www)
+    // 0b. Canonical HTTPS hostname redirect (www -> non-www) & canonical path redirects
     if (url.hostname === 'www.atmiyaayurveda.com') {
       return Response.redirect(`https://atmiyaayurveda.com${pathname}${url.search}`, 301);
+    }
+    if (pathname === '/index.html') {
+      return Response.redirect(`${url.origin}/${url.search}`, 301);
+    }
+    if (pathname === '/blogs/art-1798020226261') {
+      return Response.redirect(
+        `${url.origin}/blogs/after-15-years-of-ayurveda-still-a-student${url.search}`,
+        301,
+      );
+    }
+    if (pathname.length > 1 && pathname.endsWith('/') && !pathname.startsWith('/api/')) {
+      return Response.redirect(`${url.origin}${pathname.slice(0, -1)}${url.search}`, 301);
     }
 
     if (pathname.startsWith('/api/')) {
@@ -183,7 +195,16 @@ export default {
       STATIC_FILE_EXT_RE.test(pathname)
     ) {
       if (env.ASSETS) {
-        return env.ASSETS.fetch(request);
+        const assetResp = await env.ASSETS.fetch(request);
+        if (
+          assetResp.ok &&
+          /^\/assets\/.*-[A-Za-z0-9_-]{6,}\.(js|css|woff2?|png|jpe?g|webp|svg)$/i.test(pathname)
+        ) {
+          const headers = new Headers(assetResp.headers);
+          headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+          return new Response(assetResp.body, { status: assetResp.status, headers });
+        }
+        return assetResp;
       }
       return new Response('Not found', { status: 404 });
     }

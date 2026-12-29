@@ -3,6 +3,7 @@ import { ArrowUpRight, Eye, Heart, MessageCircle, Minus, Plus, ShoppingBag } fro
 import { useStore } from '../context/StoreContext.tsx';
 import type { Product } from '../types.ts';
 import { formatProductPrice } from '../utils/display.ts';
+import { getProductCardSummary, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
 import { ProductVisualFrame } from './BotanicalArt.tsx';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
@@ -10,6 +11,15 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const [addError, setAddError] = useState<string | null>(null);
   const cartQty = cart.find((i) => i.productId === product.id)?.quantity || 0;
   const isWishlisted = wishlist.includes(product.id);
+  const displayTitle = getProductDisplayTitle(product);
+  const cardSummary = getProductCardSummary(product);
+  const productHref = `/product/${product.slug}`;
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      navigate(productHref);
+    }
+  };
   const hasVerifiedPrice = typeof product.price === 'number' && product.price > 0;
   const effectivelyInStock = product.inStock && product.stockCount > 1;
   const isLowStock = effectivelyInStock && product.stockCount <= 10;
@@ -19,19 +29,19 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     <article className="obsidian-glass obsidian-glass-interactive group flex flex-col rounded-[24px] border border-white/20 hover:border-[#D4AF37]/60 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden lavender-shadow">
       {/* Top Media Well */}
       <div className="relative aspect-[4/3] bg-gradient-to-b from-white/[0.04] to-transparent p-5 overflow-hidden border-b border-white/15">
-        <button
-          type="button"
-          onClick={() => navigate(`/product/${product.slug}`)}
+        <a
+          href={productHref}
+          onClick={handleLinkClick}
           className="w-full h-full block text-left"
-          aria-label={`View details for ${product.name}`}
+          aria-label={`View details for ${displayTitle}`}
         >
           <ProductVisualFrame
             imageUrl={product.imageUrl}
-            name={product.name}
+            name={displayTitle}
             packSize={product.packSize}
             className="w-full h-full"
           />
-        </button>
+        </a>
 
         {/* Top-Left Stock Highlight Badge */}
         {(isLowStock || !effectivelyInStock) && (
@@ -104,21 +114,21 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
           </div>
 
           <div className="mt-2.5 flex items-baseline justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => navigate(`/product/${product.slug}`)}
+            <a
+              href={productHref}
+              onClick={handleLinkClick}
               className="font-editorial text-2xl font-medium text-[#FFFFFF] hover:text-[#E7D3A1] text-left leading-tight transition-colors"
             >
-              {product.name}
-            </button>
+              {displayTitle}
+            </a>
             <span className="font-numeric text-[15px] font-semibold text-[#E7D3A1] whitespace-nowrap shrink-0">
               {hasVerifiedPrice ? `₹${product.price!.toLocaleString('en-IN')}` : formatProductPrice(product.price)}
             </span>
           </div>
 
           <p className="mt-1 text-xs font-nav text-[#D6D1E0]">{product.packSize}</p>
-          <p className="mt-3 font-body text-sm text-[#E2DFEB] leading-relaxed line-clamp-2">
-            {product.shortDescription.replace(/\s*Official label details(?: and pricing)? pending\.?/i, '').trim() || 'Classical Ayurvedic botanical formulation.'}
+          <p className="mt-2.5 font-body text-sm text-[#E2DFEB] leading-relaxed line-clamp-2">
+            {cardSummary}
           </p>
 
           {product.requiresConsultation && (
@@ -183,15 +193,15 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => navigate(`/product/${product.slug}`)}
-              aria-label={`View full details for ${product.name}`}
+            <a
+              href={productHref}
+              onClick={handleLinkClick}
+              aria-label={`View full details for ${displayTitle}`}
               className="min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold ivory-pill-btn inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-[background-color,border-color,transform] duration-200"
             >
               Details
               <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
+            </a>
           </div>
           {addError && (
             <p role="alert" className="text-[11px] text-[#FFB3C6] leading-snug">

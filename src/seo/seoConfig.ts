@@ -1,5 +1,6 @@
 import { DEFAULT_ABOUT_US_CONFIG } from '../data/aboutDefaults.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
+import { getEffectiveProductDescription, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
 import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
 import { CLINIC_PAGES, CLINIC_DOCTORS, CLINIC_SERVICES, clinicFaqs, publishedClinicDetail, NADI_INTRO, NADI_VISIT, NADI_LIMITS, NADI_FAQS } from './clinicSeoContent.ts';
 
@@ -153,7 +154,7 @@ function renderSnapshotShell(opts: {
     VERIFIED_CONTACT.email
   )} · Instagram: ${esc(
     VERIFIED_CONTACT.instagramHandle
-  )}</p><p><a href="/medical-disclaimer">Medical Disclaimer</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms</a></p></footer>`;
+  )}</p><p><a href="/shipping-policy">Shipping Policy</a> | <a href="/refund-policy">Refund Policy</a> | <a href="/medical-disclaimer">Medical Disclaimer</a> | <a href="/privacy-policy">Privacy Policy</a> | <a href="/terms">Terms</a></p></footer>`;
 }
 
 export interface SeoResolution {
@@ -457,12 +458,14 @@ export function buildWebPageSchema(opts: {
 export function buildProductSchema(product: Product): Record<string, unknown> {
   const url = `${SITE_URL}/product/${product.slug}`;
   const image = resolveAbsoluteImageUrl(product.imageUrl);
+  const displayTitle = getProductDisplayTitle(product);
+  const cleanDescription = getEffectiveProductDescription(product);
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     '@id': `${url}#product`,
-    name: product.name,
-    description: product.shortDescription || product.fullDescription,
+    name: displayTitle,
+    description: cleanDescription,
     sku: product.id,
     category: product.category,
     image: [
@@ -521,7 +524,115 @@ export function buildArticleSchema(article: JournalArticle): Record<string, unkn
   };
 }
 
+const BLOG_SLUG_ALIASES: Record<string, string> = {
+  'art-1798020226261': 'after-15-years-of-ayurveda-still-a-student',
+};
+
+function canonicalArticleSlug(slug: string): string {
+  return BLOG_SLUG_ALIASES[slug] || slug;
+}
+
+const KEYWORD_SEO_OVERRIDES: Record<string, { title: string; description: string }> = {
+  '/': {
+    title: 'Ayurvedic Clinic in Mumbai: Consultations & Herbs | Atmiya',
+    description: 'Visit Atmiya Ayurveda in Andheri West or Malad West, Mumbai. Book an in-person or online Ayurvedic consultation, or shop our herbal tablets.',
+  },
+  '/shop': {
+    title: 'Buy Ayurvedic Herbal Tablets Online | Atmiya Ayurveda',
+    description: 'Shop Ayurvedic herbal tablets from Atmiya Ayurveda, including Ashwagandha, Brahmi, Giloy and Shatavari. View ingredients, pack sizes and prices.',
+  },
+  '/product/ashwagandha': {
+    title: 'Ashwagandha Tablets 250 mg | Atmiya Ayurveda',
+    description: 'Buy Atmiya Ayurveda Ashwagandha tablets with 250 mg Withania somnifera root extract. Check the price, ingredients, usage and precautions.',
+  },
+  '/product/brahmi': {
+    title: 'Brahmi (Bacopa Monnieri) Tablets | Atmiya Ayurveda',
+    description: 'Buy Atmiya Ayurveda Brahmi ghan tablets, 60 tablets, each with 250 mg Bacopa monnieri extract. See the price, ingredients and usage instructions.',
+  },
+  '/product/giloy': {
+    title: 'Giloy Tablets (Guduchi Ghan Vati) | Atmiya Ayurveda',
+    description: 'Buy 60 Giloy (Guduchi) ghan tablets from Atmiya Ayurveda. Each tablet has 250 mg Tinospora cordifolia stem extract. View price and usage.',
+  },
+  '/product/gudmar': {
+    title: 'Gudmar (Gurmar) Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Gudmar ghan tablets from Atmiya Ayurveda, each with 250 mg Gymnema sylvestre leaf extract. Check ingredients, price and precautions.',
+  },
+  '/product/neem': {
+    title: 'Neem Leaf Extract Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Neem ghan tablets from Atmiya Ayurveda. Each contains 250 mg Azadirachta indica leaf extract. See the price, usage and precautions.',
+  },
+  '/product/safed-musli-ghan-tablet': {
+    title: 'Safed Musli Ghan Tablets | Atmiya Ayurveda',
+    description: 'Buy Atmiya Ayurveda Safed Musli ghan tablets with 250 mg Asparagus adscendens root extract. View the ingredients, price and usage instructions.',
+  },
+  '/product/shatavari-ghan-tablet': {
+    title: 'Shatavari Ghan Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Shatavari ghan tablets from Atmiya Ayurveda, each with 250 mg Asparagus racemosus root extract. Check the price, ingredients and usage.',
+  },
+  '/product/shrigru-ghan-tablet': {
+    title: 'Moringa (Shigru) Leaf Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Shrigru ghan tablets containing 250 mg Moringa oleifera leaf extract each. View the price, ingredients and usage at Atmiya Ayurveda.',
+  },
+  '/product/tulsi-ghan-tablet': {
+    title: 'Tulsi Extract Ghan Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Tulsi ghan tablets from Atmiya Ayurveda. Each tablet contains 250 mg Ocimum sanctum leaf extract. See the price, usage and precautions.',
+  },
+  '/consultations': {
+    title: 'Ayurvedic Consultation in Mumbai & Online | Atmiya Ayurveda',
+    description: 'Book an Ayurvedic consultation in Mumbai with Dr. Sahaj Shah or Dr. Pranita Shah. Clinic visits are ₹1,500; online first visits are ₹1,000.',
+  },
+  '/ayurvedic-clinic-andheri-west': {
+    title: 'Ayurvedic Clinic in Andheri West, Mumbai | Atmiya Ayurveda',
+    description: 'Book an Ayurvedic doctor in Andheri West (Amboli), Mumbai. Atmiya Ayurveda offers consultations with Nadi Pariksha by appointment for ₹1,500.',
+  },
+  '/ayurvedic-clinic-malad-west': {
+    title: 'Ayurvedic Clinic in Malad West, Mumbai | Atmiya Ayurveda',
+    description: 'Book an Ayurvedic consultation in Malad West, Mumbai with Dr. Sahaj Shah or Dr. Pranita Shah. Learn about Nadi Pariksha and appointment booking.',
+  },
+  '/nadi-pariksha-mumbai': {
+    title: 'Nadi Pariksha in Mumbai: Ayurvedic Pulse Reading | Atmiya',
+    description: 'Learn about Nadi Pariksha at Atmiya Ayurveda in Mumbai. Pulse reading is included in the ₹1,500 first in-person consultation, by appointment.',
+  },
+  '/online-consultation': {
+    title: 'Online Ayurvedic Consultation in India | Atmiya Ayurveda',
+    description: 'Book an online video consultation with Atmiya Ayurveda for diet, lifestyle and herbal guidance. First visit ₹1,000; follow-up ₹350.',
+  },
+  '/panchakarma-consultation': {
+    title: 'Panchakarma Consultation in Mumbai | Atmiya Ayurveda',
+    description: 'Book a Panchakarma consultation in Mumbai at Atmiya Ayurveda. Our Ayurvedic doctors consider Panchakarma only after an individual evaluation.',
+  },
+  '/doctors': {
+    title: 'Ayurvedic Doctors in Mumbai | Atmiya Ayurveda',
+    description: 'Meet Dr. Sahaj Shah and Dr. Pranita Shah, Ayurvedic doctors at Atmiya Ayurveda in Mumbai, and see their qualifications and consultation options.',
+  },
+  '/doctors/dr-pranita-shah': {
+    title: 'Dr. Pranita Shah: Female Ayurvedic Doctor Mumbai | Atmiya',
+    description: 'Dr. Pranita Shah, BAMS, MD Kayachikitsa, offers Ayurvedic consultations in Mumbai and online. Read about her training and book an appointment.',
+  },
+  '/herbs': {
+    title: 'Ayurvedic Herbs Guide: Botanical Names | Atmiya Ayurveda',
+    description: 'Learn about common Ayurvedic herbs, including their botanical names, the plant parts used and their traditional place in Ayurveda.',
+  },
+  '/blogs/understanding-nadi-pariksha': {
+    title: 'What Is Nadi Pariksha in Ayurveda? | Atmiya Ayurveda',
+    description: 'Understand what happens during Nadi Pariksha, the traditional Ayurvedic pulse assessment, and how it is used alongside your medical history.',
+  },
+};
+
 export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}): SeoResolution {
+  const res = resolveSeoForRouteInner(rawPathname, ctx);
+  const override = res.statusCode === 200 ? KEYWORD_SEO_OVERRIDES[res.canonicalPath] : undefined;
+  if (override) {
+    return {
+      ...res,
+      title: override.title,
+      description: override.description,
+    };
+  }
+  return res;
+}
+
+function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}): SeoResolution {
   const path = normalizePathname(rawPathname);
   const products = (ctx.products || []).filter((p) => isPublicProduct(p, ctx.settings));
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
@@ -1289,19 +1400,21 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
     const slug = path.slice('/product/'.length);
     const product = products.find((p) => p.slug === slug);
     if (product) {
+      const displayTitle = getProductDisplayTitle(product);
+      const cleanDescription = getEffectiveProductDescription(product);
       const priceSnippet =
         typeof product.price === 'number' && product.price > 0
           ? ` Price: ₹${product.price}.`
           : '';
-      const description = `${product.shortDescription || product.fullDescription}${priceSnippet}`.slice(0, 160);
-      const title = `${product.name} — Ayurvedic ${product.category} | Atmiya Ayurveda`;
+      const description = `${cleanDescription}${priceSnippet}`.slice(0, 160);
+      const title = `${displayTitle} | Atmiya Ayurveda`;
       return {
         statusCode: 200,
         canonicalPath: `/product/${product.slug}`,
         canonicalUrl: `${SITE_URL}/product/${product.slug}`,
         title,
         description,
-        keywords: `${product.name}, ${product.category}, Ayurvedic medicine, herbal formulation, Atmiya Ayurveda`,
+        keywords: `${displayTitle}, ${product.category}, Ayurvedic medicine, herbal formulation, Atmiya Ayurveda`,
         robots: 'index, follow, max-image-preview:large',
         ogType: 'product',
         ogImage: resolveAbsoluteImageUrl(product.imageUrl),
@@ -1312,19 +1425,19 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
           buildBreadcrumbSchema([
             { name: 'Home', path: '/' },
             { name: 'Shop', path: '/shop' },
-            { name: product.name, path: `/product/${product.slug}` },
+            { name: displayTitle, path: `/product/${product.slug}` },
           ]),
         ],
         bodySnapshotHtml: renderSnapshotShell({
-          h1: product.name,
-          intro: product.shortDescription || product.fullDescription,
+          h1: displayTitle,
+          intro: cleanDescription,
           bodyHtml: `<section><p><strong>Category:</strong> ${esc(product.category)}</p>${
             typeof product.price === 'number' && product.price > 0
               ? `<p><strong>Price:</strong> ₹${product.price} (${product.inStock ? 'In Stock' : 'Out of Stock'})</p>`
               : ''
-          }<p>${esc(product.fullDescription)}</p><h2>Precautions</h2><p>${esc(
+          }<p><strong>Ingredients:</strong> ${esc(product.ingredients)}</p><p><strong>Usage:</strong> ${esc(product.usageInstructions)}</p><h2>Precautions</h2><p>${esc(
             product.precautions
-          )}</p></section>`,
+          )}</p><p><a href="/shop">Back to Shop</a> · <a href="/consultations">Book Consultation</a></p></section>`,
         }),
       };
     }
@@ -1353,14 +1466,15 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
   if (path.startsWith('/blogs/') || path.startsWith('/journal/')) {
     const isBlogs = path.startsWith('/blogs/');
     const slug = path.slice(isBlogs ? '/blogs/'.length : '/journal/'.length);
-    const article = articles.find((a) => a.slug === slug);
+    const article = articles.find((a) => canonicalArticleSlug(a.slug) === canonicalArticleSlug(slug) || a.slug === slug);
     if (article) {
+      const cSlug = canonicalArticleSlug(article.slug);
       const title = `${article.title} | Atmiya Ayurveda Blogs`;
       const description = (article.excerpt || article.content[0] || '').slice(0, 160);
       return {
         statusCode: 200,
-        canonicalPath: `/blogs/${article.slug}`,
-        canonicalUrl: `${SITE_URL}/blogs/${article.slug}`,
+        canonicalPath: `/blogs/${cSlug}`,
+        canonicalUrl: `${SITE_URL}/blogs/${cSlug}`,
         title,
         description,
         keywords: `${article.title}, ${article.category}, Ayurveda, Atmiya Ayurveda`,
@@ -1370,11 +1484,11 @@ export function resolveSeoForRoute(rawPathname: string, ctx: SeoContextData = {}
         twitterCard: 'summary_large_image',
         jsonLd: [
           baseOrg,
-          buildArticleSchema(article),
+          buildArticleSchema({ ...article, slug: cSlug }),
           buildBreadcrumbSchema([
             { name: 'Home', path: '/' },
             { name: 'Blogs', path: '/blogs' },
-            { name: article.title, path: `/blogs/${article.slug}` },
+            { name: article.title, path: `/blogs/${cSlug}` },
           ]),
         ],
         bodySnapshotHtml: renderSnapshotShell({
@@ -1492,8 +1606,9 @@ export function buildSitemapXml(ctx: SeoContextData): string {
   const articles = (ctx.articles || []).filter((a) => isPublicArticle(a));
   for (const article of articles) {
     const lastmod = toIsoDate(article.publishedDate);
+    const cSlug = canonicalArticleSlug(article.slug);
     entries.push(
-      `  <url>\n    <loc>${escapeXml(`${SITE_URL}/blogs/${article.slug}`)}</loc>${
+      `  <url>\n    <loc>${escapeXml(`${SITE_URL}/blogs/${cSlug}`)}</loc>${
         lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''
       }\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`
     );

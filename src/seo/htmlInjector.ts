@@ -76,12 +76,12 @@ export function injectSeoIntoHtml(html: string, seo: SeoResolution): string {
 
   out = out.replace(/<\/head>/i, `${injectedBlock}\n  </head>`);
 
-  // Inject semantic HTML snapshot inside <div id="root"> for non-JS crawlers & AI engines.
-  // React createRoot() cleanly replaces everything inside #root when JS executes.
+  // Inject visible semantic HTML inside <div id="root"> so visitors and search engines
+  // receive the same normal, visible content before React hydrates.
   if (seo.bodySnapshotHtml) {
     out = out.replace(
       /<div id="root"><\/div>/i,
-      `<div id="root"><div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${seo.bodySnapshotHtml}</div></div>`
+      `<div id="root"><div style="max-width:72rem;margin:0 auto;padding:2.5rem 1.25rem;color:#F7F3EA;font-family:'DM Sans',system-ui,-apple-system,sans-serif;line-height:1.65">${seo.bodySnapshotHtml}</div></div>`
     );
   }
 

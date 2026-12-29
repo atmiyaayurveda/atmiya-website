@@ -3,10 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { AtmiyaChat } from './components/AtmiyaChat/AtmiyaChat.tsx';
 import { CookieConsentBanner } from './components/CookieConsentBanner.tsx';
 import { AppVersionWatcher } from './components/AppVersionWatcher.tsx';
 import { Footer } from './components/Footer.tsx';
@@ -14,35 +13,35 @@ import { LiquidGlassEngine } from './components/LiquidGlassEngine.tsx';
 import { MobilePushMenu } from './components/MobilePushMenu.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Overlays } from './components/Overlays.tsx';
-import { AccountPage } from './pages/AccountPage.tsx';
-import { AdminPage } from './pages/AdminPage.tsx';
-import { CartPage, CheckoutPage, OrderConfirmationPage } from './pages/CartAndCheckoutPages.tsx';
-import {
-  ArticleDetailPage,
-  BlogsPage,
-  ConsultationsPage,
-  ContactPage,
-  DoctorsPage,
-  JournalPage,
-  PhilosophyPage,
-  PolicyPage,
-} from './pages/EditorialPages.tsx';
 import { HomePage } from './pages/HomePage.tsx';
-import { NotFoundPage } from './pages/NotFoundPage.tsx';
-import {
-  AndheriWestClinicPage,
-  MaladWestClinicPage,
-  DoctorDetailPage,
-  HerbsPage,
-  NadiParikshaPage,
-  OnlineConsultationPage,
-  PanchakarmaConsultationPage,
-} from './pages/SeoLandingPages.tsx';
-import { AssessmentsPage } from './pages/AssessmentsPage.tsx';
-import { GalleryPage } from './pages/GalleryPage.tsx';
-import { ProductDetailPage } from './pages/ProductDetailPage.tsx';
-import { ShopPage } from './pages/ShopPage.tsx';
 import { SeoHead } from './components/SeoHead.tsx';
+
+const AtmiyaChat = lazy(() => import('./components/AtmiyaChat/AtmiyaChat.tsx').then((m) => ({ default: m.AtmiyaChat })));
+const AccountPage = lazy(() => import('./pages/AccountPage.tsx').then((m) => ({ default: m.AccountPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage.tsx').then((m) => ({ default: m.AdminPage })));
+const CartPage = lazy(() => import('./pages/CartAndCheckoutPages.tsx').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('./pages/CartAndCheckoutPages.tsx').then((m) => ({ default: m.CheckoutPage })));
+const OrderConfirmationPage = lazy(() => import('./pages/CartAndCheckoutPages.tsx').then((m) => ({ default: m.OrderConfirmationPage })));
+const ArticleDetailPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.ArticleDetailPage })));
+const BlogsPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.BlogsPage })));
+const ConsultationsPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.ConsultationsPage })));
+const ContactPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.ContactPage })));
+const DoctorsPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.DoctorsPage })));
+const JournalPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.JournalPage })));
+const PhilosophyPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.PhilosophyPage })));
+const PolicyPage = lazy(() => import('./pages/EditorialPages.tsx').then((m) => ({ default: m.PolicyPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage.tsx').then((m) => ({ default: m.NotFoundPage })));
+const AndheriWestClinicPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.AndheriWestClinicPage })));
+const MaladWestClinicPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.MaladWestClinicPage })));
+const DoctorDetailPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.DoctorDetailPage })));
+const HerbsPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.HerbsPage })));
+const NadiParikshaPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.NadiParikshaPage })));
+const OnlineConsultationPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.OnlineConsultationPage })));
+const PanchakarmaConsultationPage = lazy(() => import('./pages/SeoLandingPages.tsx').then((m) => ({ default: m.PanchakarmaConsultationPage })));
+const AssessmentsPage = lazy(() => import('./pages/AssessmentsPage.tsx').then((m) => ({ default: m.AssessmentsPage })));
+const GalleryPage = lazy(() => import('./pages/GalleryPage.tsx').then((m) => ({ default: m.GalleryPage })));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.tsx').then((m) => ({ default: m.ProductDetailPage })));
+const ShopPage = lazy(() => import('./pages/ShopPage.tsx').then((m) => ({ default: m.ShopPage })));
 
 const AppRouter: React.FC = () => {
   const { currentPath, navigate, cartOpen, searchOpen } = useStore();
@@ -297,7 +296,9 @@ const AppRouter: React.FC = () => {
     return (
       <div className="relative min-h-screen flex flex-col">
         <SeoHead />
-        <main className="flex-1">{renderPage()}</main>
+        <main className="flex-1">
+          <Suspense fallback={<div className="min-h-[60vh]" />}>{renderPage()}</Suspense>
+        </main>
         <Overlays />
       </div>
     );
@@ -369,7 +370,9 @@ const AppRouter: React.FC = () => {
                 : undefined
             }
           >
-            <main className="flex-1 relative z-[1]">{renderPage()}</main>
+            <main className="flex-1 relative z-[1]">
+              <Suspense fallback={<div className="min-h-[60vh]" />}>{renderPage()}</Suspense>
+            </main>
             <div className="relative z-[1]">
               <Footer />
             </div>
@@ -392,7 +395,9 @@ const AppRouter: React.FC = () => {
       <Overlays />
       <CookieConsentBanner />
       <AppVersionWatcher />
-      <AtmiyaChat />
+      <Suspense fallback={null}>
+        <AtmiyaChat />
+      </Suspense>
     </div>
   );
 };
