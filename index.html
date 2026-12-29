@@ -39,18 +39,20 @@
     <div
       id="atmiya-boot-loader"
       aria-hidden="true"
-      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%, #24152F 0%, #0D0716 70%, #07040C 100%);color:#F7F3EA;font-family:'Cormorant Garamond',Georgia,serif;transition:opacity 220ms ease;pointer-events:none;"
+      style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 35%, #3B1E47 0%, #1F102B 65%, #12081B 100%);color:#F7F3EA;font-family:'Cormorant Garamond',Georgia,serif;transition:opacity 220ms ease;pointer-events:none;"
     >
       <img
         src="/assets/atmiya/tm-hexagon-ivory.png"
         alt=""
         width="48"
         height="48"
-        style="width:48px;height:48px;object-fit:contain;opacity:0.92;"
+        style="width:48px;height:48px;object-fit:contain;opacity:0.95;"
       />
       <span style="font-size:1.25rem;letter-spacing:0.14em;text-transform:uppercase;color:#E7D3A1;">
         Atmiya Ayurveda
       </span>
+      <span style="width:24px;height:24px;border-radius:9999px;border:2px solid rgba(231,211,161,0.25);border-top-color:#E7D3A1;animation:atmiyaSpin 0.8s linear infinite;"></span>
+      <style>@keyframes atmiyaSpin{to{transform:rotate(360deg)}}</style>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
