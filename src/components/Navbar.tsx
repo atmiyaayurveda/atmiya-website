@@ -156,12 +156,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Floating Top Pill Navbar */}
       <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none">
         <div
-          data-lg-surface="0"
-          data-lg-chrome="1"
-          data-lg-light={isLight ? '1' : '0'}
-          data-lg-veil="0.95"
-          className={`pointer-events-auto max-w-7xl mx-auto rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3 transition-shadow duration-300 ${
-            scrolled ? 'shadow-[0_14px_38px_-14px_rgba(36,21,47,0.28)]' : ''
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3 bg-[#140A1E] border border-[#D4AF37]/35 transition-shadow duration-300 ${
+            scrolled ? 'shadow-[0_14px_38px_-14px_rgba(0,0,0,0.75)]' : ''
           }`}
         >
           {/* Left: Brand Logo (icon only, no text) */}
