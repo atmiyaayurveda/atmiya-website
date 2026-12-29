@@ -24,8 +24,8 @@ export const CityConsultationPage: React.FC<CityConsultationPageProps> = ({ city
   };
 
   return (
-    <main className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-7">
+    <main className="bg-transparent text-[#FFFFFF] pt-20 sm:pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-5 sm:space-y-7">
         {/* Visible Breadcrumbs: Home > Online Consultation > City */}
         <nav
           aria-label="Breadcrumb"
@@ -62,14 +62,14 @@ export const CityConsultationPage: React.FC<CityConsultationPageProps> = ({ city
         )}
 
         {/* Header */}
-        <header className="obsidian-glass rounded-[28px] p-7 sm:p-11 border border-white/20 space-y-5">
+        <header className="obsidian-glass rounded-[28px] p-5 sm:p-11 border border-white/20 space-y-3.5 sm:space-y-5">
           <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
             Atmiya Ayurveda · {city.cityName}
           </p>
-          <h1 className="font-editorial text-3xl sm:text-5xl font-medium leading-tight text-[#FFFFFF]">
+          <h1 className="font-editorial text-2xl sm:text-5xl font-medium leading-tight text-[#FFFFFF]">
             {city.h1}
           </h1>
-          <p className="text-base text-[#E2DFEB] leading-relaxed max-w-3xl">{city.intro}</p>
+          <p className="text-sm sm:text-base text-[#E2DFEB] leading-relaxed max-w-3xl">{city.intro}</p>
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <a
               href="/consultations"
