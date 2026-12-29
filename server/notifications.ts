@@ -350,6 +350,7 @@ export async function dispatchOrderNotifications(
         { variableKey: 'products', variableValue: productsSummary },
         { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
         { variableKey: 'payment', variableValue: paymentSummary },
+        { variableKey: 'status', variableValue: order.status || 'Confirmed' },
       ],
     });
     if (waRes === 'sent') {
@@ -433,6 +434,7 @@ export async function dispatchOrderStatusUpdate(
         { variableKey: 'products', variableValue: productsSummary },
         { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
         { variableKey: 'payment', variableValue: paymentAndStatus },
+        { variableKey: 'status', variableValue: order.status || 'Updated' },
       ],
     });
     if (waRes === 'sent') result.whatsapp = 'sent';

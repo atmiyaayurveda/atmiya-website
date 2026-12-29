@@ -135,6 +135,7 @@ export type NotificationDeliveryStatus = {
   businessEmail: 'sent' | 'not_configured';
   customerEmail: 'sent' | 'not_configured';
   whatsapp: 'sent' | 'not_configured';
+  whatsappError?: string;
 };
 
 export interface OrderRecord {

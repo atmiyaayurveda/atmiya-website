@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from './context/StoreContext.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AtmiyaChat } from './components/AtmiyaChat/AtmiyaChat.tsx';
 import { CookieConsentBanner } from './components/CookieConsentBanner.tsx';
+import { AppVersionWatcher } from './components/AppVersionWatcher.tsx';
 import { Footer } from './components/Footer.tsx';
 import { LiquidGlassEngine } from './components/LiquidGlassEngine.tsx';
 import { MobilePushMenu } from './components/MobilePushMenu.tsx';
@@ -388,6 +389,7 @@ const AppRouter: React.FC = () => {
       {/* Cart & Search Overlays remain scoped independently outside push transform */}
       <Overlays />
       <CookieConsentBanner />
+      <AppVersionWatcher />
       <AtmiyaChat />
     </div>
   );

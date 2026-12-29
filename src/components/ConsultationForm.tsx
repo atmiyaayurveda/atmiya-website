@@ -203,7 +203,9 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [pinCode, setPinCode] = useState('');
   const [city, setCity] = useState('');
+  const [stateName, setStateName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [message, setMessage] = useState('');
   const [consent, setConsent] = useState(false);
@@ -515,6 +517,21 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   const selectedDoctor =
     availableDoctors.find((d) => d.id === doctorId) || availableDoctors[0];
 
+  // Auto-fill city and state from PIN / Zip code using India Post API proxy
+  useEffect(() => {
+    const cleanPin = pinCode.trim();
+    if (!/^\d{6}$/.test(cleanPin)) return;
+    const controller = new AbortController();
+    fetch(`/api/pincode/${cleanPin}`, { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data: { city?: string; state?: string }) => {
+        if (data.city) setCity(data.city);
+        if (data.state) setStateName(data.state);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [pinCode]);
+
   const handleBookAndPay = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -526,7 +543,9 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
     if (!dateOfBirth.trim()) missing.push('Date of Birth');
     if (!phone.trim()) missing.push('Phone Number');
     if (!email.trim()) missing.push('Email Address');
+    if (!pinCode.trim()) missing.push('PIN / Zip Code');
     if (!city.trim()) missing.push('City');
+    if (!stateName.trim()) missing.push('State');
     if (!consent) missing.push('Consent checkbox');
 
     if (missing.length > 0) {
@@ -564,7 +583,9 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           fullName,
           phone,
           email,
-          city,
+          pinCode: pinCode.trim(),
+          city: city.trim(),
+          state: stateName.trim(),
           dateOfBirth: parsedDobYmd,
           couponCode: appliedCoupon?.code || null,
           consultationMode,
@@ -1139,6 +1160,22 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
 
           <label className="block space-y-1.5">
             <span className="text-xs font-nav tracking-[0.06em] uppercase text-[#E8DFD0]">
+              PIN / Zip Code *
+            </span>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={10}
+              required
+              value={pinCode}
+              onChange={(e) => setPinCode(e.target.value)}
+              placeholder="400053"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input font-numeric"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-nav tracking-[0.06em] uppercase text-[#E8DFD0]">
               City *
             </span>
             <input
@@ -1147,6 +1184,20 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder="Mumbai / City"
+              className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            />
+          </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-nav tracking-[0.06em] uppercase text-[#E8DFD0]">
+              State *
+            </span>
+            <input
+              type="text"
+              required
+              value={stateName}
+              onChange={(e) => setStateName(e.target.value)}
+              placeholder="Maharashtra"
               className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
             />
           </label>

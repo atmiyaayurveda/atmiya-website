@@ -7,25 +7,38 @@ import {
   isActiveShipment,
   readShiprocketWebhook,
 } from '../server/shiprocketSync.ts';
-import { cleanEnv, getServiceAccountAccessToken } from './crypto.ts';
-import { fsGetVersionedDoc, fsPatchDoc, fsQueryEq, listShipmentOrders } from './firestore.ts';
+import { cleanEnv } from './crypto.ts';
+import {
+  loadActiveShipmentOrdersD1,
+  loadOrderByIdD1,
+  loadOrderByReferenceD1,
+  saveOrderD1,
+} from './d1.ts';
 import { dispatchOrderStatusUpdateCf } from './notifications.ts';
-import type { Env } from './types.ts';
+import type { D1Database, Env } from './types.ts';
 
 export async function updateShiprocketOrder(
   env: Env,
-  token: string,
+  dbOrToken: D1Database | string,
   id: string,
   options: { webhook?: ReturnType<typeof readShiprocketWebhook>; adminUpdate?: AdminOrderUpdate } = {},
 ) {
+  const db = typeof dbOrToken === 'string' ? env.DB : dbOrToken;
+  if (!db) return null;
   const { webhook, adminUpdate } = options;
-  const path = `/orders/${encodeURIComponent(id)}`;
   const read = async () => {
-    const doc = await fsGetVersionedDoc(path, token);
-    if (!doc?.updateTime) return null;
+    const order = await loadOrderByIdD1(db, id);
+    if (!order) return null;
+    const prevUpdatedAt = order.updatedAt;
     return {
-      order: doc.data as unknown as OrderRecord,
-      save: (patch: Partial<OrderRecord>) => fsPatchDoc(path, patch, token, doc.updateTime),
+      order,
+      save: async (patch: Partial<OrderRecord>) => {
+        const latest = await loadOrderByIdD1(db, id);
+        if (!latest || latest.updatedAt !== prevUpdatedAt) return false;
+        const merged: OrderRecord = { ...latest, ...patch };
+        await saveOrderD1(db, merged);
+        return true;
+      },
     };
   };
   const snapshot = await read();
@@ -39,8 +52,6 @@ export async function updateShiprocketOrder(
       proxyUrl: cleanEnv(env.SHIPROCKET_PROXY_URL),
     })
     : null);
-  // Reuse the initial read for a webhook or notification-only retry. The write
-  // precondition protects it if another invocation changes the order first.
   let initial = tracking === webhook || !tracking ? snapshot : null;
   const updated = await applyShipmentUpdate(async () => {
     if (!initial) return read();
@@ -52,46 +63,50 @@ export async function updateShiprocketOrder(
   return updated ? { ...updated, synced: Boolean(tracking) } : null;
 }
 
-export async function findShiprocketOrder(token: string, body: Record<string, unknown>) {
+export async function findShiprocketOrder(db: D1Database, body: Record<string, unknown>) {
   for (const value of [body.channel_order_id, body.order_id]) {
     if (typeof value !== 'string' && typeof value !== 'number') continue;
     const reference = String(value).trim().toUpperCase().slice(0, 80);
     if (!reference) continue;
-    const [match] = await fsQueryEq('orders', 'reference', reference, token, 1);
+    const match = await loadOrderByReferenceD1(db, reference);
     if (match) return match.id;
   }
 
   const tracking = readShiprocketWebhook(body);
-  const fields = [
-    ['shiprocket.awbCode', tracking.awbCode],
-    ['shiprocket.shipmentId', tracking.shipmentId],
-    ['shiprocket.orderId', tracking.shiprocketOrderId],
-    ['shiprocket.orderId', body.order_id],
-  ] as const;
-  for (const [field, value] of fields) {
-    if (typeof value !== 'number' && typeof value !== 'string') continue;
-    const candidates = typeof value === 'string' && /^\d+$/.test(value) && field !== 'shiprocket.awbCode'
-      ? [value, Number(value)]
-      : typeof value === 'number' ? [value, String(value)] : [value];
-    for (const candidate of candidates) {
-      const [match] = await fsQueryEq('orders', field, candidate, token, 1);
-      if (match) return match.id;
+  const candidates = new Set<string>();
+  for (const val of [tracking.awbCode, tracking.shipmentId, tracking.shiprocketOrderId, body.order_id]) {
+    if (typeof val === 'string' || typeof val === 'number') {
+      const s = String(val).trim();
+      if (s) candidates.add(s);
+    }
+  }
+  if (candidates.size === 0) return null;
+
+  const active = await loadActiveShipmentOrdersD1(db);
+  for (const o of active) {
+    if (
+      (o.shiprocket?.awbCode && candidates.has(String(o.shiprocket.awbCode))) ||
+      (o.shiprocket?.shipmentId && candidates.has(String(o.shiprocket.shipmentId))) ||
+      (o.shiprocket?.orderId && candidates.has(String(o.shiprocket.orderId)))
+    ) {
+      return o.id;
     }
   }
   return null;
 }
 
 export async function syncShiprocketOrders(env: Env): Promise<void> {
-  const token = await getServiceAccountAccessToken(env);
-  if (!token) throw new Error('Firestore service account is required for scheduled shipment sync.');
+  const db = env.DB;
+  if (!db) return;
+  const orders = await loadActiveShipmentOrdersD1(db);
   const batch: Promise<void>[] = [];
-  for await (const { id, order } of listShipmentOrders(token)) {
+  for (const order of orders) {
     if (!isActiveShipment(order) && !hasPendingShipmentNotification(order)) continue;
-    batch.push(updateShiprocketOrder(env, token, id).then((result) => {
+    batch.push(updateShiprocketOrder(env, db, order.id).then((result) => {
       if (result && !result.synced && isActiveShipment(result.order)) {
-        console.warn('Shiprocket tracking unavailable for order', id);
+        console.warn('Shiprocket tracking unavailable for order', order.id);
       }
-    }).catch((error) => console.error('Scheduled shipment sync failed for order', id, error)));
+    }).catch((error) => console.error('Scheduled shipment sync failed for order', order.id, error)));
     if (batch.length === 4) await Promise.all(batch.splice(0));
   }
   await Promise.all(batch);

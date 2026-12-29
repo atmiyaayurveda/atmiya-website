@@ -49,7 +49,6 @@ const BACK_HERBS: HeroHerbSpec[] = [
   {
     url: '/hero-herbs/ashwagandha.png',
     alt: 'Ashwagandha',
-    mobileUrl: '/hero-herbs/brahmi.png',
     nx: 0.4,
     ny: -0.02,
     sizePx: 145,
@@ -95,16 +94,7 @@ const BACK_HERBS: HeroHerbSpec[] = [
     baseRotDeg: -8,
     phase: 4.1,
   },
-  {
-    url: '/hero-herbs/brahmi.png',
-    alt: 'Brahmi',
-    nx: 0.41,
-    ny: 0.23,
-    sizePx: 180,
-    baseRotDeg: 6,
-    phase: 5.2,
-  },
-];
+  ];
 
 const FRONT_HERBS: HeroHerbSpec[] = [
   {

@@ -12,7 +12,20 @@ import type {
   StoreSettings,
 } from '../src/types.ts';
 
+export interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = Record<string, unknown>>(colName?: string): Promise<T | null>;
+  run<T = unknown>(): Promise<{ success: boolean; meta: Record<string, unknown>; results?: T[] }>;
+  all<T = Record<string, unknown>>(): Promise<{ success: boolean; results: T[]; meta: Record<string, unknown> }>;
+}
+
+export interface D1Database {
+  prepare(query: string): D1PreparedStatement;
+  batch<T = unknown>(statements: D1PreparedStatement[]): Promise<Array<{ success: boolean; results?: T[] }>>;
+}
+
 export interface Env {
+  DB?: D1Database;
   ASSETS?: { fetch: (request: Request | string) => Promise<Response> };
   APP_URL?: string;
   PUBLIC_URL?: string;

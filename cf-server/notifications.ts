@@ -1,7 +1,12 @@
 import type { ConsultationEnquiry, NotificationDeliveryStatus, OrderRecord } from '../src/types.ts';
 import { buildTrayaConsultationEmailHtml, buildTrayaOrderEmailHtml } from '../server/emailTemplates.ts';
-import { cleanEnv, getServiceAccountAccessToken } from './crypto.ts';
-import { fsGetDoc, fsListCollection, fsPatchDoc } from './firestore.ts';
+import { cleanEnv } from './crypto.ts';
+import {
+  getSettingsRawD1,
+  loadPendingPreorderSubscribersD1,
+  markPreorderSubscriberNotifiedD1,
+  saveSettingsD1,
+} from './d1.ts';
 import type { Env } from './types.ts';
 
 function normalizeWhatsAppPhone(raw: string): string {
@@ -24,37 +29,46 @@ async function sendGo4WhatsUpTemplate(params: {
   templateId: string;
   mobileNo: string;
   variablesBody: Array<{ variableKey: string; variableValue: string }>;
-}): Promise<'sent' | 'failed'> {
+}): Promise<{ status: 'sent' | 'failed'; error?: string }> {
   const { apiKey, secretKey, templateId, mobileNo, variablesBody } = params;
-  if (!apiKey || !secretKey || !templateId || !mobileNo) return 'failed';
-  const url = `https://api.go4whatsup.com/developerApi/sendTemplateWithVariable/v1/${encodeURIComponent(apiKey)}/${encodeURIComponent(secretKey)}`;
-  try {
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        templateId,
-        mobileNo,
-        variablesHeader: [],
-        variablesBody,
-      }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!resp.ok) {
-      const errBody = await resp.text().catch(() => '');
-      console.error(`Go4WhatsUp HTTP ${resp.status}: ${errBody.slice(0, 200)}`);
-      return 'failed';
-    }
-    const data = (await resp.json().catch(() => null)) as { Succeeded?: boolean; ErrorMessage?: string } | null;
-    if (data && data.Succeeded === false) {
-      console.error(`Go4WhatsUp rejected template ${templateId}: ${data.ErrorMessage || 'unknown error'}`);
-      return 'failed';
-    }
-    return 'sent';
-  } catch (err) {
-    console.error('Go4WhatsUp request failed:', err instanceof Error ? err.message : String(err));
-    return 'failed';
+  if (!apiKey || !secretKey || !templateId || !mobileNo) {
+    return { status: 'failed', error: 'Missing Go4WhatsUp configuration or phone number' };
   }
+  const url = `https://api.go4whatsup.com/developerApi/sendTemplateWithVariable/v1/${encodeURIComponent(apiKey)}/${encodeURIComponent(secretKey)}`;
+  let lastError = 'Unknown Go4WhatsUp error';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          templateId,
+          mobileNo,
+          variablesHeader: [],
+          variablesBody,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => '');
+        lastError = `HTTP ${resp.status}: ${errBody.slice(0, 200)}`;
+        console.error(`Go4WhatsUp attempt ${attempt} ${lastError}`);
+        if (resp.status >= 500 && attempt < 2) continue;
+        return { status: 'failed', error: lastError };
+      }
+      const data = (await resp.json().catch(() => null)) as { Succeeded?: boolean; ErrorMessage?: string } | null;
+      if (data && data.Succeeded === false) {
+        lastError = data.ErrorMessage || 'Template rejected by Go4WhatsUp';
+        console.error(`Go4WhatsUp rejected template ${templateId}: ${lastError}`);
+        return { status: 'failed', error: lastError };
+      }
+      return { status: 'sent' };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      console.error(`Go4WhatsUp attempt ${attempt} failed:`, lastError);
+    }
+  }
+  return { status: 'failed', error: lastError };
 }
 
 async function sendEmailViaResendOrWebhook(
@@ -222,15 +236,20 @@ export async function dispatchOrderNotificationsCf(
             { variableKey: 'products', variableValue: productsSummary },
             { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
             { variableKey: 'payment', variableValue: paymentSummary },
+            { variableKey: 'status', variableValue: order.status || 'Confirmed' },
           ],
         })
-      : Promise.resolve<'not_configured'>('not_configured'),
+      : Promise.resolve<{ status: 'not_configured'; error?: string }>({
+          status: 'not_configured',
+          error: !customerPhone ? 'Invalid phone number' : 'WhatsApp credentials not configured',
+        }),
   ]);
 
   return {
     businessEmail: bizStatus.status === 'sent' ? 'sent' : 'not_configured',
     customerEmail: custStatus.status === 'sent' ? 'sent' : 'not_configured',
-    whatsapp: waStatus === 'sent' ? 'sent' : 'not_configured',
+    whatsapp: waStatus.status === 'sent' ? 'sent' : 'not_configured',
+    ...(waStatus.status !== 'sent' && waStatus.error ? { whatsappError: waStatus.error } : {}),
   };
 }
 
@@ -293,14 +312,15 @@ export async function dispatchOrderStatusUpdateCf(
             { variableKey: 'products', variableValue: productsSummary },
             { variableKey: 'total', variableValue: order.totalAmount.toLocaleString('en-IN') },
             { variableKey: 'payment', variableValue: paymentAndStatus },
+            { variableKey: 'status', variableValue: order.status || 'Updated' },
           ],
         })
-      : Promise.resolve<'not_configured'>('not_configured'),
+      : Promise.resolve<{ status: 'not_configured'; error?: string }>({ status: 'not_configured' }),
   ]);
 
   return {
     customerEmail: custStatus.status === 'sent' ? 'sent' : 'not_configured',
-    whatsapp: waStatus === 'sent' ? 'sent' : 'not_configured',
+    whatsapp: waStatus.status === 'sent' ? 'sent' : 'not_configured',
   };
 }
 
@@ -405,9 +425,9 @@ export async function sendTestEmailCf(
 
 export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
   try {
-    const saToken = await getServiceAccountAccessToken(env);
-    if (!saToken) return;
-    const storeSettings = await fsGetDoc('/settings/store', saToken);
+    const db = env.DB;
+    if (!db) return;
+    const storeSettings = await getSettingsRawD1(db);
     if (!storeSettings || storeSettings.apothecaryMode !== 'preorder') return;
     const targetDate = typeof storeSettings.apothecaryPreorderDate === 'string'
       ? storeSettings.apothecaryPreorderDate
@@ -415,16 +435,11 @@ export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
     const targetMs = targetDate ? Date.parse(targetDate) : NaN;
     if (Number.isNaN(targetMs) || Date.now() < targetMs) return;
 
-    const subscribers = await fsListCollection('/preorder_subscribers', saToken);
-    const pending = subscribers.filter(
-      (s) => s.data.notified !== true && typeof s.data.email === 'string' && s.data.email,
-    );
-
+    const pending = await loadPendingPreorderSubscribersD1(db);
     const nowIso = new Date().toISOString();
     for (const sub of pending) {
-      const email = String(sub.data.email).trim();
-      const name =
-        typeof sub.data.name === 'string' && sub.data.name.trim() ? sub.data.name.trim() : 'Friend';
+      const email = sub.email.trim();
+      const name = sub.name && sub.name.trim() ? sub.name.trim() : 'Friend';
       const subject = 'The Store Is Now Live — Atmiya Ayurveda';
       const text = [
         `Namaste ${name},`,
@@ -449,25 +464,17 @@ export async function dispatchPreorderNotificationsCf(env: Env): Promise<void> {
         </div>
       `;
       const res = await sendEmailViaResendOrWebhook(env, email, subject, text, html);
-      if (res.status === 'sent' && typeof sub.id === 'string') {
-        await fsPatchDoc(
-          `/preorder_subscribers/${encodeURIComponent(sub.id)}`,
-          { notified: true, notifiedAt: nowIso },
-          saToken,
-        );
+      if (res.status === 'sent') {
+        await markPreorderSubscriberNotifiedD1(db, sub.id, nowIso);
       }
     }
 
-    // Automatically make the store live once the countdown ends
-    await fsPatchDoc(
-      '/settings/store',
-      {
-        apothecaryMode: 'products',
-        showProductsOnWebsite: true,
-        updatedAt: nowIso,
-      },
-      saToken,
-    );
+    await saveSettingsD1(db, {
+      ...storeSettings,
+      apothecaryMode: 'products',
+      showProductsOnWebsite: true,
+      updatedAt: nowIso,
+    });
   } catch (err) {
     console.error('Pre-order notification cron failed:', err instanceof Error ? err.message : String(err));
   }

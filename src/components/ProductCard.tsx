@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Eye, Heart, MessageCircle, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight, Eye, Heart, MessageCircle, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { useStore } from '../context/StoreContext.tsx';
 import type { Product } from '../types.ts';
 import { formatProductPrice } from '../utils/display.ts';
 import { ProductVisualFrame } from './BotanicalArt.tsx';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
-  const { wishlist, toggleWishlist, addToCart, setQuickViewProduct, navigate } = useStore();
+  const { cart, wishlist, toggleWishlist, addToCart, updateCartQty, setQuickViewProduct, navigate } = useStore();
   const [addError, setAddError] = useState<string | null>(null);
+  const cartQty = cart.find((i) => i.productId === product.id)?.quantity || 0;
   const isWishlisted = wishlist.includes(product.id);
   const hasVerifiedPrice = typeof product.price === 'number' && product.price > 0;
   const effectivelyInStock = product.inStock && product.stockCount > 1;
@@ -130,17 +131,47 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
         <div className="mt-5 pt-4 border-t border-white/15 space-y-2">
           <div className="flex items-center gap-2.5">
             {canPurchase ? (
-              <button
-                type="button"
-                onClick={() => {
-                  const res = addToCart(product.id, 1);
-                  setAddError(res.ok ? null : res.reason || 'Unable to add item.');
-                }}
-                className="flex-1 min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold plum-pill-btn inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[filter,transform] duration-200"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 text-[#FFE69A]" strokeWidth={1.5} />
-                Add to Bag
-              </button>
+              cartQty > 0 ? (
+                <div className="flex-1 min-h-[42px] rounded-full px-1.5 py-1 plum-pill-btn flex items-center justify-between gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Decrease quantity for ${product.name}`}
+                    onClick={() => {
+                      const res = updateCartQty(product.id, cartQty - 1);
+                      setAddError(res.ok ? null : res.reason || 'Unable to update quantity.');
+                    }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#FFE69A] hover:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" strokeWidth={2} />
+                  </button>
+                  <span className="font-numeric text-xs font-semibold text-[#FFFFFF] whitespace-nowrap px-1">
+                    {cartQty} in Bag
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Increase quantity for ${product.name}`}
+                    onClick={() => {
+                      const res = updateCartQty(product.id, cartQty + 1);
+                      setAddError(res.ok ? null : res.reason || 'Unable to update quantity.');
+                    }}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#FFE69A] hover:bg-white/15 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" strokeWidth={2} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const res = addToCart(product.id, 1);
+                    setAddError(res.ok ? null : res.reason || 'Unable to add item.');
+                  }}
+                  className="flex-1 min-h-[42px] rounded-full px-4 py-2 text-xs font-nav font-semibold plum-pill-btn inline-flex items-center justify-center gap-2 whitespace-nowrap transition-[filter,transform] duration-200"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#FFE69A]" strokeWidth={1.5} />
+                  Add to Bag
+                </button>
+              )
             ) : (
               <button
                 type="button"

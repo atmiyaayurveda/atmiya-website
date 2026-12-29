@@ -106,6 +106,89 @@ function formatIstOrderDate(iso: string): string {
 
 const tokenCache = new Map<string, { token: string; expiresAt: number }>();
 
+function isJwtExpired(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    const payload = JSON.parse(atob(b64 + pad)) as { exp?: number };
+    if (typeof payload.exp === 'number') {
+      return payload.exp * 1000 <= Date.now() + 5 * 60 * 1000;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+async function loginShiprocket(
+  email: string,
+  password: string,
+  proxyUrl?: string,
+  forceRefresh = false,
+): Promise<{ token?: string; error?: string }> {
+  if (!email || !password) {
+    return { error: 'Shiprocket email/password not configured.' };
+  }
+  if (!forceRefresh) {
+    const cached = tokenCache.get(email);
+    if (cached && cached.expiresAt > Date.now()) {
+      return { token: cached.token };
+    }
+  }
+  try {
+    const authResp = await shiprocketFetch(
+      'https://apiv2.shiprocket.in/v1/external/auth/login',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(12000),
+      },
+      proxyUrl,
+    );
+    const rawText = await authResp.text().catch(() => '');
+    let authData: { token?: string; message?: string } = {};
+    try {
+      authData = rawText ? (JSON.parse(rawText) as { token?: string; message?: string }) : {};
+    } catch {
+      authData = {};
+    }
+    if (!authResp.ok || !authData.token) {
+      tokenCache.delete(email);
+      const plainText = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const detail =
+        authData.message ||
+        plainText.slice(0, 220) ||
+        `empty body (${authResp.headers.get('content-type') || 'no content-type'})`;
+      return { error: `Shiprocket login failed (HTTP ${authResp.status}): ${detail}` };
+    }
+    tokenCache.set(email, { token: authData.token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+    return { token: authData.token };
+  } catch (err) {
+    return { error: `Could not reach Shiprocket auth API: ${err instanceof Error ? err.message : String(err)}` };
+  }
+}
+
+async function resolveShiprocketToken(
+  email: string,
+  password: string,
+  staticToken: string,
+  proxyUrl?: string,
+): Promise<{ token?: string; error?: string }> {
+  if (staticToken && !isJwtExpired(staticToken)) {
+    return { token: staticToken };
+  }
+  if (email && password) {
+    return loginShiprocket(email, password, proxyUrl, false);
+  }
+  return staticToken ? { token: staticToken } : { error: 'Shiprocket credentials are not configured.' };
+}
+
 export async function createShiprocketAdhocOrder(
   input: ShiprocketCreateInput,
 ): Promise<ShiprocketCreateResult> {
@@ -121,54 +204,11 @@ export async function createShiprocketAdhocOrder(
     };
   }
 
-  let token = staticToken;
-  if (!token) {
-    const cached = tokenCache.get(email);
-    if (cached && cached.expiresAt > Date.now()) {
-      token = cached.token;
-    }
+  const resolved = await resolveShiprocketToken(email, password, staticToken, input.proxyUrl);
+  if (!resolved.token) {
+    return { ok: false, error: resolved.error || 'Could not authenticate with Shiprocket.' };
   }
-
-  if (!token) {
-    try {
-      const authResp = await shiprocketFetch(
-        'https://apiv2.shiprocket.in/v1/external/auth/login',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ email, password }),
-          signal: AbortSignal.timeout(12000),
-        },
-        input.proxyUrl,
-      );
-      const rawText = await authResp.text().catch(() => '');
-      let authData: { token?: string; message?: string } = {};
-      try {
-        authData = rawText ? (JSON.parse(rawText) as { token?: string; message?: string }) : {};
-      } catch {
-        authData = {};
-      }
-      if (!authResp.ok || !authData.token) {
-        tokenCache.delete(email);
-        const plainText = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-        const detail = authData.message || plainText.slice(0, 220) || `empty body (${authResp.headers.get('content-type') || 'no content-type'})`;
-        return {
-          ok: false,
-          error: `Shiprocket login failed (HTTP ${authResp.status}): ${detail}`,
-        };
-      }
-      token = authData.token;
-      tokenCache.set(email, { token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
-    } catch (err) {
-      return {
-        ok: false,
-        error: `Could not reach Shiprocket auth API: ${err instanceof Error ? err.message : String(err)}`,
-      };
-    }
-  }
+  let token = resolved.token;
 
   const { order } = input;
   const addr = order.customer.shippingAddress;
@@ -216,20 +256,30 @@ export async function createShiprocketAdhocOrder(
   };
 
   try {
-    const createResp = await shiprocketFetch(
-      'https://apiv2.shiprocket.in/v1/external/orders/create/adhoc',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
+    const sendCreate = async (authToken: string) =>
+      shiprocketFetch(
+        'https://apiv2.shiprocket.in/v1/external/orders/create/adhoc',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000),
         },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15000),
-      },
-      input.proxyUrl,
-    );
+        input.proxyUrl,
+      );
+
+    let createResp = await sendCreate(token);
+    if (createResp.status === 401 && email && password) {
+      const refreshed = await loginShiprocket(email, password, input.proxyUrl, true);
+      if (refreshed.token) {
+        token = refreshed.token;
+        createResp = await sendCreate(token);
+      }
+    }
     const rawCreateText = await createResp.text().catch(() => '');
     let data: {
       order_id?: number;
@@ -312,37 +362,9 @@ export async function fetchShiprocketTracking(params: {
   const staticToken = (params.token || '').replace(/[\r\n\s"']+/g, '');
   if (!staticToken && (!email || !password)) return null;
 
-  let token = staticToken;
-  if (!token) {
-    const cached = tokenCache.get(email);
-    if (cached && cached.expiresAt > Date.now()) {
-      token = cached.token;
-    }
-  }
-  if (!token) {
-    try {
-      const authResp = await shiprocketFetch(
-        'https://apiv2.shiprocket.in/v1/external/auth/login',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ email, password }),
-          signal: AbortSignal.timeout(8000),
-        },
-        params.proxyUrl,
-      );
-      const authRaw = await authResp.text().catch(() => '');
-      const authData = (authRaw ? JSON.parse(authRaw) : {}) as { token?: string };
-      if (!authResp.ok || !authData.token) return null;
-      token = authData.token;
-      tokenCache.set(email, { token, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
-    } catch {
-      return null;
-    }
-  }
+  const resolved = await resolveShiprocketToken(email, password, staticToken, params.proxyUrl);
+  if (!resolved.token) return null;
+  const token = resolved.token;
 
   let trackUrlEndpoint = '';
   if (params.awbCode) {

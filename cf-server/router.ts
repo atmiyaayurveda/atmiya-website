@@ -17,8 +17,6 @@ import type {
 } from '../src/types.ts';
 import {
   cleanEnv,
-  getLastServiceAccountError,
-  getServiceAccountAccessToken,
   getSessionSecret,
   hashPassword,
   hasServiceAccountConfig,
@@ -31,11 +29,17 @@ import {
   verifyToken,
 } from './crypto.ts';
 import {
-  fsDeleteDoc,
-  fsGetDoc,
-  fsPatchDoc,
-  fsQueryEq,
-  fsSetDoc,
+  deleteArticleD1,
+  deleteAssessmentResultD1,
+  deleteBookedSlotD1,
+  deleteConsultationD1,
+  deleteCouponD1,
+  deleteOrderD1,
+  deleteProductD1,
+  deleteStaffUserD1,
+  deleteUserD1,
+  getProductByIdD1,
+  getSettingsRawD1,
   invalidatePublicCatalogCache,
   loadAdminConfig,
   loadAllConsultations,
@@ -44,12 +48,34 @@ import {
   loadAllStaffUsers,
   loadAllUsers,
   loadAssessmentResults,
+  loadConsultationByIdD1,
+  loadConsultationByReferenceD1,
+  loadConsultationsByEmailD1,
+  loadConsultationsByUserIdD1,
   loadCouponByCode,
+  loadOrderByIdD1,
+  loadOrderByReferenceD1,
+  loadOrdersByUserIdD1,
   loadPublicCatalog,
+  loadUserByEmail,
   loadUserById,
-  saveCustomerSplit,
+  loadUserByPhone,
+  requireDb,
+  saveAdminConfigD1,
+  saveArticleD1,
+  saveAssessmentResultD1,
+  saveBookedSlotD1,
+  saveConsultationD1,
+  saveCouponD1,
+  saveMediaD1,
+  saveOrderD1,
+  savePreorderSubscriberD1,
+  saveProductD1,
+  saveSettingsD1,
+  saveStaffUserD1,
+  saveUserD1,
   toSafeId,
-} from './firestore.ts';
+} from './d1.ts';
 import {
   dispatchConsultationNotificationCf,
   dispatchOrderNotificationsCf,
@@ -70,6 +96,7 @@ import { calculateShippingForQty, sanitizeShippingTiers } from '../src/utils/shi
 import {
   ALL_STAFF_PERMISSIONS,
   BOOTSTRAP_ADMIN_EMAILS,
+  type D1Database,
   type Env,
   type StoredStaffUser,
   type StoredUser,
@@ -478,34 +505,63 @@ function computeTotals(
 async function deductOrderInventory(
   items: OrderItemSnapshot[],
   products: Product[],
-  saToken: string | null,
+  db: D1Database | null,
 ): Promise<void> {
-  if (!saToken || !Array.isArray(items) || items.length === 0) return;
+  if (!db || !Array.isArray(items) || items.length === 0) return;
   const nowIso = new Date().toISOString();
   for (const snap of items) {
     const safeId = toSafeId(snap.productId);
-    const seedProd = products.find((p) => p.id === snap.productId);
-    const existingDoc = await fsGetDoc(`/products/${encodeURIComponent(safeId)}`, saToken);
-    const currentStock =
-      typeof existingDoc?.stockCount === 'number'
-        ? existingDoc.stockCount
-        : seedProd?.stockCount ?? 0;
+    const seedProd = products.find((p) => p.id === snap.productId || toSafeId(p.id) === safeId);
+    const existing = await getProductByIdD1(db, safeId);
+    const baseProd = existing || seedProd;
+    if (!baseProd) continue;
+    const currentStock = typeof baseProd.stockCount === 'number' ? baseProd.stockCount : 0;
     const nextStock = Math.max(0, currentStock - Math.max(1, Math.round(Number(snap.quantity || 1))));
     const nextInStock = nextStock > 1;
-    if (existingDoc) {
-      await fsPatchDoc(
-        `/products/${encodeURIComponent(safeId)}`,
-        { stockCount: nextStock, inStock: nextInStock, updatedAt: nowIso },
-        saToken,
-      );
-    } else if (seedProd) {
-      await fsSetDoc(
-        `/products/${encodeURIComponent(safeId)}`,
-        { ...seedProd, id: safeId, stockCount: nextStock, inStock: nextInStock, createdAt: nowIso, updatedAt: nowIso },
-        saToken,
-      );
-    }
+    await saveProductD1(
+      db,
+      {
+        ...baseProd,
+        id: baseProd.id || safeId,
+        stockCount: nextStock,
+        inStock: nextInStock,
+      },
+      existing ? undefined : nowIso,
+    );
   }
+  invalidatePublicCatalogCache();
+}
+
+function isActiveFollowUpRecord(c: ConsultationEnquiry): boolean {
+  return (
+    c.status !== 'Cancelled' &&
+    c.status !== 'Closed' &&
+    c.status !== 'Payment Failed' &&
+    c.paymentStatus !== 'failed' &&
+    (c.paymentStatus === 'paid' ||
+      c.status === 'Confirmed (Slot Booked)' ||
+      c.status === 'Scheduled by Clinic' ||
+      c.status === 'Completed' ||
+      c.status === 'Enquiry Received (Pending Clinic Review)')
+  );
+}
+
+async function checkConsultationFollowUp(
+  db: D1Database | null,
+  userId?: string | null,
+  email?: string | null,
+): Promise<boolean> {
+  if (!db) return false;
+  if (userId) {
+    const byUser = await loadConsultationsByUserIdD1(db, userId);
+    if (byUser.slice(0, 20).some(isActiveFollowUpRecord)) return true;
+  }
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (cleanEmail) {
+    const byEmail = await loadConsultationsByEmailD1(db, cleanEmail);
+    if (byEmail.slice(0, 20).some(isActiveFollowUpRecord)) return true;
+  }
+  return false;
 }
 
 export async function handleApiRequest(
@@ -677,23 +733,22 @@ export async function handleApiRequest(
 
       if (/\b(my\s+order|my\s+orders|track\s+my\s+order|order\s+status)\b/i.test(lowerQ)) {
         const { customerPayload } = await getAuthTokens(req, env);
-        const saToken = await getServiceAccountAccessToken(env);
+        const db = requireDb(env);
         if (!customerPayload) {
           return jsonRes({
             reply:
               'To view your personal order history, please sign in on the Account page (/account) or use Track an Order there. For help with an order, you can also message our team on WhatsApp at +91 97693 65699: https://wa.me/919769365699',
           });
         }
-        if (saToken) {
-          const orderDocs = await fsQueryEq('orders', 'userId', customerPayload.sub, saToken, 10);
-          if (orderDocs.length === 0) {
+        if (db) {
+          const myOrders = (await loadOrdersByUserIdD1(db, customerPayload.sub)).slice(0, 10);
+          if (myOrders.length === 0) {
             return jsonRes({
               reply:
                 "I checked your account, and you don't have any placed orders yet. You can explore our formulations in the Shop (/shop) or message WhatsApp +91 97693 65699: https://wa.me/919769365699",
             });
           }
-          const lines = orderDocs.slice(0, 5).map(({ data }) => {
-            const o = data as unknown as OrderRecord;
+          const lines = myOrders.slice(0, 5).map((o) => {
             return `- **${o.reference}** (${o.status}) — ₹${Number(o.totalAmount || 0).toLocaleString('en-IN')} (${String(o.paymentMethod || 'cod').toUpperCase()})`;
           });
           return jsonRes({
@@ -704,23 +759,22 @@ export async function handleApiRequest(
 
       if (/\b(my\s+appointment|my\s+appointments|my\s+consultation|my\s+consultations|my\s+booking)\b/i.test(lowerQ)) {
         const { customerPayload } = await getAuthTokens(req, env);
-        const saToken = await getServiceAccountAccessToken(env);
+        const db = requireDb(env);
         if (!customerPayload) {
           return jsonRes({
             reply:
               'To view your booked appointments, please sign in on the Account page (/account) under the Appointments tab. Need help? Message us on WhatsApp at +91 97693 65699: https://wa.me/919769365699',
           });
         }
-        if (saToken) {
-          const apptDocs = await fsQueryEq('consultations', 'userId', customerPayload.sub, saToken, 10);
+        if (db) {
+          const apptDocs = (await loadConsultationsByUserIdD1(db, customerPayload.sub)).slice(0, 10);
           if (apptDocs.length === 0) {
             return jsonRes({
               reply:
                 "You don't have any consultation bookings on your account yet. You can book online at /consultations or message WhatsApp +91 97693 65699: https://wa.me/919769365699",
             });
           }
-          const lines = apptDocs.slice(0, 5).map(({ data }) => {
-            const a = data as unknown as ConsultationEnquiry;
+          const lines = apptDocs.slice(0, 5).map((a) => {
             return `- **${a.reference}** (${a.status})${a.doctorName ? ` with ${a.doctorName}` : ''}${a.preferredDate ? ` on ${a.preferredDate}` : ''}${a.timeSlot ? ` at ${a.timeSlot}` : ''}`;
           });
           return jsonRes({
@@ -801,25 +855,19 @@ export async function handleApiRequest(
         );
       }
 
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes(
-          {
-            error:
-              'Server database credentials (FIREBASE_SERVICE_ACCOUNT_JSON) are not configured on Cloudflare yet. Please use Google Sign-In or configure the Firebase Service Account.',
-          },
-          503,
-        );
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database binding (DB) is not configured.' }, 503);
       }
 
-      const [users, adminCfg, staffUsers] = await Promise.all([
-        loadAllUsers(saToken),
-        loadAdminConfig(saToken),
-        loadAllStaffUsers(saToken),
+      const [existingUser, adminCfg, staffUsers] = await Promise.all([
+        loadUserByEmail(db, email),
+        loadAdminConfig(db),
+        loadAllStaffUsers(db),
       ]);
 
       if (
-        users.some((u) => u.email.toLowerCase() === email) ||
+        existingUser ||
         (adminCfg.adminId && adminCfg.adminId.toLowerCase() === email) ||
         staffUsers.some((s) => s.username.toLowerCase() === email)
       ) {
@@ -841,10 +889,7 @@ export async function handleApiRequest(
         authProvider: 'password',
         createdAt: nowIso,
       };
-      const saved = await saveCustomerSplit(user, saToken);
-      if (!saved) {
-        return jsonRes({ error: 'Failed to save account to database. Please try again.' }, 500);
-      }
+      await saveUserD1(db, user);
 
       const secret = await getSessionSecret(env);
       const token = await signToken({ sub: user.id, role: 'customer', email: user.email }, secret, SESSION_TTL);
@@ -860,19 +905,12 @@ export async function handleApiRequest(
         return jsonRes({ error: 'Please enter a valid email and password.' }, 400);
       }
 
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes(
-          {
-            error:
-              'Server database credentials (FIREBASE_SERVICE_ACCOUNT_JSON) are not configured on Cloudflare yet. Please sign in with Google or add the Firebase Service Account.',
-          },
-          503,
-        );
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database binding (DB) is not configured.' }, 503);
       }
 
-      const users = await loadAllUsers(saToken);
-      const user = users.find((u) => u.email.toLowerCase() === identifier);
+      const user = await loadUserByEmail(db, identifier);
       if (!user || !(await verifyPassword(password, user.passwordHash))) {
         return jsonRes({ error: 'Incorrect email or password.' }, 401);
       }
@@ -899,11 +937,11 @@ export async function handleApiRequest(
         );
       }
 
-      const saToken = await getServiceAccountAccessToken(env);
+      const db = requireDb(env);
       const secret = await getSessionSecret(env);
 
       if (mode === 'admin') {
-        const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
+        const adminCfg = db ? await loadAdminConfig(db) : { adminId: null, adminPasswordHash: null };
         const allowedAdmins = new Set([
           ...BOOTSTRAP_ADMIN_EMAILS,
           ...(adminCfg.adminId ? [adminCfg.adminId.toLowerCase()] : []),
@@ -932,10 +970,8 @@ export async function handleApiRequest(
 
       // Customer Google Sign-In
       let user: StoredUser | null = null;
-      if (saToken) {
-        const users = await loadAllUsers(saToken);
-        user =
-          users.find((u) => u.id === verified.uid || u.email.toLowerCase() === verified.email) || null;
+      if (db) {
+        user = (await loadUserById(db, verified.uid)) || (await loadUserByEmail(db, verified.email));
         if (!user) {
           user = {
             id: verified.uid,
@@ -948,7 +984,10 @@ export async function handleApiRequest(
             authProvider: 'google',
             createdAt: new Date().toISOString(),
           };
-          await saveCustomerSplit(user, saToken);
+          await saveUserD1(db, user);
+        } else if (!user.email && verified.email) {
+          user.email = verified.email.toLowerCase();
+          await saveUserD1(db, user);
         }
       } else {
         user = {
@@ -975,12 +1014,12 @@ export async function handleApiRequest(
 
     if (method === 'GET' && route === '/auth/session') {
       const { customerPayload, staffPayload } = await getAuthTokens(req, env);
-      const saToken = await getServiceAccountAccessToken(env);
+      const db = requireDb(env);
 
       let customer: CustomerUser | null = null;
       if (customerPayload) {
-        if (saToken) {
-          const u = await loadUserById(customerPayload.sub, saToken);
+        if (db) {
+          const u = await loadUserById(db, customerPayload.sub);
           if (u) customer = sanitizeUser(u);
         } else {
           customer = {
@@ -997,8 +1036,8 @@ export async function handleApiRequest(
 
       let staffSession: StaffSessionInfo | null = null;
       if (staffPayload) {
-        const [adminCfg, staffUsers] = saToken
-          ? await Promise.all([loadAdminConfig(saToken), loadAllStaffUsers(saToken)])
+        const [adminCfg, staffUsers] = db
+          ? await Promise.all([loadAdminConfig(db), loadAllStaffUsers(db)])
           : [{ adminId: null, adminPasswordHash: null }, []];
         staffSession = resolveStaffSessionFromPayload(staffPayload, adminCfg.adminId, staffUsers, env);
       }
@@ -1027,17 +1066,16 @@ export async function handleApiRequest(
       if (!checkOtpRateLimit(req, 'otp-req', email)) {
         return jsonRes({ error: 'Too many OTP requests. Please try again in 15 minutes.' }, 429);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes({ error: 'Database service account not configured.' }, 503);
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database not configured.' }, 503);
       }
-      const users = await loadAllUsers(saToken);
-      const user = users.find((u) => u.email.toLowerCase() === email);
+      const user = await loadUserByEmail(db, email);
       if (user) {
         const otp = generate6DigitOtp();
         user.resetToken = await sha256Hex(`${email}:${otp}`);
         user.resetExpiresAt = Date.now() + 15 * 60 * 1000;
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         const mailRes = await sendPasswordResetOtpEmailCf(env, email, otp);
         if (mailRes.status === 'not_configured') {
           return jsonRes(
@@ -1067,12 +1105,11 @@ export async function handleApiRequest(
       if (!checkOtpRateLimit(req, 'otp-verify', email)) {
         return jsonRes({ error: 'Too many incorrect OTP attempts. Please request a new OTP after 15 minutes.' }, 429);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes({ error: 'Database service account not configured.' }, 503);
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database not configured.' }, 503);
       }
-      const users = await loadAllUsers(saToken);
-      const user = users.find((u) => u.email.toLowerCase() === email);
+      const user = await loadUserByEmail(db, email);
       const expectedHash = await sha256Hex(`${email}:${otp}`);
       const otpMatches = Boolean(
         user?.resetToken && timingSafeEqualStrings(user.resetToken, expectedHash),
@@ -1104,12 +1141,11 @@ export async function handleApiRequest(
       if (!checkOtpRateLimit(req, 'otp-verify', email)) {
         return jsonRes({ error: 'Too many incorrect OTP attempts. Please request a new OTP after 15 minutes.' }, 429);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes({ error: 'Database service account not configured.' }, 503);
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database not configured.' }, 503);
       }
-      const users = await loadAllUsers(saToken);
-      const user = users.find((u) => u.email.toLowerCase() === email);
+      const user = await loadUserByEmail(db, email);
       const expectedHash = await sha256Hex(`${email}:${otpOrToken}`);
       const otpMatches = Boolean(
         user?.resetToken &&
@@ -1123,7 +1159,7 @@ export async function handleApiRequest(
       user.passwordUpdatedAt = new Date().toISOString();
       user.resetToken = undefined;
       user.resetExpiresAt = undefined;
-      await saveCustomerSplit(user, saToken);
+      await saveUserD1(db, user);
       const secret = await getSessionSecret(env);
       const sessionToken = await signToken({ sub: user.id, role: 'customer', email: user.email }, secret, SESSION_TTL);
       return jsonRes(
@@ -1138,8 +1174,8 @@ export async function handleApiRequest(
     if (route.startsWith('/account')) {
       const { customerPayload } = await getAuthTokens(req, env);
       if (!customerPayload) return jsonRes({ error: 'Authentication required.' }, 401);
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
+      const db = requireDb(env);
+      if (!db) {
         if (method === 'GET' && route === '/account/me') {
           return jsonRes({
             user: {
@@ -1156,17 +1192,17 @@ export async function handleApiRequest(
             assessmentResults: [],
           });
         }
-        return jsonRes({ error: 'Server database credentials not configured.' }, 503);
+        return jsonRes({ error: 'Database not configured.' }, 503);
       }
 
-      const user = await loadUserById(customerPayload.sub, saToken);
+      const user = await loadUserById(db, customerPayload.sub);
       if (!user) return jsonRes({ error: 'Account not found.' }, 404);
 
       if (method === 'GET' && route === '/account/me') {
         const [orders, enquiries, assessmentResults] = await Promise.all([
-          loadAllOrders(saToken),
-          loadAllConsultations(saToken),
-          loadAssessmentResults(saToken, user.id),
+          loadAllOrders(db),
+          loadAllConsultations(db),
+          loadAssessmentResults(db, user.id),
         ]);
         const myOrders = orders.filter(
           (o) => o.userId === user.id || o.customer?.email?.toLowerCase() === user.email.toLowerCase(),
@@ -1185,10 +1221,16 @@ export async function handleApiRequest(
       if (method === 'PUT' && route === '/account/profile') {
         const body = await readJsonBody(req);
         if (body.name) user.name = sanitizeText(body.name, 120) || user.name;
+        if (!user.email && typeof body.email === 'string') {
+          const nextEmail = sanitizeText(body.email, 160).toLowerCase();
+          if (isValidEmail(nextEmail)) {
+            user.email = nextEmail;
+          }
+        }
         if (body.phone !== undefined) user.phone = sanitizeText(body.phone, 24);
         if (body.gender !== undefined) user.gender = sanitizeText(body.gender, 30) as CustomerUser['gender'];
         if (body.dob !== undefined) user.dob = sanitizeText(body.dob, 30);
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ user: sanitizeUser(user) });
       }
 
@@ -1210,7 +1252,7 @@ export async function handleApiRequest(
         }
         user.passwordHash = await hashPassword(newPassword);
         user.passwordUpdatedAt = new Date().toISOString();
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ ok: true, message: 'Password updated successfully.' });
       }
 
@@ -1236,7 +1278,7 @@ export async function handleApiRequest(
           ? existing.map((a) => ({ ...a, isPrimary: false }))
           : existing;
         user.addresses = (makePrimary ? [addr, ...normalizedExisting] : [...normalizedExisting, addr]).slice(0, 20);
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ user: sanitizeUser(user) });
       }
 
@@ -1249,7 +1291,7 @@ export async function handleApiRequest(
         const reordered = existing.map((a) => ({ ...a, isPrimary: a.id === addrId }));
         reordered.sort((a, b) => (a.isPrimary ? -1 : b.isPrimary ? 1 : 0));
         user.addresses = reordered;
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ user: sanitizeUser(user) });
       }
 
@@ -1260,7 +1302,7 @@ export async function handleApiRequest(
           next[0] = { ...next[0], isPrimary: true };
         }
         user.addresses = next;
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ user: sanitizeUser(user) });
       }
 
@@ -1270,13 +1312,12 @@ export async function handleApiRequest(
           ? body.wishlist.slice(0, 100).map((x) => String(x))
           : [];
         user.wishlist = wishlist;
-        await saveCustomerSplit(user, saToken);
+        await saveUserD1(db, user);
         return jsonRes({ wishlist: user.wishlist });
       }
 
       if (method === 'DELETE' && route === '/account') {
-        await fsDeleteDoc(`/users/${encodeURIComponent(toSafeId(user.id))}/private/info`, saToken);
-        await fsDeleteDoc(`/users/${encodeURIComponent(toSafeId(user.id))}`, saToken);
+        await deleteUserD1(db, user.id);
         return jsonRes({ ok: true }, 200, {}, [clearSessionCookie(CUSTOMER_COOKIE, req)]);
       }
     }
@@ -1284,9 +1325,9 @@ export async function handleApiRequest(
     if (method === 'POST' && route === '/assessments/results') {
       const { customerPayload } = await getAuthTokens(req, env);
       if (!customerPayload) return jsonRes({ error: 'Authentication required.' }, 401);
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) return jsonRes({ error: 'Database service account not configured.' }, 503);
-      const user = await loadUserById(customerPayload.sub, saToken);
+      const db = requireDb(env);
+      if (!db) return jsonRes({ error: 'Database not configured.' }, 503);
+      const user = await loadUserById(db, customerPayload.sub);
       const body = await readJsonBody(req);
       const id = `asmt-${randomHex(8)}`;
       const scoringMode =
@@ -1316,7 +1357,7 @@ export async function handleApiRequest(
             : undefined,
         createdAt: new Date().toISOString(),
       };
-      await fsSetDoc(`/assessment_results/${id}`, record as unknown as Record<string, unknown>, saToken);
+      await saveAssessmentResultD1(db, record);
       return jsonRes({ result: record }, 201);
     }
 
@@ -1369,32 +1410,10 @@ export async function handleApiRequest(
       const url = new URL(req.url);
       const mode = url.searchParams.get('mode') === 'video' ? 'video' : 'in-person';
       const emailQ = sanitizeText(url.searchParams.get('email'), 160).toLowerCase();
-      const phoneQ = sanitizeText(url.searchParams.get('phone'), 24).replace(/\D/g, '').slice(-10);
       const { customerPayload } = await getAuthTokens(req, env);
-      const saToken = await getServiceAccountAccessToken(env);
+      const db = requireDb(env);
 
-      let isFollowUp = false;
-      if (saToken && (customerPayload?.sub || emailQ || phoneQ.length >= 10)) {
-        const docs = customerPayload?.sub
-          ? await fsQueryEq('consultations', 'userId', customerPayload.sub, saToken, 20)
-          : emailQ
-            ? await fsQueryEq('consultations', 'email', emailQ, saToken, 20)
-            : [];
-        isFollowUp = docs.some(({ data }) => {
-          const c = data as unknown as ConsultationEnquiry;
-          return (
-            c.status !== 'Cancelled' &&
-            c.status !== 'Closed' &&
-            c.status !== 'Payment Failed' &&
-            c.paymentStatus !== 'failed' &&
-            (c.paymentStatus === 'paid' ||
-              c.status === 'Confirmed (Slot Booked)' ||
-              c.status === 'Scheduled by Clinic' ||
-              c.status === 'Completed' ||
-              c.status === 'Enquiry Received (Pending Clinic Review)')
-          );
-        });
-      }
+      const isFollowUp = await checkConsultationFollowUp(db, customerPayload?.sub, emailQ || customerPayload?.email);
 
       const feeAmount =
         mode === 'in-person'
@@ -1414,28 +1433,20 @@ export async function handleApiRequest(
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return jsonRes({ error: 'Please enter a valid email address.' }, 400);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
-      const storeSettings = await fsGetDoc('/settings/store', saToken);
+      const db = requireDb(env);
+      if (!db) return jsonRes({ error: 'Database not configured.' }, 503);
+      const storeSettings = await getSettingsRawD1(db);
       const targetDate = sanitizeText(
         (storeSettings?.apothecaryPreorderDate as string) || body.targetDate || '',
         80,
       );
       const subId = `sub-${email.replace(/[^a-z0-9]/g, '_').slice(0, 100)}`;
-      const nowIso = new Date().toISOString();
-      await fsSetDoc(
-        `/preorder_subscribers/${subId}`,
-        {
-          id: subId,
-          email,
-          name: sanitizeText(body.name, 120),
-          targetDate,
-          notified: false,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        },
-        saToken,
-      );
+      await savePreorderSubscriberD1(db, {
+        id: subId,
+        email,
+        name: sanitizeText(body.name, 120),
+        targetDate,
+      });
       return jsonRes({ ok: true, email }, 201);
     }
 
@@ -1447,7 +1458,10 @@ export async function handleApiRequest(
       const fullName = sanitizeText(body.fullName || body.name, 120);
       const phone = sanitizeText(body.phone, 24);
       const email = sanitizeText(body.email, 160);
-      const city = sanitizeText(body.city || 'Mumbai', 100);
+      const rawCity = sanitizeText(body.city || 'Mumbai', 100);
+      const rawState = sanitizeText(body.state || '', 80);
+      const rawPin = sanitizeText(body.pinCode || '', 12);
+      const city = `${rawCity}${rawState ? `, ${rawState}` : ''}${rawPin ? ` - ${rawPin}` : ''}`.slice(0, 180);
       const message = sanitizeText(body.message, 1500);
       const consultationType = sanitizeText(body.topic || body.consultationType || 'General Enquiry', 120);
       if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
@@ -1468,9 +1482,9 @@ export async function handleApiRequest(
         status: 'Enquiry Received (Pending Clinic Review)',
         createdAt: new Date().toISOString(),
       };
-      const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        await fsSetDoc(`/consultations/${id}`, enq as unknown as Record<string, unknown>, saToken);
+      const db = requireDb(env);
+      if (db) {
+        await saveConsultationD1(db, enq);
       }
       await dispatchConsultationNotificationCf(env, enq);
       return jsonRes({ ok: true, enquiry: enq }, 201);
@@ -1482,15 +1496,30 @@ export async function handleApiRequest(
       const fullName = sanitizeText(body.fullName, 120);
       const phone = sanitizeText(body.phone, 24);
       const email = sanitizeText(body.email, 160);
-      const city = sanitizeText(body.city || 'Mumbai', 100);
+      const rawCity = sanitizeText(body.city || 'Mumbai', 100);
+      const rawState = sanitizeText(body.state || '', 80);
+      const rawPin = sanitizeText(body.pinCode || '', 12);
+      const city = `${rawCity}${rawState ? `, ${rawState}` : ''}${rawPin ? ` - ${rawPin}` : ''}`.slice(0, 180);
       const consultationType = sanitizeText(body.consultationType || 'Ayurvedic Consultation', 140);
       const preferredDate = sanitizeText(body.preferredDate, 40);
       const timeSlot = sanitizeText(body.timeSlot, 40);
       const doctorId = body.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
       const doctorName = sanitizeText(body.doctorName, 120);
       const paymentMethod = body.paymentMethod === 'clinic' ? 'clinic' : 'cashfree';
-      const defaultFee = body.consultationMode === 'video' ? 1000 : 1500;
-      const feeAmount = typeof body.feeAmount === 'number' && body.feeAmount > 0 ? Math.round(body.feeAmount) : defaultFee;
+      const mode = body.consultationMode === 'video' ? 'video' : 'in-person';
+      const db = requireDb(env);
+      const isFollowUp = await checkConsultationFollowUp(db, customerPayload?.sub, email);
+      const baseFee = mode === 'video' ? (isFollowUp ? 350 : 1000) : (isFollowUp ? 500 : 1500);
+      let feeAmount = baseFee;
+      const couponCode = sanitizeText(body.couponCode, 40).toUpperCase();
+      if (couponCode) {
+        const coupon = await loadCouponByCode(env, couponCode);
+        if (coupon && coupon.active && (coupon.scope || 'checkout') === 'consultation' && baseFee >= coupon.minSubtotal) {
+          const discount =
+            coupon.type === 'percent' ? Math.round((baseFee * coupon.value) / 100) : Math.min(baseFee, coupon.value);
+          feeAmount = Math.max(1, baseFee - discount);
+        }
+      }
 
       if (!fullName || !isValidPhone(phone) || !isValidEmail(email)) {
         return jsonRes({ error: 'Please provide valid patient name, phone, and email.' }, 400);
@@ -1520,6 +1549,7 @@ export async function handleApiRequest(
         city,
         consultationType,
         consultationMode: body.consultationMode as ConsultationEnquiry['consultationMode'],
+        isFollowUp,
         doctorId,
         doctorName: doctorName || undefined,
         preferredDate,
@@ -1532,9 +1562,8 @@ export async function handleApiRequest(
         createdAt: new Date().toISOString(),
       };
 
-      const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        await fsSetDoc(`/consultations/${id}`, enq as unknown as Record<string, unknown>, saToken);
+      if (db) {
+        await saveConsultationD1(db, enq);
         // Only lock slot immediately for non-Cashfree (clinic/offline) bookings.
         // Paid Cashfree bookings lock the slot ONLY after payment is verified as PAID.
         if (paymentMethod !== 'cashfree' && preferredDate && timeSlot) {
@@ -1549,7 +1578,7 @@ export async function handleApiRequest(
             enquiryReference: reference,
             createdAt: new Date().toISOString(),
           };
-          await fsSetDoc(`/booked_slots/${lockId}`, lock as unknown as Record<string, unknown>, saToken);
+          await saveBookedSlotD1(db, lock);
         }
       }
 
@@ -1615,15 +1644,14 @@ export async function handleApiRequest(
         },
       });
       const cfData = (await cfResp.json().catch(() => ({}))) as { order_status?: string };
-      const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        const matches = await fsQueryEq('consultations', 'reference', ref, saToken, 1);
-        if (matches[0]) {
-          const enq = matches[0].data as unknown as ConsultationEnquiry;
+      const db = requireDb(env);
+      if (db) {
+        const enq = await loadConsultationByReferenceD1(db, ref);
+        if (enq) {
           if (cfData.order_status === 'PAID') {
             enq.paymentStatus = 'paid';
             enq.status = 'Confirmed (Slot Booked)';
-            await fsPatchDoc(`/consultations/${matches[0].id}`, { paymentStatus: 'paid', status: enq.status }, saToken);
+            await saveConsultationD1(db, enq);
             if (enq.preferredDate && enq.timeSlot) {
               const docId = enq.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
               const lockId = toSafeId(`${docId}-${enq.preferredDate}-${enq.timeSlot}`);
@@ -1637,7 +1665,7 @@ export async function handleApiRequest(
                 enquiryReference: enq.reference,
                 createdAt: new Date().toISOString(),
               };
-              await fsSetDoc(`/booked_slots/${lockId}`, lock as unknown as Record<string, unknown>, saToken);
+              await saveBookedSlotD1(db, lock);
             }
             await dispatchConsultationNotificationCf(env, enq);
           }
@@ -1743,17 +1771,11 @@ export async function handleApiRequest(
         updatedAt: nowIso,
       };
 
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes(
-          {
-            error:
-              'Server database credentials (FIREBASE_SERVICE_ACCOUNT_JSON) are not configured on Cloudflare yet. Please add it in Cloudflare Worker Runtime variables and secrets.',
-          },
-          503,
-        );
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database binding (DB) is not configured on Cloudflare.' }, 503);
       }
-      await fsSetDoc(`/orders/${order.id}`, { ...order, userId: order.userId || 'guest' }, saToken);
+      await saveOrderD1(db, { ...order, userId: order.userId || 'guest' });
 
       let cashfree: { paymentSessionId: string; environment: string } | undefined;
       if (paymentMethod === 'cashfree') {
@@ -1791,16 +1813,12 @@ export async function handleApiRequest(
           return jsonRes({ error: cfData.message || 'Unable to initiate Cashfree payment session.' }, 502);
         }
         order.cashfreeOrderId = cfData.order_id || order.reference;
-        if (saToken) {
-          await fsPatchDoc(`/orders/${order.id}`, { cashfreeOrderId: order.cashfreeOrderId }, saToken);
-        }
+        await saveOrderD1(db, { ...order, userId: order.userId || 'guest' });
         cashfree = { paymentSessionId: cfData.payment_session_id, environment: cf.env };
       } else {
-        await deductOrderInventory(order.items, catalog.products, saToken);
+        await deductOrderInventory(order.items, catalog.products, db);
         order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
-        if (saToken) {
-          await fsPatchDoc(`/orders/${order.id}`, { notificationStatus: order.notificationStatus }, saToken);
-        }
+        await saveOrderD1(db, { ...order, userId: order.userId || 'guest' });
       }
 
       const secret = await getSessionSecret(env);
@@ -1814,14 +1832,13 @@ export async function handleApiRequest(
       const orderRef = sanitizeText(body.orderReference, 80);
       if (!orderRef) return jsonRes({ error: 'Order reference is required.' }, 400);
 
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) {
-        return jsonRes({ error: 'Server database credentials not configured.' }, 503);
+      const db = requireDb(env);
+      if (!db) {
+        return jsonRes({ error: 'Database not configured.' }, 503);
       }
 
-      const matches = await fsQueryEq('orders', 'reference', orderRef, saToken, 1);
-      if (!matches[0]) return jsonRes({ error: 'Order not found.' }, 404);
-      const order = matches[0].data as unknown as OrderRecord;
+      const order = await loadOrderByReferenceD1(db, orderRef);
+      if (!order) return jsonRes({ error: 'Order not found.' }, 404);
 
       const cf = getCashfreeConfig(env);
       if (order.paymentMethod === 'cod' || order.paymentStatus === 'paid') {
@@ -1857,27 +1874,14 @@ export async function handleApiRequest(
         order.status = 'Confirmed';
         order.updatedAt = new Date().toISOString();
         const catalogForDeduct = await loadPublicCatalog(env);
-        await deductOrderInventory(order.items, catalogForDeduct.products, saToken);
+        await deductOrderInventory(order.items, catalogForDeduct.products, db);
         order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
-        await fsPatchDoc(
-          `/orders/${matches[0].id}`,
-          {
-            paymentStatus: order.paymentStatus,
-            status: order.status,
-            notificationStatus: order.notificationStatus,
-            updatedAt: order.updatedAt,
-          },
-          saToken,
-        );
+        await saveOrderD1(db, order);
       } else if (cfData.order_status === 'EXPIRED' || cfData.order_status === 'TERMINATED') {
         order.paymentStatus = 'failed';
         order.status = 'Payment Failed';
         order.updatedAt = new Date().toISOString();
-        await fsPatchDoc(
-          `/orders/${matches[0].id}`,
-          { paymentStatus: order.paymentStatus, status: order.status, updatedAt: order.updatedAt },
-          saToken,
-        );
+        await saveOrderD1(db, order);
       }
       return jsonRes({ order });
     }
@@ -1903,26 +1907,20 @@ export async function handleApiRequest(
       };
       const orderRef = sanitizeText(payload.data?.order?.order_id, 100);
       if (!orderRef) return jsonRes({ error: 'Missing order_id.' }, 400);
-      const saToken = await getServiceAccountAccessToken(env);
-      if (saToken) {
-        const matches = await fsQueryEq('orders', 'reference', orderRef, saToken, 1);
-        if (matches[0]) {
-          const order = matches[0].data as unknown as OrderRecord;
+      const db = requireDb(env);
+      if (db) {
+        const order = await loadOrderByReferenceD1(db, orderRef);
+        if (order) {
           const pStatus = payload.data?.payment?.payment_status || payload.data?.order?.order_status;
           const isPaid = payload.type === 'PAYMENT_SUCCESS_WEBHOOK' || pStatus === 'SUCCESS' || pStatus === 'PAID';
           if (isPaid && order.paymentStatus !== 'paid' && Number(payload.data?.order?.order_amount) === order.totalAmount) {
             const catalogForDeduct = await loadPublicCatalog(env);
-            await deductOrderInventory(order.items || [], catalogForDeduct.products, saToken);
-            await fsPatchDoc(
-              `/orders/${matches[0].id}`,
-              {
-                paymentStatus: 'paid',
-                status: 'Confirmed',
-                cashfreePaymentId: payload.data?.payment?.cf_payment_id || null,
-                updatedAt: new Date().toISOString(),
-              },
-              saToken,
-            );
+            await deductOrderInventory(order.items || [], catalogForDeduct.products, db);
+            order.paymentStatus = 'paid';
+            order.status = 'Confirmed';
+            order.cashfreePaymentId = payload.data?.payment?.cf_payment_id || undefined;
+            order.updatedAt = new Date().toISOString();
+            await saveOrderD1(db, order);
           }
         }
       }
@@ -1934,11 +1932,10 @@ export async function handleApiRequest(
       const ref = sanitizeText(url.searchParams.get('reference'), 80).toUpperCase();
       const contact = sanitizeText(url.searchParams.get('contact'), 160).toLowerCase();
       if (!ref || !contact) return jsonRes({ error: 'Order reference and email/phone are required.' }, 400);
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) return jsonRes({ error: 'Order lookup requires server database configuration.' }, 503);
-      const matches = await fsQueryEq('orders', 'reference', ref, saToken, 1);
-      if (!matches[0]) return jsonRes({ error: 'Order not found.' }, 404);
-      const order = matches[0].data as unknown as OrderRecord;
+      const db = requireDb(env);
+      if (!db) return jsonRes({ error: 'Order lookup requires server database configuration.' }, 503);
+      const order = await loadOrderByReferenceD1(db, ref);
+      if (!order) return jsonRes({ error: 'Order not found.' }, 404);
       const emailMatch = order.customer?.email?.toLowerCase() === contact;
       const phoneMatch = order.customer?.phone?.replace(/\D/g, '').slice(-10) === contact.replace(/\D/g, '').slice(-10);
       if (!emailMatch && !phoneMatch) return jsonRes({ error: 'Order not found.' }, 404);
@@ -1981,11 +1978,11 @@ export async function handleApiRequest(
       if (!secret || !timingSafeEqualStrings(req.headers.get('x-api-key') || '', secret)) {
         return jsonRes({ error: 'Invalid webhook token.' }, 401);
       }
-      const saToken = await getServiceAccountAccessToken(env);
-      if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
+      const db = requireDb(env);
+      if (!db) return jsonRes({ error: 'Database not configured.' }, 503);
       const body = await readJsonBody(req);
-      const id = await findShiprocketOrder(saToken, body);
-      const result = id ? await updateShiprocketOrder(env, saToken, id, { webhook: readShiprocketWebhook(body) }) : null;
+      const id = await findShiprocketOrder(db, body);
+      const result = id ? await updateShiprocketOrder(env, db, id, { webhook: readShiprocketWebhook(body) }) : null;
       const forwardUrl = cleanEnv(env.SHIPROCKET_FORWARD_WEBHOOK_URL);
       if (forwardUrl) {
         await fetch(forwardUrl, {
@@ -2001,13 +1998,13 @@ export async function handleApiRequest(
     // ==================== ADMIN ROUTES ====================
     if (route.startsWith('/admin/')) {
       const { staffPayload } = await getAuthTokens(req, env);
-      const saToken = await getServiceAccountAccessToken(env);
+      const db = requireDb(env);
 
       if (method === 'GET' && route === '/admin/status') {
         const envAdminId = cleanEnv(getBinding(env, 'ADMIN_ID')).toLowerCase();
         const envAdminPass = (getBinding(env, 'ADMIN_PASSCODE') || '').trim();
-        const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
-        const staffUsers = saToken ? await loadAllStaffUsers(saToken) : [];
+        const adminCfg = db ? await loadAdminConfig(db) : { adminId: null, adminPasswordHash: null };
+        const staffUsers = db ? await loadAllStaffUsers(db) : [];
         const session = resolveStaffSessionFromPayload(staffPayload, adminCfg.adminId, staffUsers, env);
         const envConfigured = Boolean(envAdminId && envAdminPass);
         const cloudConfigured = Boolean(adminCfg.adminId && adminCfg.adminPasswordHash);
@@ -2016,7 +2013,7 @@ export async function handleApiRequest(
           JSON.stringify({
             hasAdminIdBinding: Boolean(envAdminId),
             hasAdminPasscodeBinding: Boolean(envAdminPass),
-            hasServiceAccount: Boolean(saToken),
+            hasDatabase: Boolean(db),
             cloudConfigured,
           }),
         );
@@ -2024,9 +2021,9 @@ export async function handleApiRequest(
           requiresSetup: !envConfigured && !cloudConfigured,
           adminConfigured: envConfigured || cloudConfigured,
           envPasscodeActive: Boolean(envAdminPass),
-          serviceAccountConfigured: hasServiceAccountConfig(env),
-          serviceAccountReady: Boolean(saToken),
-          serviceAccountError: saToken ? null : getLastServiceAccountError(),
+          serviceAccountConfigured: Boolean(db),
+          serviceAccountReady: Boolean(db),
+          serviceAccountError: db ? null : 'Cloudflare D1 binding (DB) is not configured.',
           authenticated: Boolean(session),
           staffSession: session,
         });
@@ -2045,15 +2042,15 @@ export async function handleApiRequest(
 
         const envAdminId = cleanEnv(getBinding(env, 'ADMIN_ID')).toLowerCase();
         const envAdminPass = (getBinding(env, 'ADMIN_PASSCODE') || '').trim();
-        const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
-        const staffUsers = saToken ? await loadAllStaffUsers(saToken) : [];
+        const adminCfg = db ? await loadAdminConfig(db) : { adminId: null, adminPasswordHash: null };
+        const staffUsers = db ? await loadAllStaffUsers(db) : [];
 
         console.info(
           '[ADMIN_LOGIN_ATTEMPT]',
           JSON.stringify({
             hasAdminIdBinding: Boolean(envAdminId),
             hasAdminPasscodeBinding: Boolean(envAdminPass),
-            hasServiceAccount: Boolean(saToken),
+            hasDatabase: Boolean(db),
             hasCloudAdminId: Boolean(adminCfg.adminId),
             hasCloudAdminHash: Boolean(adminCfg.adminPasswordHash),
             staffCount: staffUsers.length,
@@ -2108,8 +2105,8 @@ export async function handleApiRequest(
       }
 
       if (method === 'POST' && route === '/admin/bootstrap') {
-        if (!saToken) return jsonRes({ error: 'Database service account not configured.' }, 503);
-        const adminCfg = await loadAdminConfig(saToken);
+        if (!db) return jsonRes({ error: 'Database not configured.' }, 503);
+        const adminCfg = await loadAdminConfig(db);
         if (adminCfg.adminId && adminCfg.adminPasswordHash) {
           return jsonRes({ error: 'Admin credentials are already configured.' }, 409);
         }
@@ -2120,11 +2117,7 @@ export async function handleApiRequest(
           return jsonRes({ error: 'Admin ID and password (8+ characters) are required.' }, 400);
         }
         const passwordHash = await hashPassword(password);
-        await fsSetDoc(
-          '/admin_config/credentials',
-          { id: 'credentials', adminId, adminPasswordHash: passwordHash, updatedAt: new Date().toISOString() },
-          saToken,
-        );
+        await saveAdminConfigD1(db, { adminId, adminPasswordHash: passwordHash });
         const secret = await getSessionSecret(env);
         const token = await signToken({ sub: 'admin', role: 'admin', email: adminId }, secret, SESSION_TTL);
         const staffSession: StaffSessionInfo = {
@@ -2139,8 +2132,8 @@ export async function handleApiRequest(
       }
 
       // All remaining /admin/* routes require staff/admin auth
-      const adminCfg = saToken ? await loadAdminConfig(saToken) : { adminId: null, adminPasswordHash: null };
-      const staffUsers = saToken ? await loadAllStaffUsers(saToken) : [];
+      const adminCfg = db ? await loadAdminConfig(db) : { adminId: null, adminPasswordHash: null };
+      const staffUsers = db ? await loadAllStaffUsers(db) : [];
       const staffSession = resolveStaffSessionFromPayload(staffPayload, adminCfg.adminId, staffUsers, env);
       if (!staffSession) return jsonRes({ error: 'Administrator authentication required.' }, 401);
       const isAdmin = staffSession.role === 'admin';
@@ -2150,10 +2143,10 @@ export async function handleApiRequest(
         const [catalog, coupons, orders, enquiries, users, assessmentResults] = await Promise.all([
           loadPublicCatalog(env),
           loadAllCoupons(env),
-          saToken ? loadAllOrders(saToken) : Promise.resolve([]),
-          saToken ? loadAllConsultations(saToken) : Promise.resolve([]),
-          saToken ? loadAllUsers(saToken) : Promise.resolve([]),
-          saToken ? loadAssessmentResults(saToken) : Promise.resolve([]),
+          db ? loadAllOrders(db) : Promise.resolve([]),
+          db ? loadAllConsultations(db) : Promise.resolve([]),
+          db ? loadAllUsers(db) : Promise.resolve([]),
+          db ? loadAssessmentResults(db) : Promise.resolve([]),
         ]);
         return jsonRes({
           products: catalog.products,
@@ -2168,7 +2161,7 @@ export async function handleApiRequest(
           assessmentResults,
           staffSession,
           envPasscodeActive: Boolean((getBinding(env, 'ADMIN_PASSCODE') || '').trim()),
-          cloudSyncConfigured: Boolean(saToken),
+          cloudSyncConfigured: Boolean(db),
         });
       }
 
@@ -2177,9 +2170,9 @@ export async function handleApiRequest(
         const [catalog, coupons, orders, enquiries, users] = await Promise.all([
           loadPublicCatalog(env),
           loadAllCoupons(env),
-          saToken ? loadAllOrders(saToken) : Promise.resolve([]),
-          saToken ? loadAllConsultations(saToken) : Promise.resolve([]),
-          saToken ? loadAllUsers(saToken) : Promise.resolve([]),
+          db ? loadAllOrders(db) : Promise.resolve([]),
+          db ? loadAllConsultations(db) : Promise.resolve([]),
+          db ? loadAllUsers(db) : Promise.resolve([]),
         ]);
         return jsonRes({
           products: catalog.products,
@@ -2199,28 +2192,22 @@ export async function handleApiRequest(
 
       if (method === 'POST' && route === '/admin/hydrate') {
         if (!isAdmin) return jsonRes({ error: 'Admin access required.' }, 403);
-        return jsonRes({ ok: true, message: 'Cloud state synchronized.' });
+        return jsonRes({ ok: true, message: 'Cloudflare D1 state synchronized.' });
       }
 
-      if (!saToken) {
-        return jsonRes(
-          {
-            error:
-              'FIREBASE_SERVICE_ACCOUNT_JSON is not configured in Cloudflare environment variables. Add it to enable server-side admin writes.',
-          },
-          503,
-        );
+      if (!db) {
+        return jsonRes({ error: 'Cloudflare D1 binding (DB) is not configured.' }, 503);
       }
 
       if (method === 'GET' && route === '/admin/customers') {
         if (!hasPerm('orders:view')) return jsonRes({ error: 'Permission denied.' }, 403);
-        const users = await loadAllUsers(saToken);
+        const users = await loadAllUsers(db);
         return jsonRes({ customers: users.map(sanitizeUser) });
       }
 
       if (method === 'GET' && route === '/admin/customers/export.csv') {
         if (!hasPerm('orders:view')) return jsonRes({ error: 'Permission denied.' }, 403);
-        const users = await loadAllUsers(saToken);
+        const users = await loadAllUsers(db);
         const header = ['ID', 'Name', 'Email', 'Phone', 'Joined'].map(csvCell).join(',');
         const rows = users.map((u) => [u.id, u.name, u.email, u.phone, u.createdAt].map(csvCell).join(','));
         return new Response([header, ...rows].join('\n'), {
@@ -2233,13 +2220,12 @@ export async function handleApiRequest(
 
       if (method === 'GET' && route === '/admin/orders') {
         if (!hasPerm('orders:view') && !hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
-        if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
-        return jsonRes({ orders: await loadAllOrders(saToken) });
+        return jsonRes({ orders: await loadAllOrders(db) });
       }
 
       if (method === 'GET' && route === '/admin/orders/export.csv') {
         if (!hasPerm('orders:view')) return jsonRes({ error: 'Permission denied.' }, 403);
-        const orders = await loadAllOrders(saToken);
+        const orders = await loadAllOrders(db);
         const header = ['Reference', 'Customer', 'Email', 'Phone', 'Total', 'Payment', 'Status', 'Created']
           .map(csvCell)
           .join(',');
@@ -2277,12 +2263,8 @@ export async function handleApiRequest(
         const match = /^data:(image\/(?:webp|jpeg|jpg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
         if (!match) return jsonRes({ error: 'Invalid image data URL.' }, 400);
         const imageId = toSafeId(String(body.id || `img-${Date.now()}-${randomHex(4)}`));
-        const nowIso = new Date().toISOString();
-        await fsSetDoc(
-          `/product_images/${imageId}`,
-          { id: imageId, mimeType: match[1] === 'image/jpg' ? 'image/jpeg' : match[1], dataUrl, createdAt: nowIso, updatedAt: nowIso },
-          saToken,
-        );
+        const mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
+        await saveMediaD1(db, imageId, mimeType, match[2]);
         return jsonRes({ url: `/db-image/${imageId}` });
       }
 
@@ -2302,30 +2284,7 @@ export async function handleApiRequest(
           return jsonRes({ error: 'File is too large (max 8 MB for direct upload). Use a YouTube/MP4 URL for larger videos.' }, 400);
         }
         const mediaId = toSafeId(String(body.id || body.imageId || `media-${Date.now()}-${randomHex(4)}`));
-        const nowIso = new Date().toISOString();
-        const CHUNK_SIZE = 600_000;
-        if (rawBase64.length <= CHUNK_SIZE) {
-          await fsSetDoc(
-            `/product_images/${mediaId}`,
-            { id: mediaId, mimeType, dataUrl: `data:${mimeType};base64,${rawBase64}`, createdAt: nowIso, updatedAt: nowIso },
-            saToken,
-          );
-        } else {
-          const chunkCount = Math.ceil(rawBase64.length / CHUNK_SIZE);
-          const writes: Promise<unknown>[] = [];
-          for (let i = 0; i < chunkCount; i++) {
-            const slice = rawBase64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-            writes.push(
-              fsSetDoc(`/product_images/${mediaId}_c${i}`, { id: `${mediaId}_c${i}`, data: slice }, saToken),
-            );
-          }
-          await Promise.all(writes);
-          await fsSetDoc(
-            `/product_images/${mediaId}`,
-            { id: mediaId, mimeType, chunkCount, createdAt: nowIso, updatedAt: nowIso },
-            saToken,
-          );
-        }
+        await saveMediaD1(db, mediaId, mimeType, rawBase64);
         return jsonRes({ url: `/db-image/${mediaId}` });
       }
 
@@ -2340,7 +2299,7 @@ export async function handleApiRequest(
           slug: sanitizeText(body.slug || id, 180),
           updatedAt: nowIso,
         };
-        await fsSetDoc(`/products/${id}`, { ...product, createdAt: nowIso }, saToken);
+        await saveProductD1(db, product, nowIso);
         invalidatePublicCatalogCache();
         return jsonRes({ product }, 201);
       }
@@ -2349,7 +2308,7 @@ export async function handleApiRequest(
         if (!hasPerm('products:edit')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/products/', ''));
         const body = await readJsonBody(req);
-        const existingDoc = await fsGetDoc(`/products/${id}`, saToken);
+        const existingDoc = await getProductByIdD1(db, id);
         const seedProd = INITIAL_PRODUCTS.find((p) => p.id === id) || {};
         const merged = {
           ...seedProd,
@@ -2357,8 +2316,8 @@ export async function handleApiRequest(
           ...body,
           id,
           updatedAt: new Date().toISOString(),
-        };
-        await fsSetDoc(`/products/${id}`, merged, saToken);
+        } as Product;
+        await saveProductD1(db, merged);
         invalidatePublicCatalogCache();
         return jsonRes({ product: merged });
       }
@@ -2366,15 +2325,7 @@ export async function handleApiRequest(
       if (method === 'DELETE' && route.startsWith('/admin/products/')) {
         if (!hasPerm('products:delete')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/products/', ''));
-        if (INITIAL_PRODUCTS.some((p) => p.id === id)) {
-          await fsSetDoc(
-            `/products/${id}`,
-            { id, deleted: true, updatedAt: new Date().toISOString() },
-            saToken,
-          );
-        } else {
-          await fsDeleteDoc(`/products/${id}`, saToken);
-        }
+        await deleteProductD1(db, id, INITIAL_PRODUCTS.some((p) => p.id === id));
         invalidatePublicCatalogCache();
         return jsonRes({ ok: true });
       }
@@ -2391,23 +2342,23 @@ export async function handleApiRequest(
         const body = await readJsonBody(req);
         const adminUpdate = readAdminOrderUpdate(body);
         if (!adminUpdate) return jsonRes({ error: 'Invalid order status or payment status.' }, 400);
-        const result = await updateShiprocketOrder(env, saToken, id, { adminUpdate });
+        const result = await updateShiprocketOrder(env, db, id, { adminUpdate });
         return result ? jsonRes({ ok: true, ...result }) : jsonRes({ error: 'Order not found.' }, 404);
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', ''));
-        await fsDeleteDoc(`/orders/${id}`, saToken);
+        await deleteOrderD1(db, id);
         return jsonRes({ ok: true });
       }
 
       if (method === 'POST' && route.endsWith('/resend-email') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/resend-email', ''));
-        const doc = await fsGetDoc(`/orders/${id}`, saToken);
-        if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
-        const notificationStatus = await dispatchOrderNotificationsCf(env, doc as unknown as OrderRecord);
+        const order = await loadOrderByIdD1(db, id);
+        if (!order) return jsonRes({ error: 'Order not found.' }, 404);
+        const notificationStatus = await dispatchOrderNotificationsCf(env, order);
         return jsonRes({ notificationStatus });
       }
 
@@ -2516,9 +2467,9 @@ export async function handleApiRequest(
           updatedAt: nowIso,
         };
 
-        await deductOrderInventory(order.items, catalog.products, saToken);
+        await deductOrderInventory(order.items, catalog.products, db);
         order.notificationStatus = await dispatchOrderNotificationsCf(env, order);
-        await fsSetDoc(`/orders/${order.id}`, { ...order, userId: 'admin_created' }, saToken);
+        await saveOrderD1(db, { ...order, userId: 'admin_created' });
 
         let shiprocketError: string | undefined;
         if (body.launchToShiprocket === true) {
@@ -2545,11 +2496,7 @@ export async function handleApiRequest(
               shiprocket: srRes.shiprocket,
               updatedAt: new Date().toISOString(),
             };
-            await fsPatchDoc(
-              `/orders/${order.id}`,
-              { status: order.status, shiprocket: order.shiprocket, updatedAt: order.updatedAt },
-              saToken,
-            );
+            await saveOrderD1(db, { ...order, userId: 'admin_created' });
             await dispatchOrderStatusUpdateCf(env, order);
           } else {
             shiprocketError = srRes.error || 'Order created, but Shiprocket launch failed.';
@@ -2562,10 +2509,9 @@ export async function handleApiRequest(
       if (method === 'POST' && route.endsWith('/shiprocket') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket', ''));
-        const doc = await fsGetDoc(`/orders/${id}`, saToken);
-        if (!doc) return jsonRes({ error: 'Order not found.' }, 404);
+        const order = await loadOrderByIdD1(db, id);
+        if (!order) return jsonRes({ error: 'Order not found.' }, 404);
         const body = await readJsonBody(req);
-        const order = doc as unknown as OrderRecord;
         if (order.shiprocket?.orderId) {
           return jsonRes(
             {
@@ -2602,21 +2548,13 @@ export async function handleApiRequest(
         const nowIso = new Date().toISOString();
         const mappedStatus = mapShiprocketStatusToOrderStatus(result.shiprocket.status);
         const nextStatus = mappedStatus || (order.status === 'Confirmed' ? 'Preparing' : order.status);
-        await fsPatchDoc(
-          `/orders/${id}`,
-          {
-            status: nextStatus,
-            shiprocket: result.shiprocket,
-            updatedAt: nowIso,
-          },
-          saToken,
-        );
         const updatedOrder: OrderRecord = {
           ...order,
           status: nextStatus,
           shiprocket: result.shiprocket,
           updatedAt: nowIso,
         };
+        await saveOrderD1(db, updatedOrder);
         await dispatchOrderStatusUpdateCf(env, updatedOrder);
         return jsonRes({
           ok: true,
@@ -2628,8 +2566,7 @@ export async function handleApiRequest(
       if (method === 'POST' && route.endsWith('/shiprocket-sync') && route.startsWith('/admin/orders/')) {
         if (!hasPerm('orders:status')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/orders/', '').replace('/shiprocket-sync', ''));
-        if (!saToken) return jsonRes({ error: 'Database not configured.' }, 503);
-        const result = await updateShiprocketOrder(env, saToken, id);
+        const result = await updateShiprocketOrder(env, db, id);
         return result ? jsonRes({ ok: true, ...result }) : jsonRes({ error: 'Order not found.' }, 404);
       }
 
@@ -2639,7 +2576,10 @@ export async function handleApiRequest(
         const fullName = sanitizeText(body.fullName, 120);
         const phone = sanitizeText(body.phone, 24);
         const email = sanitizeText(body.email, 160);
-        const city = sanitizeText(body.city || 'Mumbai', 100);
+        const rawCity = sanitizeText(body.city || 'Mumbai', 100);
+      const rawState = sanitizeText(body.state || '', 80);
+      const rawPin = sanitizeText(body.pinCode || '', 12);
+      const city = `${rawCity}${rawState ? `, ${rawState}` : ''}${rawPin ? ` - ${rawPin}` : ''}`.slice(0, 180);
         const doctorId = body.doctorId === 'doc-pranita' ? 'doc-pranita' : 'doc-sahaj';
         const doctorName = doctorId === 'doc-pranita' ? 'Dr. Pranita Shah' : 'Dr. Sahaj Shah';
         const consultationMode = body.consultationMode === 'in-person' ? 'in-person' : 'video';
@@ -2692,7 +2632,7 @@ export async function handleApiRequest(
           message: sanitizeText(body.message, 1500),
           createdAt: nowIso,
         };
-        await fsSetDoc(`/consultations/${id}`, { ...enquiry, userId: 'admin_booked', updatedAt: nowIso }, saToken);
+        await saveConsultationD1(db, { ...enquiry, userId: 'admin_booked' });
         let slotLock: SlotLockRecord | null = null;
         if (preferredDate && timeSlot) {
           const lockId = toSafeId(`${doctorId}-${preferredDate}-${timeSlot}`);
@@ -2707,7 +2647,7 @@ export async function handleApiRequest(
             enquiryReference: reference,
             createdAt: nowIso,
           };
-          await fsSetDoc(`/booked_slots/${lockId}`, slotLock as unknown as Record<string, unknown>, saToken);
+          await saveBookedSlotD1(db, slotLock);
         }
         if (body.sendNotification !== false) {
           await dispatchConsultationNotificationCf(env, enquiry);
@@ -2719,28 +2659,30 @@ export async function handleApiRequest(
         if (!hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/enquiries/', ''));
         const body = await readJsonBody(req);
-        await fsPatchDoc(`/consultations/${id}`, { ...body, updatedAt: new Date().toISOString() }, saToken);
+        const existing = await loadConsultationByIdD1(db, id);
+        if (!existing) return jsonRes({ error: 'Enquiry not found.' }, 404);
+        await saveConsultationD1(db, { ...existing, ...(body as Partial<ConsultationEnquiry>), id });
         return jsonRes({ ok: true });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/enquiries/')) {
         if (!hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/enquiries/', ''));
-        await fsDeleteDoc(`/consultations/${id}`, saToken);
+        await deleteConsultationD1(db, id);
         return jsonRes({ ok: true });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/assessment-results/')) {
         if (!hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/assessment-results/', ''));
-        await fsDeleteDoc(`/assessment_results/${id}`, saToken);
+        await deleteAssessmentResultD1(db, id);
         return jsonRes({ ok: true });
       }
 
       if (method === 'PUT' && (route === '/admin/settings' || route === '/admin/doctor-schedules' || route === '/admin/doctor-photos' || route.startsWith('/admin/doctors/'))) {
         if (!isAdmin && !hasPerm('enquiries:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const body = await readJsonBody(req);
-        const existing = (await fsGetDoc('/settings/store', saToken)) || {};
+        const existing = await getSettingsRawD1(db);
         let nextSettings: Record<string, unknown> = {
           ...existing,
           ...body,
@@ -2749,22 +2691,56 @@ export async function handleApiRequest(
         };
         if (route === '/admin/doctor-schedules' && Array.isArray(body.doctorSchedules)) {
           nextSettings = { ...existing, doctorSchedules: body.doctorSchedules, updatedAt: new Date().toISOString() };
-        } else if (route === '/admin/doctor-photos' && body.doctorPhotos) {
-          nextSettings = { ...existing, doctorPhotos: body.doctorPhotos, updatedAt: new Date().toISOString() };
+        } else if (route === '/admin/doctor-photos') {
+          const prevPhotos = (existing.doctorPhotos && typeof existing.doctorPhotos === 'object'
+            ? existing.doctorPhotos
+            : {}) as Record<string, unknown>;
+          const prevProfiles = (existing.doctorProfiles && typeof existing.doctorProfiles === 'object'
+            ? existing.doctorProfiles
+            : {}) as Record<string, Record<string, unknown>>;
+          const doctorId = typeof body.doctorId === 'string' ? body.doctorId.trim() : '';
+          const cleanPhotoUrl =
+            typeof body.photoUrl === 'string' && body.photoUrl.trim() ? body.photoUrl.trim() : null;
+          const nextPhotos =
+            body.doctorPhotos && typeof body.doctorPhotos === 'object'
+              ? body.doctorPhotos
+              : doctorId
+                ? { ...prevPhotos, [doctorId]: cleanPhotoUrl }
+                : prevPhotos;
+          const nextProfiles =
+            doctorId && prevProfiles[doctorId]
+              ? { ...prevProfiles, [doctorId]: { ...prevProfiles[doctorId], photoUrl: cleanPhotoUrl } }
+              : prevProfiles;
+          nextSettings = {
+            ...existing,
+            doctorPhotos: nextPhotos,
+            ...(Object.keys(nextProfiles).length > 0 ? { doctorProfiles: nextProfiles } : {}),
+            updatedAt: new Date().toISOString(),
+          };
         } else if (route.startsWith('/admin/doctors/')) {
           const docId = route.replace('/admin/doctors/', '');
           const prevProfiles = (existing.doctorProfiles && typeof existing.doctorProfiles === 'object'
             ? existing.doctorProfiles
             : {}) as Record<string, unknown>;
+          const prevPhotos = (existing.doctorPhotos && typeof existing.doctorPhotos === 'object'
+            ? existing.doctorPhotos
+            : {}) as Record<string, unknown>;
+          const nextPhoto =
+            body.photoUrl !== undefined
+              ? typeof body.photoUrl === 'string' && body.photoUrl.trim()
+                ? body.photoUrl.trim()
+                : null
+              : prevPhotos[docId];
           nextSettings = {
             ...existing,
             doctorProfiles: { ...prevProfiles, [docId]: body },
+            doctorPhotos: { ...prevPhotos, [docId]: nextPhoto },
             updatedAt: new Date().toISOString(),
           };
         }
-        await fsSetDoc('/settings/store', nextSettings, saToken);
+        await saveSettingsD1(db, nextSettings);
         invalidatePublicCatalogCache();
-        return jsonRes({ settings: nextSettings });
+        return jsonRes({ settings: nextSettings, doctorPhotos: nextSettings.doctorPhotos });
       }
 
       if (method === 'POST' && route === '/admin/coupons') {
@@ -2780,14 +2756,14 @@ export async function handleApiRequest(
           active: body.active !== false,
           scope: body.scope === 'consultation' ? 'consultation' : 'checkout',
         };
-        await fsSetDoc(`/coupons/${code}`, { ...coupon, updatedAt: new Date().toISOString() }, saToken);
+        await saveCouponD1(db, coupon);
         return jsonRes({ coupon });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/coupons/')) {
         if (!isAdmin) return jsonRes({ error: 'Admin access required.' }, 403);
         const code = toSafeId(route.replace('/admin/coupons/', '').toUpperCase());
-        await fsDeleteDoc(`/coupons/${code}`, saToken);
+        await deleteCouponD1(db, code);
         return jsonRes({ ok: true });
       }
 
@@ -2797,7 +2773,8 @@ export async function handleApiRequest(
         const id = toSafeId(String(body.id || `art-${Date.now()}`));
         const nowIso = new Date().toISOString();
         const article: JournalArticle = { ...(body as unknown as JournalArticle), id };
-        await fsSetDoc(`/articles/${id}`, { ...article, createdAt: nowIso, updatedAt: nowIso }, saToken);
+        await saveArticleD1(db, article, nowIso);
+        invalidatePublicCatalogCache();
         return jsonRes({ article }, 201);
       }
 
@@ -2805,14 +2782,17 @@ export async function handleApiRequest(
         if (!hasPerm('journal:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/articles/', ''));
         const body = await readJsonBody(req);
-        await fsSetDoc(`/articles/${id}`, { ...body, id, updatedAt: new Date().toISOString() }, saToken);
-        return jsonRes({ article: { ...body, id } });
+        const article: JournalArticle = { ...(body as unknown as JournalArticle), id };
+        await saveArticleD1(db, article);
+        invalidatePublicCatalogCache();
+        return jsonRes({ article });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/articles/')) {
         if (!hasPerm('journal:manage')) return jsonRes({ error: 'Permission denied.' }, 403);
         const id = toSafeId(route.replace('/admin/articles/', ''));
-        await fsDeleteDoc(`/articles/${id}`, saToken);
+        await deleteArticleD1(db, id);
+        invalidatePublicCatalogCache();
         return jsonRes({ ok: true });
       }
 
@@ -2831,11 +2811,7 @@ export async function handleApiRequest(
           return jsonRes({ error: 'Admin ID and password (8+ characters) are required.' }, 400);
         }
         const adminPasswordHash = await hashPassword(newPassword);
-        await fsSetDoc(
-          '/admin_config/credentials',
-          { id: 'credentials', adminId, adminPasswordHash, updatedAt: new Date().toISOString() },
-          saToken,
-        );
+        await saveAdminConfigD1(db, { adminId, adminPasswordHash });
         return jsonRes({ ok: true });
       }
 
@@ -2854,7 +2830,7 @@ export async function handleApiRequest(
           createdAt: nowIso,
           updatedAt: nowIso,
         };
-        await fsSetDoc(`/staff_users/${id}`, staff as unknown as Record<string, unknown>, saToken);
+        await saveStaffUserD1(db, staff);
         return jsonRes({ manager: sanitizeStaff(staff) }, 201);
       }
 
@@ -2862,21 +2838,26 @@ export async function handleApiRequest(
         if (!isAdmin) return jsonRes({ error: 'Admin access required.' }, 403);
         const id = toSafeId(route.replace('/admin/managers/', ''));
         const body = await readJsonBody(req);
-        const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
-        if (body.name !== undefined) patch.name = sanitizeText(body.name, 120);
-        if (body.active !== undefined) patch.active = Boolean(body.active);
-        if (Array.isArray(body.permissions)) patch.permissions = body.permissions;
-        if (typeof body.newPassword === 'string' && body.newPassword.length >= 8) {
-          patch.passwordHash = await hashPassword(body.newPassword);
-        }
-        await fsPatchDoc(`/staff_users/${id}`, patch, saToken);
+        const existing = staffUsers.find((s) => s.id === id);
+        if (!existing) return jsonRes({ error: 'Manager not found.' }, 404);
+        const updated: StoredStaffUser = {
+          ...existing,
+          ...(body.name !== undefined ? { name: sanitizeText(body.name, 120) } : {}),
+          ...(body.active !== undefined ? { active: Boolean(body.active) } : {}),
+          ...(Array.isArray(body.permissions) ? { permissions: body.permissions as StaffPermission[] } : {}),
+          ...(typeof body.newPassword === 'string' && body.newPassword.length >= 8
+            ? { passwordHash: await hashPassword(body.newPassword) }
+            : {}),
+          updatedAt: new Date().toISOString(),
+        };
+        await saveStaffUserD1(db, updated);
         return jsonRes({ ok: true });
       }
 
       if (method === 'DELETE' && route.startsWith('/admin/managers/')) {
         if (!isAdmin) return jsonRes({ error: 'Admin access required.' }, 403);
         const id = toSafeId(route.replace('/admin/managers/', ''));
-        await fsDeleteDoc(`/staff_users/${id}`, saToken);
+        await deleteStaffUserD1(db, id);
         return jsonRes({ ok: true });
       }
     }

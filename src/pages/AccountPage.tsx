@@ -99,6 +99,7 @@ export const AccountPage: React.FC = () => {
   const [appointments, setAppointments] = useState<ConsultationEnquiry[]>([]);
   const [assessmentResults, setAssessmentResults] = useState<SavedAssessmentResult[]>([]);
   const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [profileSavedOk, setProfileSavedOk] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -235,6 +236,7 @@ export const AccountPage: React.FC = () => {
         if (d?.user) {
           setCustomerSession(customerToken, d.user);
           setEditName(d.user.name);
+          setEditEmail(d.user.email || '');
           setEditPhone(d.user.phone);
           let mergedOrders: OrderRecord[] = d.orders || [];
           let mergedEnquiries: ConsultationEnquiry[] = d.enquiries || [];
@@ -599,7 +601,11 @@ export const AccountPage: React.FC = () => {
       method: 'PUT',
       credentials: 'same-origin',
       headers: buildApiHeaders(customerToken, { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ name: editName, phone: editPhone }),
+      body: JSON.stringify({
+        name: editName,
+        phone: editPhone,
+        ...(!customerUser?.email && editEmail.trim() ? { email: editEmail.trim() } : {}),
+      }),
     });
     const data = await safeJson<{ user?: any }>(resp, {});
     if (resp.ok && data.user) {
@@ -1568,6 +1574,7 @@ export const AccountPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setEditName(customerUser.name || '');
+                        setEditEmail(customerUser.email || '');
                         setEditPhone(customerUser.phone || '');
                         setProfileSavedOk(false);
                         setEditingProfile(true);
@@ -1594,7 +1601,7 @@ export const AccountPage: React.FC = () => {
                         Email
                       </span>
                       <span className="text-[#D6D1E0] text-right break-all">
-                        {customerUser.email}
+                        {customerUser.email || '—'}
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-4">
@@ -1626,9 +1633,11 @@ export const AccountPage: React.FC = () => {
                       </span>
                       <input
                         type="email"
-                        disabled
-                        value={customerUser.email}
-                        className="w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input opacity-75"
+                        disabled={Boolean(customerUser.email)}
+                        value={customerUser.email ? customerUser.email : editEmail}
+                        onChange={(e) => setEditEmail(e.target.value)}
+                        placeholder={customerUser.email ? undefined : 'Enter your email address'}
+                        className={`w-full min-h-[44px] px-3.5 py-2 rounded-xl ivory-input ${customerUser.email ? 'opacity-75' : ''}`}
                       />
                     </label>
                     <label className="block space-y-1">
@@ -1661,6 +1670,7 @@ export const AccountPage: React.FC = () => {
                       type="button"
                       onClick={() => {
                         setEditName(customerUser.name || '');
+                        setEditEmail(customerUser.email || '');
                         setEditPhone(customerUser.phone || '');
                         setEditingProfile(false);
                       }}

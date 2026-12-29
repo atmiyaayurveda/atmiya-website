@@ -904,7 +904,7 @@ export const AdminPage: React.FC = () => {
         showToast('Product photograph saved permanently to cloud database.');
       } else if (resp.ok && d.url) {
         onSuccess(d.url);
-        showToast('Uploaded locally. Connect Google Cloud Sync above so photos never disappear.');
+        showToast('Product photograph saved permanently to Cloudflare D1.');
       } else {
         showToast(d.error || `Upload failed (${resp.status}).`);
       }
@@ -2446,8 +2446,8 @@ export const AdminPage: React.FC = () => {
                 </div>
                 <p className="text-xs text-[#5c5049] dark:text-[#d6c2b6]">
                   {firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)
-                    ? `All product photos, prices, customers, managers, and orders save permanently to Firestore.${cloudSyncedAt ? ` Last synced at ${cloudSyncedAt}.` : ''}`
-                    : 'Connect your authorized Google account (qaah720@gmail.com or atmiyaayurveda@gmail.com) so product photos, customers, and orders persist permanently across server restarts.'}
+                    ? `All product photos, prices, customers, managers, and orders save permanently to Cloudflare D1.${cloudSyncedAt ? ` Last synced at ${cloudSyncedAt}.` : ''}`
+                    : 'Connect your authorized Google account (qaah720@gmail.com or atmiyaayurveda@gmail.com) for verified administrator access.'}
                 </p>
                 {!(firebaseUser && firebaseUser.emailVerified && isBootstrapAdminEmail(firebaseUser.email)) && (
                   <p className="text-[11px] text-[#8a7768] dark:text-[#a89284]">

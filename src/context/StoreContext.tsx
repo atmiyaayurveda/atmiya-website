@@ -279,11 +279,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const docId = doc.id as 'doc-sahaj' | 'doc-pranita';
           const prof = effectiveDoctorProfiles[docId];
           const photo =
-            docId in effectiveDoctorPhotos
-              ? (effectiveDoctorPhotos[docId] ?? null)
-              : prof?.photoUrl !== undefined
-              ? prof.photoUrl
-              : (doc.photoUrl ?? null);
+            (typeof prof?.photoUrl === 'string' && prof.photoUrl.trim() ? prof.photoUrl.trim() : null) ||
+            (typeof effectiveDoctorPhotos[docId] === 'string' && effectiveDoctorPhotos[docId]
+              ? effectiveDoctorPhotos[docId]
+              : null) ||
+            doc.photoUrl ||
+            null;
           return {
             ...doc,
             name: prof?.name || doc.name,

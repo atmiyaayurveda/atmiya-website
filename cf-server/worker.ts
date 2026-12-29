@@ -13,8 +13,7 @@ import {
   resolveSeoForRoute,
   type SeoContextData,
 } from '../src/seo/seoConfig.ts';
-import { getServiceAccountAccessToken } from './crypto.ts';
-import { fsGetDoc, loadPublicCatalog } from './firestore.ts';
+import { getMediaD1, loadPublicCatalog } from './d1.ts';
 import { handleApiRequest } from './router.ts';
 import { dispatchPreorderNotificationsCf } from './notifications.ts';
 import { syncShiprocketOrders } from './shiprocketSync.ts';
@@ -27,48 +26,15 @@ async function handleDbImage(imageId: string, env: Env): Promise<Response> {
   if (!/^[a-zA-Z0-9_\-]+$/.test(imageId)) {
     return new Response('Invalid image ID', { status: 400 });
   }
-  const saToken = await getServiceAccountAccessToken(env);
-  const doc = await fsGetDoc(`/product_images/${encodeURIComponent(imageId)}`, saToken);
-  if (!doc) {
+  if (!env.DB) {
+    return new Response('Database not configured', { status: 503 });
+  }
+  const media = await getMediaD1(env.DB, imageId);
+  if (!media) {
     return new Response('Media not found', { status: 404 });
   }
 
-  let mimeType = '';
-  let base64Payload = '';
-  const chunkCount = typeof doc.chunkCount === 'number' ? doc.chunkCount : 0;
-
-  if (chunkCount > 0 && chunkCount <= 30 && typeof doc.mimeType === 'string') {
-    const allowedMime = /^(image\/(?:webp|jpeg|jpg|png)|video\/(?:mp4|webm|quicktime))$/.exec(doc.mimeType);
-    if (!allowedMime) {
-      return new Response('Media not found', { status: 404 });
-    }
-    mimeType = allowedMime[1] === 'image/jpg' ? 'image/jpeg' : allowedMime[1];
-    const chunkDocs = await Promise.all(
-      Array.from({ length: chunkCount }, (_, i) =>
-        fsGetDoc(`/product_images/${encodeURIComponent(`${imageId}_c${i}`)}`, saToken),
-      ),
-    );
-    const parts: string[] = [];
-    for (const cDoc of chunkDocs) {
-      if (!cDoc || typeof cDoc.data !== 'string') {
-        return new Response('Media chunk missing', { status: 404 });
-      }
-      parts.push(cDoc.data);
-    }
-    base64Payload = parts.join('');
-  } else {
-    const dataUrl = typeof doc.dataUrl === 'string' ? doc.dataUrl : '';
-    const match = /^data:(image\/(?:webp|jpeg|jpg|png)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/.exec(
-      dataUrl,
-    );
-    if (!match) {
-      return new Response('Image not found', { status: 404 });
-    }
-    mimeType = match[1] === 'image/jpg' ? 'image/jpeg' : match[1];
-    base64Payload = match[2];
-  }
-
-  const binary = atob(base64Payload);
+  const binary = atob(media.base64Payload);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
     bytes[i] = binary.charCodeAt(i);
@@ -76,7 +42,7 @@ async function handleDbImage(imageId: string, env: Env): Promise<Response> {
   return new Response(bytes, {
     status: 200,
     headers: {
-      'Content-Type': mimeType,
+      'Content-Type': media.mimeType,
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'",
       'Cache-Control': 'public, max-age=86400',
@@ -188,6 +154,19 @@ export default {
     }
 
     // 5. Static asset pass-through (also serve /Atmiya_Ayurveda_Journal without .html)
+    if (pathname === '/version.json') {
+      if (env.ASSETS) {
+        const assetResp = await env.ASSETS.fetch(request);
+        if (assetResp.ok) {
+          const headers = new Headers(assetResp.headers);
+          headers.set('Content-Type', 'application/json; charset=utf-8');
+          headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+          return new Response(assetResp.body, { status: 200, headers });
+        }
+      }
+      return new Response('Not found', { status: 404 });
+    }
+
     if (pathname === '/Atmiya_Ayurveda_Journal' || pathname === '/Atmiya_Ayurveda_Journal.html') {
       if (env.ASSETS) {
         const journalUrl = new URL('/Atmiya_Ayurveda_Journal.html', url.origin);
@@ -221,7 +200,7 @@ export default {
 
         const headers = new Headers(assetResp.headers);
         headers.set('Content-Type', 'text/html; charset=utf-8');
-        headers.set('Cache-Control', 'no-cache');
+        headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
         if (seo.statusCode === 404) {
           headers.set('X-Robots-Tag', 'noindex, nofollow');
         }
