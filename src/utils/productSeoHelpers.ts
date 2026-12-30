@@ -31,7 +31,7 @@ export function sanitizeProductClaims(raw: string): string {
   return raw
     .replace(/Healthy Sugar Management Support/gi, 'Traditional Botanical Formulation')
     .replace(/sugar metabolism/gi, 'traditional dietary routines')
-    .replace(/glucose regulation and sweet-taste perception/gi, 'traditional Ayurvedic practice')
+    .replace(/glucose regulation(?: and sweet-taste perception)?/gi, 'traditional Ayurvedic practice')
     .replace(/& Reproductive Health Support/gi, '& Everyday Vitality')
     .replace(/support female reproductive health/gi, "complement women's everyday wellness")
     .replace(/Immune & Respiratory Wellness Support/gi, 'Traditional Botanical Wellness')
@@ -56,14 +56,8 @@ export function getEffectiveProductDescription(product: Product): string {
 }
 
 export function getProductCardSummary(product: Product): string {
-  const base = getEffectiveProductDescription(product);
-  // Strip leading "Herb Extract | Subtitle  " prefix so card stays 1-2 clean lines
-  const pipeIdx = base.indexOf('|');
-  let cleaned = base;
-  if (pipeIdx !== -1 && pipeIdx < 48) {
-    const afterPipe = base.slice(pipeIdx + 1).trim();
-    const dblSpace = afterPipe.indexOf('  ');
-    cleaned = dblSpace !== -1 ? afterPipe.slice(dblSpace + 2).trim() : afterPipe;
-  }
-  return cleaned.replace(/\s*Official label details(?: and pricing)? pending\.?/i, '').trim() || 'Classical Ayurvedic botanical formulation.';
+  const base = !isPlaceholderText(product.shortDescription)
+    ? sanitizeProductClaims(product.shortDescription)
+    : getEffectiveProductDescription(product);
+  return base.replace(/\s*Official label details(?: and pricing)? pending\.?/i, '').trim() || 'Classical Ayurvedic botanical formulation.';
 }

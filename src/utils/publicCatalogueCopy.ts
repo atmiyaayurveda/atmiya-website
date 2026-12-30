@@ -1,10 +1,9 @@
 import type { Product, StoreSettings } from '../types.ts';
-import { getProductDisplayTitle, isPlaceholderText } from './productSeoHelpers.ts';
+import { getProductDisplayTitle, isPlaceholderText, sanitizeProductClaims } from './productSeoHelpers.ts';
 
-// Conservative factual public descriptions built from each product's own label facts
-// (botanical name, plant part, extract strength, pack size, storage).
+// Conservative factual public descriptions with disease/treatment claims sanitized.
 // Preserves underlying catalogue records, prices, inventory, ingredients, directions,
-// precautions, product photos and order snapshots with zero disease or treatment claims.
+// precautions, product photos and order snapshots.
 export function publicCatalogueProduct(product: Product): Product {
   const title = getProductDisplayTitle(product);
   const pack =
@@ -22,10 +21,18 @@ export function publicCatalogueProduct(product: Product): Product {
       ? product.storageInstructions.trim()
       : 'Store in a cool, dry place away from direct sunlight.';
   const head = pack ? `${title} (${pack}).` : `${title}.`;
-  const description = ingredients
+  const labelFallback = ingredients
     ? `${head} Composition: ${ingredients}. ${storage}`
     : `${head} ${storage}`;
-  return { ...product, shortDescription: description, fullDescription: description };
+
+  const shortDescription = !isPlaceholderText(product.shortDescription)
+    ? sanitizeProductClaims(product.shortDescription)
+    : labelFallback;
+  const fullDescription = !isPlaceholderText(product.fullDescription)
+    ? sanitizeProductClaims(product.fullDescription)
+    : labelFallback;
+
+  return { ...product, shortDescription, fullDescription };
 }
 
 export function publicGallerySettings(settings: StoreSettings): StoreSettings {

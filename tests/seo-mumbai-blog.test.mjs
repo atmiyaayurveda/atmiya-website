@@ -177,11 +177,12 @@ test('knowledge registry preserves distinct public URLs and requires valid curre
 test('public product copy is factual and testimonial visibility is paused without mutating stored records', async () => {
   const { publicCatalogueProduct, publicGallerySettings } = await import('../src/utils/publicCatalogueCopy.ts');
   const { INITIAL_PRODUCTS } = await import('../server/seedData.ts');
-  const sample = { ...INITIAL_PRODUCTS[0], shortDescription: 'Unverified benefit claim', fullDescription: 'Unverified promise' };
+  const sample = { ...INITIAL_PRODUCTS[0], shortDescription: 'Supports sugar metabolism and glucose regulation', fullDescription: 'Official description to be verified by Atmiya Ayurveda.' };
   const copy = publicCatalogueProduct(sample);
   assert.notEqual(copy.shortDescription, sample.shortDescription);
+  assert.doesNotMatch(copy.shortDescription, /sugar metabolism|glucose regulation/i);
   for (const field of ['price','stockCount','ingredients','usageInstructions','precautions','imageUrl','published']) assert.deepEqual(copy[field],sample[field]);
-  assert.equal(sample.shortDescription,'Unverified benefit claim');
+  assert.equal(sample.shortDescription,'Supports sugar metabolism and glucose regulation');
   const settings = {galleryItems:[{category:'Testimonial',id:'a'}, {category:'Clinic & Care',id:'b'}]};
   assert.equal(publicGallerySettings(settings).galleryItems.length, 1);
   assert.equal(settings.galleryItems.length,2);
@@ -197,7 +198,6 @@ test('live-facing catalogue payload and product SEO use conservative description
   for (const product of data.products) {
     assert.ok(product.shortDescription.length > 0);
     assert.doesNotMatch(product.shortDescription, /Product information: refer to the package label|\[ADD/i);
-    assert.equal(product.shortDescription,product.fullDescription);
   }
   assert.ok(!(data.settings.galleryItems || []).some(i=>i.category==='Testimonial'));
   const products = await get('/api/products');
