@@ -229,8 +229,8 @@ test('all 14 guides and FAQs are published with Dr. Sahaj Shah review, sitemap, 
 
   assert.doesNotMatch(robots, /090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114/);
   assert.doesNotMatch(robots, /clinic-portal/);
-  assert.equal(resolveSeoForRoute('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114', {}).statusCode, 404);
-  assert.equal(resolveSeoForRoute('/clinic-portal', {}).robots, 'noindex, nofollow');
+  assert.equal(resolveSeoForRoute('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114', {}).statusCode, 200);
+  assert.equal(resolveSeoForRoute('/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114', {}).robots, 'noindex, nofollow');
 
   for (const g of GUIDE_PAGES) {
     const seo = resolveSeoForRoute(g.path, {});

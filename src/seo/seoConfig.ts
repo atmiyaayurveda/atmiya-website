@@ -11,7 +11,7 @@ export const SITE_URL = 'https://atmiyaayurveda.com';
 export const SITE_NAME = 'Atmiya Ayurveda';
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/assets/atmiya/hero-rooted-in-tradition.webp`;
 export const BRAND_LOGO_URL = `${SITE_URL}/assets/atmiya/site-icon-plum.png`;
-export const ADMIN_ROUTE_PATH = '/clinic-portal';
+export const ADMIN_ROUTE_PATH = '/090bddd3eb027de111292cb54cc5901c6b7cff110609daee06d50fe6daaf1114';
 
 export const VERIFIED_CONTACT = {
   whatsappPrimary: '+91 97693 65699',
