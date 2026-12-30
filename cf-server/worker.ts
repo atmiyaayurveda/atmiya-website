@@ -196,6 +196,13 @@ export default {
     ) {
       if (env.ASSETS) {
         const assetResp = await env.ASSETS.fetch(request);
+        const contentType = assetResp.headers.get('content-type') || '';
+        if (contentType.includes('text/html')) {
+          return new Response('Not found', {
+            status: 404,
+            headers: { 'Cache-Control': 'no-store' },
+          });
+        }
         if (
           assetResp.ok &&
           /^\/assets\/.*-[A-Za-z0-9_-]{6,}\.(js|css|woff2?|png|jpe?g|webp|svg)$/i.test(pathname)

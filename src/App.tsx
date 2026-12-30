@@ -15,8 +15,8 @@ import { Navbar } from './components/Navbar.tsx';
 import { Overlays } from './components/Overlays.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { SeoHead } from './components/SeoHead.tsx';
+import { AtmiyaChat } from './components/AtmiyaChat/AtmiyaChat.tsx';
 
-const AtmiyaChat = lazy(() => import('./components/AtmiyaChat/AtmiyaChat.tsx').then((m) => ({ default: m.AtmiyaChat })));
 const AccountPage = lazy(() => import('./pages/AccountPage.tsx').then((m) => ({ default: m.AccountPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage.tsx').then((m) => ({ default: m.AdminPage })));
 const CartPage = lazy(() => import('./pages/CartAndCheckoutPages.tsx').then((m) => ({ default: m.CartPage })));
