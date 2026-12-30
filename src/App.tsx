@@ -237,8 +237,13 @@ const AppRouter: React.FC = () => {
     wasLockedRef.current = isViewportLocked;
   }, [isViewportLocked]);
 
-  // Ensure timers and scroll lock are cleaned up on unmount
+  // Ensure timers and scroll lock are cleaned up on unmount, and remove boot loader after first React paint
   useEffect(() => {
+    const bootLoader = document.getElementById('atmiya-boot-loader');
+    if (bootLoader) {
+      bootLoader.style.opacity = '0';
+      window.setTimeout(() => bootLoader.remove(), 180);
+    }
     return () => {
       clearMotionTimers();
       document.documentElement.style.overflow = '';
