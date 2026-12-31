@@ -3,7 +3,11 @@ import { ArrowUpRight, Eye, Heart, MessageCircle, Minus, Plus, ShoppingBag } fro
 import { useStore } from '../context/StoreContext.tsx';
 import type { Product } from '../types.ts';
 import { formatProductPrice } from '../utils/display.ts';
-import { getProductCardSummary, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
+import {
+  getCompliantPackSize,
+  getProductCardSummary,
+  getProductDisplayTitle,
+} from '../utils/productSeoHelpers.ts';
 import { ProductVisualFrame } from './BotanicalArt.tsx';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
@@ -126,7 +130,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             </span>
           </div>
 
-          <p className="mt-1 text-xs font-nav text-[#D6D1E0]">{product.packSize}</p>
+          <p className="mt-1 text-xs font-nav text-[#D6D1E0]">{getCompliantPackSize(product)}</p>
           <p className="mt-2.5 font-body text-sm text-[#E2DFEB] leading-relaxed line-clamp-2">
             {cardSummary}
           </p>

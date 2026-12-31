@@ -28,6 +28,10 @@ export interface Product {
   requiresConsultation: boolean;
   labTestedHeavyMetals: boolean;
   noPreservatives: boolean;
+  coaUrl?: string;
+  hasBatchCoa?: boolean;
+  extractFootnote?: string;
+  countryOfOrigin?: string;
   published?: boolean; // when true (or undefined for legacy data) the product is live on the public site; false hides it
   featuredHerbId?: string;
   manufacturer?: string;

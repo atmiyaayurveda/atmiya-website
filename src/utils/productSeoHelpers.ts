@@ -1,19 +1,32 @@
 import type { Product } from '../types.ts';
+import { getSingleHerbEntry } from '../data/singleHerbsRegistry.ts';
 
 const DISPLAY_TITLE_BY_SLUG: Record<string, string> = {
   ashwagandha: 'Ashwagandha Ghan Tablets',
-  brahmi: 'Brahmi (Bacopa Monnieri) Ghan Tablets',
+  brahmi: 'Brahmi (Bacopa monnieri) Ghan Tablets',
   giloy: 'Giloy (Guduchi) Ghan Tablets',
   gudmar: 'Gudmar (Gurmar) Ghan Tablets',
   neem: 'Neem Ghan Tablets',
   'safed-musli-ghan-tablet': 'Safed Musli Ghan Tablets',
   'shatavari-ghan-tablet': 'Shatavari Ghan Tablets',
-  'shrigru-ghan-tablet': 'Moringa (Shrigru) Ghan Tablets',
+  'shrigru-ghan-tablet': 'Moringa (Shigru) Ghan Tablets',
   'tulsi-ghan-tablet': 'Tulsi Ghan Tablets',
 };
 
 export function getProductDisplayTitle(product: Pick<Product, 'slug' | 'name'>): string {
+  const registry = getSingleHerbEntry(product.slug);
+  if (registry) return registry.displayTitle;
   return DISPLAY_TITLE_BY_SLUG[product.slug] || product.name;
+}
+
+export function hasVerifiedQualityProof(product: Pick<Product, 'coaUrl' | 'hasBatchCoa'>): boolean {
+  return Boolean(product.hasBatchCoa || (product.coaUrl && product.coaUrl.trim()));
+}
+
+export function getCompliantPackSize(product: Pick<Product, 'slug' | 'packSize'>): string {
+  const registry = getSingleHerbEntry(product.slug);
+  if (registry) return registry.packSizeDisplay;
+  return product.packSize;
 }
 
 export function isPlaceholderText(raw?: string | null): boolean {
@@ -38,11 +51,19 @@ export function sanitizeProductClaims(raw: string): string {
     .replace(/Immune Health & Everyday Wellness/gi, 'Traditional Botanical Wellness')
     .replace(/natural defence functions/gi, 'traditional wellness routines')
     .replace(/and respiratory health/gi, 'and seasonal routines')
+    .replace(/Bramhi/g, 'Brahmi')
+    .replace(/Asparagus Adscendens/g, 'Asparagus adscendens')
+    .replace(/Moringa Oleifera/g, 'Moringa oleifera')
+    .replace(/Ocimum Sanctum/g, 'Ocimum sanctum')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
 export function getEffectiveProductDescription(product: Product): string {
+  const registry = getSingleHerbEntry(product.slug);
+  if (registry) {
+    return registry.compliantOverview;
+  }
   if (!isPlaceholderText(product.fullDescription)) {
     return sanitizeProductClaims(product.fullDescription);
   }
@@ -56,6 +77,10 @@ export function getEffectiveProductDescription(product: Product): string {
 }
 
 export function getProductCardSummary(product: Product): string {
+  const registry = getSingleHerbEntry(product.slug);
+  if (registry) {
+    return registry.compliantShortSummary;
+  }
   const base = !isPlaceholderText(product.shortDescription)
     ? sanitizeProductClaims(product.shortDescription)
     : getEffectiveProductDescription(product);

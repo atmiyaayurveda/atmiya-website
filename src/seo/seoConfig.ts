@@ -3,7 +3,18 @@ import { publicCatalogueProduct } from '../utils/publicCatalogueCopy.ts';
 import { findPublishedKnowledgePage, knowledgeNavigationLinks, publishedKnowledgePages, publicKnowledgeLinks, knowledgeReviewers, KNOWLEDGE_DISCLAIMER } from './knowledgeRegistry.ts';
 import { findGuideByPath, isGuideApproved, publishedGuidePages, publicGuideLinks, GUIDE_MEDICAL_DISCLAIMER, GUIDE_REVIEWERS, GUIDE_REVIEWS } from './guidesRegistry.ts';
 import type { DoctorProfile, JournalArticle, Product, StoreSettings } from '../types.ts';
-import { getEffectiveProductDescription, getProductDisplayTitle } from '../utils/productSeoHelpers.ts';
+import {
+  getSingleHerbEntry,
+  LAST_CLINICAL_REVIEW_DATE,
+  REVIEWED_BY_PHYSICIANS,
+  SELLER_STATUTORY_DETAILS,
+} from '../data/singleHerbsRegistry.ts';
+import {
+  getCompliantPackSize,
+  getEffectiveProductDescription,
+  getProductDisplayTitle,
+  hasVerifiedQualityProof,
+} from '../utils/productSeoHelpers.ts';
 import { ATMIYA_AEO_FAQS, type AeoFaqItem } from './aeoFaqs.ts';
 import { CLINIC_PAGES, CLINIC_DOCTORS, CLINIC_SERVICES, clinicFaqs, publishedClinicDetail, NADI_INTRO, NADI_VISIT, NADI_LIMITS, NADI_FAQS } from './clinicSeoContent.ts';
 
@@ -493,6 +504,34 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
       price: product.price,
       availability: product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: { '@id': `${SITE_URL}/#organization` },
+      shippingDetails: {
+        '@type': 'OfferShippingDetails',
+        shippingDestination: {
+          '@type': 'DefinedRegion',
+          addressCountry: 'IN',
+        },
+        deliveryTime: {
+          '@type': 'ShippingDeliveryTime',
+          handlingTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 1,
+            maxValue: 2,
+            unitCode: 'DAY',
+          },
+          transitTime: {
+            '@type': 'QuantitativeValue',
+            minValue: 3,
+            maxValue: 7,
+            unitCode: 'DAY',
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        '@type': 'MerchantReturnPolicy',
+        applicableCountry: 'IN',
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: 5,
+      },
     };
   }
 
@@ -546,40 +585,40 @@ const KEYWORD_SEO_OVERRIDES: Record<string, { title: string; description: string
     description: 'Shop Ayurvedic herbal tablets from Atmiya Ayurveda, including Ashwagandha, Brahmi, Giloy and Shatavari. View ingredients, pack sizes and prices.',
   },
   '/product/ashwagandha': {
-    title: 'Ashwagandha Tablets 250 mg | Atmiya Ayurveda',
-    description: 'Buy Atmiya Ayurveda Ashwagandha tablets with 250 mg Withania somnifera root extract. Check the price, ingredients, usage and precautions.',
+    title: 'Ashwagandha Ghan Tablets (Withania somnifera) – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy Atmiya Ayurveda Ashwagandha Ghan Tablets (60 tablets) with 250 mg Withania somnifera root extract. View price, ingredients, usage and precautions.',
   },
   '/product/brahmi': {
-    title: 'Brahmi (Bacopa Monnieri) Tablets | Atmiya Ayurveda',
-    description: 'Buy Atmiya Ayurveda Brahmi ghan tablets, 60 tablets, each with 250 mg Bacopa monnieri extract. See the price, ingredients and usage instructions.',
+    title: 'Brahmi (Bacopa monnieri) Ghan Tablets – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy Atmiya Ayurveda Brahmi Ghan Tablets (60 tablets), each with 250 mg Bacopa monnieri whole-plant extract. Check price, label details and precautions.',
   },
   '/product/giloy': {
-    title: 'Giloy Tablets (Guduchi Ghan Vati) | Atmiya Ayurveda',
-    description: 'Buy 60 Giloy (Guduchi) ghan tablets from Atmiya Ayurveda. Each tablet has 250 mg Tinospora cordifolia stem extract. View price and usage.',
+    title: 'Giloy (Guduchi) Ghan Tablets – Tinospora cordifolia 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Giloy (Guduchi) Ghan Tablets from Atmiya Ayurveda with 250 mg Tinospora cordifolia stem extract per tablet. View price, usage and safety notes.',
   },
   '/product/gudmar': {
-    title: 'Gudmar (Gurmar) Tablets | Atmiya Ayurveda',
-    description: 'Buy 60 Gudmar ghan tablets from Atmiya Ayurveda, each with 250 mg Gymnema sylvestre leaf extract. Check ingredients, price and precautions.',
+    title: 'Gudmar (Gurmar) Ghan Tablets – Gymnema sylvestre 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Gudmar (Gurmar) Ghan Tablets with 250 mg Gymnema sylvestre leaf extract per tablet. View price, label details and physician precautions at Atmiya Ayurveda.',
   },
   '/product/neem': {
-    title: 'Neem Leaf Extract Tablets | Atmiya Ayurveda',
-    description: 'Buy 60 Neem ghan tablets from Atmiya Ayurveda. Each contains 250 mg Azadirachta indica leaf extract. See the price, usage and precautions.',
+    title: 'Neem Ghan Tablets (Azadirachta indica) – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Neem Ghan Tablets from Atmiya Ayurveda with 250 mg Azadirachta indica leaf extract per tablet. Check price, label details and precautions.',
   },
   '/product/safed-musli-ghan-tablet': {
-    title: 'Safed Musli Ghan Tablets | Atmiya Ayurveda',
-    description: 'Buy Atmiya Ayurveda Safed Musli ghan tablets with 250 mg Asparagus adscendens root extract. View the ingredients, price and usage instructions.',
+    title: 'Safed Musli Ghan Tablets (Asparagus adscendens) – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy Safed Musli Ghan Tablets (60 tablets) with 250 mg Asparagus adscendens (Shweta Musali) root extract per tablet. Check price, label details and precautions.',
   },
   '/product/shatavari-ghan-tablet': {
-    title: 'Shatavari Ghan Tablets | Atmiya Ayurveda',
-    description: 'Buy 60 Shatavari ghan tablets from Atmiya Ayurveda, each with 250 mg Asparagus racemosus root extract. Check the price, ingredients and usage.',
+    title: 'Shatavari Ghan Tablets (Asparagus racemosus) – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Shatavari Ghan Tablets from Atmiya Ayurveda, each with 250 mg Asparagus racemosus root extract. View price, ingredients and usage notes.',
   },
   '/product/shrigru-ghan-tablet': {
-    title: 'Moringa (Shigru) Leaf Tablets | Atmiya Ayurveda',
-    description: 'Buy 60 Shrigru ghan tablets containing 250 mg Moringa oleifera leaf extract each. View the price, ingredients and usage at Atmiya Ayurveda.',
+    title: 'Moringa (Shigru) Ghan Tablets – Moringa oleifera 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Moringa (Shigru) Ghan Tablets containing 250 mg Moringa oleifera leaf extract per tablet. Check price, label details and precautions.',
   },
   '/product/tulsi-ghan-tablet': {
-    title: 'Tulsi Extract Ghan Tablets | Atmiya Ayurveda',
-    description: 'Buy 60 Tulsi ghan tablets from Atmiya Ayurveda. Each tablet contains 250 mg Ocimum sanctum leaf extract. See the price, usage and precautions.',
+    title: 'Tulsi Ghan Tablets (Ocimum tenuiflorum) – 60 Tablets | Atmiya Ayurveda',
+    description: 'Buy 60 Tulsi Ghan Tablets from Atmiya Ayurveda with 250 mg Ocimum tenuiflorum (O. sanctum) leaf extract per tablet. Check price, usage and precautions.',
   },
   '/consultations': {
     title: 'Ayurvedic Consultation in Mumbai & Online | Atmiya Ayurveda',
@@ -1539,14 +1578,22 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
     const slug = path.slice('/product/'.length);
     const product = products.find((p) => p.slug === slug);
     if (product) {
+      const herb = getSingleHerbEntry(product.slug);
       const displayTitle = getProductDisplayTitle(product);
+      const packSizeDisplay = getCompliantPackSize(product);
       const cleanDescription = getEffectiveProductDescription(product);
+      const verifiedQuality = hasVerifiedQualityProof(product);
       const priceSnippet =
         typeof product.price === 'number' && product.price > 0
           ? ` Price: ₹${product.price}.`
           : '';
-      const description = `${cleanDescription}${priceSnippet}`.slice(0, 160);
-      const title = `${displayTitle} | Atmiya Ayurveda`;
+      const description = (herb?.seoDescription || `${cleanDescription}${priceSnippet}`).slice(0, 160);
+      const title = herb?.seoTitle || `${displayTitle} | Atmiya Ayurveda`;
+      const faqsHtml = herb?.faqs.length
+        ? `<h2>FAQs</h2><dl>${herb.faqs
+            .map((f) => `<dt>${esc(f.question)}</dt><dd>${esc(f.answer)}</dd>`)
+            .join('')}</dl>`
+        : '';
       return {
         statusCode: 200,
         canonicalPath: `/product/${product.slug}`,
@@ -1570,13 +1617,45 @@ function resolveSeoForRouteInner(rawPathname: string, ctx: SeoContextData = {}):
         bodySnapshotHtml: renderSnapshotShell({
           h1: displayTitle,
           intro: cleanDescription,
-          bodyHtml: `<section><p><strong>Category:</strong> ${esc(product.category)}</p>${
+          bodyHtml: `<section><p><strong>Category:</strong> ${esc(product.category)} · <strong>Pack Size:</strong> ${esc(
+            packSizeDisplay,
+          )}</p>${
             typeof product.price === 'number' && product.price > 0
-              ? `<p><strong>Price:</strong> ₹${product.price} (${product.inStock ? 'In Stock' : 'Out of Stock'})</p>`
+              ? `<p><strong>MRP (incl. of all taxes):</strong> ₹${product.price} (${product.inStock ? 'In Stock' : 'Out of Stock'})</p>`
               : ''
-          }<p><strong>Ingredients:</strong> ${esc(product.ingredients)}</p><p><strong>Usage:</strong> ${esc(product.usageInstructions)}</p><h2>Precautions</h2><p>${esc(
-            product.precautions
-          )}</p><p><a href="/shop">Back to Shop</a> · <a href="/consultations">Book Consultation</a></p></section>`,
+          }${
+            herb?.speciesNote ? `<p><strong>Botanical Identity Note:</strong> ${esc(herb.speciesNote)}</p>` : ''
+          }<h2>Overview</h2><p>${esc(cleanDescription)}</p><h2>Composition &amp; Label</h2><p>${esc(
+            herb?.verbatimIngredients || product.ingredients,
+          )}</p><p><strong>Batch No. &amp; Expiry:</strong> ${esc(
+            SELLER_STATUTORY_DETAILS.batchLabelNote,
+          )} · <strong>Country of Origin:</strong> ${esc(
+            product.countryOfOrigin || SELLER_STATUTORY_DETAILS.countryOfOrigin,
+          )}</p><h2>How to Use &amp; Precautions</h2><p><strong>Usage:</strong> ${esc(
+            herb?.usageInstructions || product.usageInstructions,
+          )}</p><p><strong>Precautions:</strong> ${esc(
+            herb?.precautions || product.precautions,
+          )}</p><p>${esc(SELLER_STATUTORY_DETAILS.medicalDisclaimer)}</p><h2>Quality &amp; Testing</h2><p>${
+            verifiedQuality
+              ? 'Batch Certificate of Analysis (COA) verified.'
+              : 'Batch Certificate of Analysis (COA) and additive/heavy-metal verification records are published here only when the current batch test report is on file.'
+          }</p><h2>Ayurvedic Background</h2><p>${esc(
+            herb?.classicalContext || cleanDescription,
+          )}</p><p>${esc(
+            SELLER_STATUTORY_DETAILS.classicalDisclaimer,
+          )}</p><h2>Reviewed By</h2><p>Reviewed for editorial accuracy by ${REVIEWED_BY_PHYSICIANS.map(
+            (d) => `<a href="${esc(d.path)}">${esc(d.name)}</a> (${esc(d.qualifications)})`,
+          ).join(' and ')} on ${esc(LAST_CLINICAL_REVIEW_DATE)}.</p>${faqsHtml}<h2>Shipping, Returns &amp; Seller</h2><p>${esc(
+            SELLER_STATUTORY_DETAILS.shippingSummary,
+          )} ${esc(SELLER_STATUTORY_DETAILS.returnsSummary)}</p><p><strong>Seller:</strong> ${esc(
+            product.legalSellerName || SELLER_STATUTORY_DETAILS.legalSellerName,
+          )} · <strong>GSTIN:</strong> ${esc(
+            product.gstin || SELLER_STATUTORY_DETAILS.gstin,
+          )} · <strong>Grievance Officer:</strong> ${esc(
+            SELLER_STATUTORY_DETAILS.grievanceOfficer,
+          )} (${esc(
+            SELLER_STATUTORY_DETAILS.grievanceEmail,
+          )})</p><p><a href="/shop">Back to Shop</a> · <a href="/online-consultation">Talk to a Doctor</a></p></section>`,
         }),
       };
     }

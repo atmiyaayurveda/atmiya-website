@@ -1,10 +1,34 @@
 import type { Product, StoreSettings } from '../types.ts';
-import { getProductDisplayTitle, isPlaceholderText, sanitizeProductClaims } from './productSeoHelpers.ts';
+import { getSingleHerbEntry } from '../data/singleHerbsRegistry.ts';
+import {
+  getProductDisplayTitle,
+  hasVerifiedQualityProof,
+  isPlaceholderText,
+  sanitizeProductClaims,
+} from './productSeoHelpers.ts';
 
 // Conservative factual public descriptions with disease/treatment claims sanitized.
 // Preserves underlying catalogue records, prices, inventory, ingredients, directions,
 // precautions, product photos and order snapshots.
 export function publicCatalogueProduct(product: Product): Product {
+  const registry = getSingleHerbEntry(product.slug);
+  const verifiedProof = hasVerifiedQualityProof(product);
+  if (registry) {
+    return {
+      ...product,
+      packSize: registry.packSizeDisplay,
+      shortDescription: registry.compliantShortSummary,
+      fullDescription: registry.compliantOverview,
+      ingredients: registry.verbatimIngredients,
+      usageInstructions: registry.usageInstructions,
+      storageInstructions: registry.storageInstructions,
+      precautions: registry.precautions,
+      extractFootnote: product.extractFootnote || registry.extractFootnote,
+      labTestedHeavyMetals: verifiedProof && product.labTestedHeavyMetals,
+      noPreservatives: verifiedProof && product.noPreservatives,
+    };
+  }
+
   const title = getProductDisplayTitle(product);
   const pack =
     product.packSize && product.packSize.trim() && !isPlaceholderText(product.packSize)
@@ -32,7 +56,13 @@ export function publicCatalogueProduct(product: Product): Product {
     ? sanitizeProductClaims(product.fullDescription)
     : labelFallback;
 
-  return { ...product, shortDescription, fullDescription };
+  return {
+    ...product,
+    shortDescription,
+    fullDescription,
+    labTestedHeavyMetals: verifiedProof && product.labTestedHeavyMetals,
+    noPreservatives: verifiedProof && product.noPreservatives,
+  };
 }
 
 export function publicGallerySettings(settings: StoreSettings): StoreSettings {
