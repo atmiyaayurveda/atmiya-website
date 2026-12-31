@@ -260,11 +260,11 @@ export const LiquidGlassDock: React.FC<{
       data-ios-glass-chrome="1"
       data-lg-chrome={chrome ? '1' : undefined}
       data-lg-light={lightMode ? '1' : '0'}
-      className={`lg-dock ios-glass ${lightMode ? 'ios-glass--light' : ''} relative ${
+      className={`lg-dock ${
         variant === 'mobile-dock'
-          ? 'h-[64px] p-[5px] rounded-[32px] w-full flex items-center justify-between'
+          ? `ios-glass ${lightMode ? 'ios-glass--light' : ''} h-[64px] p-[5px] rounded-[32px] w-full flex items-center justify-between`
           : 'h-[46px] p-1 rounded-full inline-flex items-center'
-      } ${className}`}
+      } relative ${className}`}
     >
       <div ref={baseRef} className="lg-dock-base w-full justify-between">
         {items.map((item, idx) => (
