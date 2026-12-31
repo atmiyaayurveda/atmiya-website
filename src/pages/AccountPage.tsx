@@ -789,9 +789,9 @@ export const AccountPage: React.FC = () => {
           <div>
             <p className="font-semibold text-[#FFFFFF] text-sm flex items-center gap-2">
               {appt.consultationMode === 'video' ? (
-                <Video className="w-4 h-4 text-[#D4AF37]" />
+                <Video className="w-4 h-4 text-[#C5A059]" />
               ) : (
-                <Stethoscope className="w-4 h-4 text-[#D4AF37]" />
+                <Stethoscope className="w-4 h-4 text-[#C5A059]" />
               )}
               {appt.consultationType}
             </p>
@@ -810,7 +810,7 @@ export const AccountPage: React.FC = () => {
                 ? 'bg-[#C5A059]/20 border border-[#C5A059]/50 text-[#FFB3C6]'
                 : isConfirmed
                 ? 'bg-emerald-500/15 border border-emerald-400/45 text-emerald-300'
-                : 'bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#FFE69A]'
+                : 'bg-[#C5A059]/15 border border-[#C5A059]/40 text-[#FFE69A]'
             }`}
           >
             {appt.status}
@@ -819,20 +819,20 @@ export const AccountPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#E2DFEB]">
           <p className="flex items-center gap-1.5">
-            <Stethoscope className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+            <Stethoscope className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
             <span>
               <strong className="text-[#FFFFFF]">Doctor:</strong>{' '}
               {appt.doctorName || 'Atmiya Ayurveda Physician'}
             </span>
           </p>
           <p className="flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+            <Calendar className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
             <span>
               <strong className="text-[#FFFFFF]">Date:</strong> {formatApptDate(appt.preferredDate)}
             </span>
           </p>
           <p className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[#C5A059] shrink-0" />
             <span>
               <strong className="text-[#FFFFFF]">Time Slot:</strong> {appt.timeSlot || 'Flexible'} (IST)
             </span>
@@ -843,7 +843,7 @@ export const AccountPage: React.FC = () => {
               ? `₹${appt.feeAmount.toLocaleString('en-IN')}`
               : 'Clinic Rate'}{' '}
             ·{' '}
-            <span className="uppercase text-[#E7D3A1] font-semibold">
+            <span className="uppercase text-[#DFC285] font-semibold">
               {appt.paymentStatus || 'pending'}
             </span>
           </p>
@@ -855,7 +855,7 @@ export const AccountPage: React.FC = () => {
 
         {appt.message && (
           <div className="p-3 rounded-xl bg-white/[0.04] border border-white/15 text-xs text-[#E2DFEB]">
-            <span className="text-[10px] font-nav uppercase tracking-[0.08em] text-[#E7D3A1] font-semibold block mb-0.5">
+            <span className="text-[10px] font-nav uppercase tracking-[0.08em] text-[#DFC285] font-semibold block mb-0.5">
               Health Concern Note
             </span>
             &quot;{appt.message}&quot;
@@ -888,7 +888,7 @@ export const AccountPage: React.FC = () => {
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-6 border-b border-white/15 flex flex-col items-center text-center gap-4">
           <div>
-            <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+            <p className="text-xs font-nav tracking-[0.08em] text-[#C5A059] font-medium">
               Personal Care Portal
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
@@ -942,7 +942,7 @@ export const AccountPage: React.FC = () => {
         {staffSession && (
           <div className="max-w-2xl mx-auto obsidian-glass rounded-[28px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
+              <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#C5A059] font-semibold">
                 {staffSession.role === 'admin'
                   ? 'Administrator Session Active'
                   : 'Manager Session Active'}
@@ -978,7 +978,7 @@ export const AccountPage: React.FC = () => {
           <div className="max-w-lg mx-auto obsidian-glass rounded-[28px] p-7 sm:p-10 space-y-6">
             <div className="flex items-center justify-between border-b border-white/15 pb-3">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#D4AF37]" />
+                <KeyRound className="w-4 h-4 text-[#C5A059]" />
                 <span className="font-nav font-semibold text-xs tracking-[0.1em] uppercase text-[#FFFFFF]">
                   Set New Password
                 </span>
@@ -992,7 +992,7 @@ export const AccountPage: React.FC = () => {
                   setAuthMsg(null);
                   window.history.replaceState({}, '', '/account');
                 }}
-                className="text-xs text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                className="text-xs text-[#DFC285] hover:text-[#FFFFFF] underline"
               >
                 Back to Sign In
               </button>
@@ -1005,7 +1005,7 @@ export const AccountPage: React.FC = () => {
 
             <form onSubmit={handleAuth} noValidate className="space-y-4">
               <label className="block space-y-1">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Account Email
                 </span>
                 <input
@@ -1021,7 +1021,7 @@ export const AccountPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   New Password (min 8 characters)
                 </span>
                 <div className="relative">
@@ -1049,7 +1049,7 @@ export const AccountPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Confirm New Password
                 </span>
                 <div className="relative">
@@ -1115,7 +1115,7 @@ export const AccountPage: React.FC = () => {
                 }}
                 className={
                   authMode === 'login'
-                    ? 'font-bold text-[#E7D3A1]'
+                    ? 'font-bold text-[#DFC285]'
                     : 'text-[#D6D1E0]/75 hover:text-[#FFFFFF]'
                 }
               >
@@ -1130,7 +1130,7 @@ export const AccountPage: React.FC = () => {
                 }}
                 className={
                   authMode === 'register'
-                    ? 'font-bold text-[#E7D3A1]'
+                    ? 'font-bold text-[#DFC285]'
                     : 'text-[#D6D1E0]/75 hover:text-[#FFFFFF]'
                 }
               >
@@ -1148,7 +1148,7 @@ export const AccountPage: React.FC = () => {
                 }}
                 className={
                   authMode === 'reset'
-                    ? 'font-bold text-[#E7D3A1]'
+                    ? 'font-bold text-[#DFC285]'
                     : 'text-[#D6D1E0]/75 hover:text-[#FFFFFF]'
                 }
               >
@@ -1157,8 +1157,8 @@ export const AccountPage: React.FC = () => {
             </div>
 
             {authMsg && (
-              <div className="p-4 rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/40 text-xs text-[#FFFFFF] space-y-1">
-                <p className="font-semibold text-[#E7D3A1]">Password Reset Instructions Sent</p>
+              <div className="p-4 rounded-xl bg-[#C5A059]/12 border border-[#C5A059]/40 text-xs text-[#FFFFFF] space-y-1">
+                <p className="font-semibold text-[#DFC285]">Password Reset Instructions Sent</p>
                 <p className="leading-relaxed text-[#E2DFEB]">
                   {typeof authMsg === 'string' ? authMsg : authMsg.message}
                 </p>
@@ -1169,7 +1169,7 @@ export const AccountPage: React.FC = () => {
               {authMode === 'register' && (
                 <>
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       Full Name
                     </span>
                     <input
@@ -1181,7 +1181,7 @@ export const AccountPage: React.FC = () => {
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       Phone
                     </span>
                     <input
@@ -1194,7 +1194,7 @@ export const AccountPage: React.FC = () => {
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div ref={genderMenuRef} className="relative space-y-1">
-                      <span className="block text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="block text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Gender *
                       </span>
                       <button
@@ -1208,7 +1208,7 @@ export const AccountPage: React.FC = () => {
                           {gender || 'Select gender'}
                         </span>
                         <ChevronDown
-                          className={`w-4 h-4 text-[#E7D3A1] shrink-0 transition-transform duration-200 ${
+                          className={`w-4 h-4 text-[#DFC285] shrink-0 transition-transform duration-200 ${
                             genderMenuOpen ? 'rotate-180' : ''
                           }`}
                         />
@@ -1218,7 +1218,7 @@ export const AccountPage: React.FC = () => {
                         <div
                           role="listbox"
                           aria-label="Gender options"
-                          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-2xl p-1.5 border border-[#D4AF37]/45 bg-[#170C22]/96 backdrop-blur-2xl shadow-[0_24px_54px_-12px_rgba(0,0,0,0.94),inset_0_1px_1px_rgba(255,255,255,0.24)] space-y-1"
+                          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-2xl p-1.5 border border-[#C5A059]/45 bg-[#170C22]/96 backdrop-blur-2xl shadow-[0_24px_54px_-12px_rgba(0,0,0,0.94),inset_0_1px_1px_rgba(255,255,255,0.24)] space-y-1"
                         >
                           {['Female', 'Male', 'Other', 'Prefer not to say'].map((opt) => {
                             const selected = gender === opt;
@@ -1234,12 +1234,12 @@ export const AccountPage: React.FC = () => {
                                 }}
                                 className={`w-full px-3.5 py-2.5 rounded-xl text-sm flex items-center justify-between transition-all ${
                                   selected
-                                    ? 'bg-[#D4AF37] text-[#24152F] font-semibold shadow-[0_6px_16px_-4px_rgba(212,175,55,0.5)]'
+                                    ? 'bg-[#C5A059] text-[#170B1C] font-semibold shadow-[0_6px_16px_-4px_rgba(212,175,55,0.5)]'
                                     : 'text-[#FFFFFF] hover:bg-white/14'
                                 }`}
                               >
                                 <span>{opt}</span>
-                                {selected && <Check className="w-4 h-4 text-[#24152F]" />}
+                                {selected && <Check className="w-4 h-4 text-[#170B1C]" />}
                               </button>
                             );
                           })}
@@ -1247,7 +1247,7 @@ export const AccountPage: React.FC = () => {
                       )}
                     </div>
                     <label className="block space-y-1">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Date of Birth *
                       </span>
                       <input
@@ -1264,7 +1264,7 @@ export const AccountPage: React.FC = () => {
               )}
 
               <label className="block space-y-1">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   {authMode === 'login' ? 'Email' : 'Account Email'}
                 </span>
                 <input
@@ -1282,7 +1282,7 @@ export const AccountPage: React.FC = () => {
               {authMode !== 'reset' && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       Password
                     </span>
                     {authMode === 'login' && (
@@ -1293,7 +1293,7 @@ export const AccountPage: React.FC = () => {
                           setAuthError(null);
                           setAuthMsg(null);
                         }}
-                        className="text-[11px] text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                        className="text-[11px] text-[#DFC285] hover:text-[#FFFFFF] underline"
                       >
                         Forgot password?
                       </button>
@@ -1350,7 +1350,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/terms')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Terms and Conditions
                     </button>{' '}
@@ -1358,7 +1358,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/privacy-policy')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Privacy Policy
                     </button>
@@ -1375,7 +1375,7 @@ export const AccountPage: React.FC = () => {
                       setResetOtpSent(true);
                       setAuthError(null);
                     }}
-                    className="text-xs text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                    className="text-xs text-[#DFC285] hover:text-[#FFFFFF] underline"
                   >
                     Already have a 6-digit OTP? Enter OTP
                   </button>
@@ -1385,7 +1385,7 @@ export const AccountPage: React.FC = () => {
               {authMode === 'reset' && resetOtpSent && !resetOtpVerified && (
                 <div className="space-y-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       6-Digit Email OTP
                     </span>
                     <input
@@ -1420,7 +1420,7 @@ export const AccountPage: React.FC = () => {
                           setIsSubmittingAuth(false);
                         }
                       }}
-                      className="text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                      className="text-[#DFC285] hover:text-[#FFFFFF] underline"
                     >
                       Resend OTP
                     </button>
@@ -1449,7 +1449,7 @@ export const AccountPage: React.FC = () => {
               {authMode === 'reset' && resetOtpSent && resetOtpVerified && (
                 <div className="space-y-4">
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       New Password
                     </span>
                     <div className="relative">
@@ -1475,7 +1475,7 @@ export const AccountPage: React.FC = () => {
                     </p>
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       Confirm New Password
                     </span>
                     <input
@@ -1590,7 +1590,7 @@ export const AccountPage: React.FC = () => {
                 {!editingProfile ? (
                   <div className="divide-y divide-white/10 text-sm">
                     <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Full Name
                       </span>
                       <span className="text-[#FFFFFF] font-medium text-right">
@@ -1598,7 +1598,7 @@ export const AccountPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Email
                       </span>
                       <span className="text-[#D6D1E0] text-right break-all">
@@ -1606,7 +1606,7 @@ export const AccountPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="py-3 flex items-center justify-between gap-4">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Mobile Phone
                       </span>
                       <span className="text-[#FFFFFF] font-medium font-numeric text-right">
@@ -1617,7 +1617,7 @@ export const AccountPage: React.FC = () => {
                 ) : (
                   <form id="edit-profile-form" onSubmit={handleSaveProfile} className="space-y-4">
                     <label className="block space-y-1">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Full Name
                       </span>
                       <input
@@ -1629,7 +1629,7 @@ export const AccountPage: React.FC = () => {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Email
                       </span>
                       <input
@@ -1642,7 +1642,7 @@ export const AccountPage: React.FC = () => {
                       />
                     </label>
                     <label className="block space-y-1">
-                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                      <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                         Mobile Phone
                       </span>
                       <input
@@ -1764,7 +1764,7 @@ export const AccountPage: React.FC = () => {
               <div className="space-y-4">
                 <div className="border-b border-white/15 pb-3 space-y-1">
                   <h2 className="font-editorial text-2xl font-semibold text-[#FFFFFF] flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#D4AF37]" />
+                    <KeyRound className="w-4 h-4 text-[#C5A059]" />
                     Account Password
                   </h2>
                   <p className="text-xs text-[#D6D1E0] leading-relaxed">
@@ -1773,7 +1773,7 @@ export const AccountPage: React.FC = () => {
                 </div>
 
                 <label className="block space-y-1">
-                  <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                  <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                     Current Password
                   </span>
                   <div className="relative">
@@ -1804,7 +1804,7 @@ export const AccountPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       New Password
                     </span>
                     <div className="relative">
@@ -1836,7 +1836,7 @@ export const AccountPage: React.FC = () => {
                   </label>
 
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                    <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                       Confirm New Password
                     </span>
                     <input
@@ -1908,7 +1908,7 @@ export const AccountPage: React.FC = () => {
               ) : (
                 <div className="space-y-3">
                   <label className="block space-y-1">
-                    <span className="text-xs font-nav text-[#E7D3A1]">
+                    <span className="text-xs font-nav text-[#DFC285]">
                       Enter your current password or type <code className="font-mono">DELETE</code> to confirm
                     </span>
                     <input
@@ -2036,7 +2036,7 @@ export const AccountPage: React.FC = () => {
                   >
                     <div className="text-sm space-y-1">
                       <p className="font-semibold text-[#FFFFFF] flex items-center gap-2">
-                        <MapPin className="w-4 h-4 text-[#D4AF37]" />
+                        <MapPin className="w-4 h-4 text-[#C5A059]" />
                         {addr.label} — {addr.fullName}
                       </p>
                       <p className="text-[#E2DFEB]">
@@ -2062,7 +2062,7 @@ export const AccountPage: React.FC = () => {
               className="lg:col-span-6 obsidian-glass rounded-[28px] p-6 sm:p-7 space-y-4"
             >
               <h2 className="font-editorial text-2xl text-[#FFFFFF] flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[#D4AF37]" />
+                <Plus className="w-4 h-4 text-[#C5A059]" />
                 Add Delivery Address
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2141,7 +2141,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/terms')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Terms and Conditions
                     </button>{' '}
@@ -2149,7 +2149,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/privacy-policy')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Privacy Policy
                     </button>
@@ -2202,7 +2202,7 @@ export const AccountPage: React.FC = () => {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-sm font-semibold text-[#E7D3A1]">{o.status}</p>
+                      <p className="text-sm font-semibold text-[#DFC285]">{o.status}</p>
                       <p className="text-sm font-numeric font-semibold text-[#FFFFFF]">
                         ₹{o.totalAmount.toLocaleString('en-IN')}
                       </p>
@@ -2224,7 +2224,7 @@ export const AccountPage: React.FC = () => {
         {tab === 'track' && (
           <div className="max-w-xl mx-auto obsidian-glass rounded-[28px] p-7 space-y-5">
             <h2 className="font-editorial text-2xl font-semibold text-[#FFFFFF] flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#D4AF37]" />
+              <Package className="w-5 h-5 text-[#C5A059]" />
               Track Order Status
             </h2>
             <form onSubmit={handleTrackOrder} className="space-y-4">
@@ -2265,7 +2265,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/terms')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Terms and Conditions
                     </button>{' '}
@@ -2273,7 +2273,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate('/privacy-policy')}
-                      className="text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                      className="text-[#DFC285] underline hover:text-[#FFFFFF]"
                     >
                       Privacy Policy
                     </button>
@@ -2301,7 +2301,7 @@ export const AccountPage: React.FC = () => {
               <div className="bg-white/[0.06] border border-white/15 rounded-2xl p-5 text-sm space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-[11px] font-nav uppercase tracking-[0.14em] text-[#D4AF37] font-semibold">
+                    <p className="text-[11px] font-nav uppercase tracking-[0.14em] text-[#C5A059] font-semibold">
                       Order Reference
                     </p>
                     <p className="font-semibold text-[#FFFFFF] text-base tabular-nums">
@@ -2318,7 +2318,7 @@ export const AccountPage: React.FC = () => {
                       </p>
                     )}
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#D4AF37]/20 border border-[#D4AF37]/45 text-[#E7D3A1]">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#C5A059]/20 border border-[#C5A059]/45 text-[#DFC285]">
                     {trackedCourier?.currentStatus || trackedOrder.shiprocket?.status || trackedOrder.status}
                   </span>
                 </div>
@@ -2336,12 +2336,12 @@ export const AccountPage: React.FC = () => {
                         <div key={label} className="space-y-1">
                           <div
                             className={`h-1.5 rounded-full ${
-                              idx <= activeIdx ? 'bg-[#D4AF37]' : 'bg-white/15'
+                              idx <= activeIdx ? 'bg-[#C5A059]' : 'bg-white/15'
                             }`}
                           />
                           <p
                             className={`text-[10px] font-nav uppercase tracking-wider text-center ${
-                              idx <= activeIdx ? 'text-[#E7D3A1] font-semibold' : 'text-[#D6D1E0]/50'
+                              idx <= activeIdx ? 'text-[#DFC285] font-semibold' : 'text-[#D6D1E0]/50'
                             }`}
                           >
                             {label}
@@ -2354,7 +2354,7 @@ export const AccountPage: React.FC = () => {
 
                 {Array.isArray(trackedOrder.items) && trackedOrder.items.length > 0 && (
                   <div className="border-t border-white/10 pt-3 space-y-2.5">
-                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                       Products Ordered ({trackedOrder.items.length})
                     </p>
                     <div className="space-y-2">
@@ -2371,7 +2371,7 @@ export const AccountPage: React.FC = () => {
                                 className="w-10 h-10 rounded-lg object-cover border border-white/15 shrink-0 bg-white/5"
                               />
                             ) : (
-                              <div className="w-10 h-10 rounded-lg border border-white/15 bg-white/5 flex items-center justify-center shrink-0 text-[11px] font-semibold text-[#E7D3A1]">
+                              <div className="w-10 h-10 rounded-lg border border-white/15 bg-white/5 flex items-center justify-center shrink-0 text-[11px] font-semibold text-[#DFC285]">
                                 {item.name.slice(0, 2).toUpperCase()}
                               </div>
                             )}
@@ -2425,7 +2425,7 @@ export const AccountPage: React.FC = () => {
 
                 {trackedOrder.customer && (
                   <div className="border-t border-white/10 pt-3 space-y-1 text-xs text-[#D6D1E0]">
-                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                    <p className="text-[11px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                       Delivery &amp; Payment Details
                     </p>
                     <p>
@@ -2453,7 +2453,7 @@ export const AccountPage: React.FC = () => {
                 {(trackedCourier || trackedOrder.shiprocket?.orderId) && (
                   <div className="border-t border-white/10 pt-3 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold inline-flex items-center gap-1.5">
+                      <p className="text-[11px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold inline-flex items-center gap-1.5">
                         <Truck className="w-3.5 h-3.5" />
                         Shiprocket Live Tracking
                       </p>
@@ -2467,7 +2467,7 @@ export const AccountPage: React.FC = () => {
                           }
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-xs text-[#E7D3A1] underline inline-flex items-center gap-1 hover:text-[#FFFFFF]"
+                          className="text-xs text-[#DFC285] underline inline-flex items-center gap-1 hover:text-[#FFFFFF]"
                         >
                           Live Courier Link <ExternalLink className="w-3 h-3" />
                         </a>
@@ -2519,7 +2519,7 @@ export const AccountPage: React.FC = () => {
                         {trackedCourier.activities.map((act, idx) => (
                           <div
                             key={`${act.date}-${idx}`}
-                            className="text-[11px] text-[#D6D1E0] border-l-2 border-[#D4AF37]/50 pl-2.5 py-0.5"
+                            className="text-[11px] text-[#D6D1E0] border-l-2 border-[#C5A059]/50 pl-2.5 py-0.5"
                           >
                             <p className="text-[#FFFFFF] font-medium">{act.activity}</p>
                             <p className="text-[#D6D1E0]/75">
@@ -2541,11 +2541,11 @@ export const AccountPage: React.FC = () => {
           <div className="max-w-3xl mx-auto space-y-5">
             <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#D4AF37] font-semibold">
+                <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#C5A059] font-semibold">
                   Personal Wellness Archive
                 </p>
                 <h2 className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF] mt-1">
-                  Your Assessment <span className="italic text-[#E7D3A1]">Results</span>
+                  Your Assessment <span className="italic text-[#DFC285]">Results</span>
                 </h2>
               </div>
               <button
@@ -2559,7 +2559,7 @@ export const AccountPage: React.FC = () => {
 
             {assessmentResults.length === 0 ? (
               <div className="obsidian-glass rounded-[28px] p-10 text-center space-y-4">
-                <ClipboardCheck className="w-10 h-10 text-[#D4AF37] mx-auto" />
+                <ClipboardCheck className="w-10 h-10 text-[#C5A059] mx-auto" />
                 <p className="text-sm text-[#D6D1E0]">
                   You haven’t saved any assessment results yet. Complete any Ayurvedic or wellness self-assessment
                   while signed in to archive your PDF reports here.
@@ -2579,7 +2579,7 @@ export const AccountPage: React.FC = () => {
                   className="obsidian-glass rounded-[28px] p-6 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-nav uppercase tracking-[0.14em] text-[#E7D3A1]">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-nav uppercase tracking-[0.14em] text-[#DFC285]">
                       <span>
                         {new Date(res.createdAt).toLocaleString('en-IN', {
                           dateStyle: 'medium',

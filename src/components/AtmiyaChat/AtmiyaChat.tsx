@@ -93,9 +93,9 @@ export const AtmiyaChat: React.FC = () => {
       const isLg = w >= 1024;
       const y = isLg ? h - 38 : Math.max(80, h - 108);
       return [
-        { x: 36, y },
-        { x: Math.min(w - 20, 95), y },
-        { x: Math.min(w - 20, 150), y },
+        { x: 50, y },
+        { x: Math.min(w - 20, 85), y },
+        { x: Math.min(w - 20, 120), y },
       ];
     },
     [],

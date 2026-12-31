@@ -27,33 +27,33 @@ export const Footer: React.FC = () => {
       >
         <path
           d="M180 330C180 220 180 120 180 30"
-          stroke="#D4AF37"
+          stroke="#C5A059"
           strokeWidth="1.4"
         />
         <path
           d="M180 250C120 220 80 175 68 115C128 125 162 175 180 250Z"
-          stroke="#D4AF37"
+          stroke="#C5A059"
           strokeWidth="1.2"
         />
         <path
           d="M180 250C240 220 280 175 292 115C232 125 198 175 180 250Z"
-          stroke="#D4AF37"
+          stroke="#C5A059"
           strokeWidth="1.2"
         />
         <path
           d="M180 165C136 142 108 106 100 62C146 72 170 112 180 165Z"
-          stroke="#E7D3A1"
+          stroke="#DFC285"
           strokeWidth="1.1"
         />
         <path
           d="M180 165C224 142 252 106 260 62C214 72 190 112 180 165Z"
-          stroke="#E7D3A1"
+          stroke="#DFC285"
           strokeWidth="1.1"
         />
       </svg>
 
       <div className="relative z-10 max-w-7xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-[#D4AF37]/20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-[#C5A059]/20">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
             <div className="bg-[#2F1837] inline-flex items-center rounded-full px-4 py-2 border border-[rgba(247,242,232,0.14)]">
@@ -78,14 +78,14 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Atmiya Ayurveda on Instagram"
-                className="w-10 h-10 rounded-full border border-[#D4AF37]/35 flex items-center justify-center text-[#E7D3A1] hover:bg-[#D4AF37] hover:text-[#24152F] transition"
+                className="w-10 h-10 rounded-full border border-[#C5A059]/35 flex items-center justify-center text-[#DFC285] hover:bg-[#C5A059] hover:text-[#170B1C] transition"
               >
                 <Instagram className="w-4 h-4" />
               </a>
               <a
                 href="mailto:contact@atmiyaayurveda.com"
                 aria-label="Email Atmiya Ayurveda"
-                className="w-10 h-10 rounded-full border border-[#D4AF37]/35 flex items-center justify-center text-[#E7D3A1] hover:bg-[#D4AF37] hover:text-[#24152F] transition"
+                className="w-10 h-10 rounded-full border border-[#C5A059]/35 flex items-center justify-center text-[#DFC285] hover:bg-[#C5A059] hover:text-[#170B1C] transition"
               >
                 <Mail className="w-4 h-4" />
               </a>
@@ -95,7 +95,7 @@ export const Footer: React.FC = () => {
                 rel="noopener noreferrer"
                 onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'footer' })}
                 aria-label="WhatsApp Atmiya Ayurveda"
-                className="w-10 h-10 rounded-full border border-[#D4AF37]/35 flex items-center justify-center text-[#E7D3A1] hover:bg-[#D4AF37] hover:text-[#24152F] transition"
+                className="w-10 h-10 rounded-full border border-[#C5A059]/35 flex items-center justify-center text-[#DFC285] hover:bg-[#C5A059] hover:text-[#170B1C] transition"
               >
                 <Phone className="w-4 h-4" />
               </a>
@@ -104,7 +104,7 @@ export const Footer: React.FC = () => {
 
           {/* Navigation Links */}
           <div className="lg:col-span-2 space-y-4">
-            <h3 className="font-nav text-xs uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
+            <h3 className="font-nav text-xs uppercase tracking-[0.12em] text-[#C5A059] font-semibold">
               Explore
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -134,7 +134,7 @@ export const Footer: React.FC = () => {
                       e.preventDefault();
                       navigate(link.href);
                     }}
-                    className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
+                    className="text-[#E8DFD0]/85 hover:text-[#DFC285] transition-colors"
                   >
                     {link.label}
                   </a>
@@ -145,7 +145,7 @@ export const Footer: React.FC = () => {
 
           {/* Policies */}
           <div className="lg:col-span-3 space-y-4">
-            <h3 className="font-nav text-xs uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">
+            <h3 className="font-nav text-xs uppercase tracking-[0.2em] text-[#C5A059] font-semibold">
               Policies &amp; Care
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -165,7 +165,7 @@ export const Footer: React.FC = () => {
                       e.preventDefault();
                       navigate(link.href);
                     }}
-                    className="text-[#E8DFD0]/85 hover:text-[#E7D3A1] transition-colors"
+                    className="text-[#E8DFD0]/85 hover:text-[#DFC285] transition-colors"
                   >
                     {link.label}
                   </a>
@@ -175,7 +175,7 @@ export const Footer: React.FC = () => {
                 <button
                   type="button"
                   onClick={(e) => requestOpenCookieSettings(e.currentTarget)}
-                  className="text-[#E7D3A1] hover:text-[#FFFCF5] transition-colors focus-visible:outline-2 focus-visible:outline-[#D4AF37]"
+                  className="text-[#DFC285] hover:text-[#FFFCF5] transition-colors focus-visible:outline-2 focus-visible:outline-[#C5A059]"
                 >
                   Cookie settings
                 </button>
@@ -185,7 +185,7 @@ export const Footer: React.FC = () => {
 
           {/* Clinic Contact */}
           <div className="lg:col-span-3 space-y-4">
-            <h3 className="font-nav text-xs uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
+            <h3 className="font-nav text-xs uppercase tracking-[0.12em] text-[#C5A059] font-semibold">
               Clinic
             </h3>
             <div className="space-y-3 text-sm text-[#D4CAD8]">
@@ -198,7 +198,7 @@ export const Footer: React.FC = () => {
                 <a
                   href="tel:+919769113556"
                   onClick={() => trackEvent('phone_enquiry_click', { location: 'footer' })}
-                  className="hover:text-[#E7D3A1] font-numeric transition-colors"
+                  className="hover:text-[#DFC285] font-numeric transition-colors"
                 >
                   Call: +91 97691 13556
                 </a>
@@ -209,7 +209,7 @@ export const Footer: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'footer_text' })}
-                  className="hover:text-[#E7D3A1] font-numeric transition-colors"
+                  className="hover:text-[#DFC285] font-numeric transition-colors"
                 >
                   WhatsApp: +91 97693 65699
                 </a>
@@ -217,7 +217,7 @@ export const Footer: React.FC = () => {
               <p>
                 <a
                   href="mailto:contact@atmiyaayurveda.com"
-                  className="hover:text-[#E7D3A1] whitespace-nowrap transition-colors"
+                  className="hover:text-[#DFC285] whitespace-nowrap transition-colors"
                 >
                   contact@atmiyaayurveda.com
                 </a>

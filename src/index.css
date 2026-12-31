@@ -278,7 +278,7 @@
     inset 0 1px 1px rgba(255, 255, 255, 0.56),
     inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
     inset 1px 0 1.5px rgba(231, 211, 161, 0.2),
-    inset -1px 0 1.5px rgba(200, 43, 82, 0.22),
+    inset -1px 0 1.5px rgba(197, 160, 89, 0.22),
     0 16px 38px -16px rgba(0, 0, 0, 0.52);
 }
 
@@ -516,7 +516,7 @@
 .admin-shell {
   --kl-color-primary: #2563EB;
   --kl-color-accent: #06B6D4;
-  --kl-color-accent-2: #7C5CFF;
+  --kl-color-accent-2: #C5A059;
   --kl-color-background: #FFFFFF;
   --kl-color-heading: #0A1226;
   --kl-color-text: #2A3347;

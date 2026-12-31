@@ -181,7 +181,7 @@
 }
 
 #atmiya-chat-root .atmiya-messages a {
-  color: #E7D3A1;
+  color: #DFC285;
   text-decoration: underline;
   text-underline-offset: 2px;
   font-weight: 500;
@@ -202,7 +202,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #E7D3A1;
+  background: #DFC285;
   animation: atmiya-bounce 1.2s infinite ease-in-out;
 }
 
@@ -253,7 +253,7 @@
 }
 
 #atmiya-chat-root .atmiya-textarea:focus {
-  border-color: #D4AF37;
+  border-color: #C5A059;
   background: rgba(255, 255, 255, 0.11);
   outline: none;
 }
@@ -263,8 +263,8 @@
 }
 
 #atmiya-chat-root .atmiya-send {
-  background: linear-gradient(135deg, #D4AF37 0%, #E7D3A1 100%);
-  color: #24152F;
+  background: linear-gradient(135deg, #C5A059 0%, #DFC285 100%);
+  color: #170B1C;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 14px;
   min-width: 44px;

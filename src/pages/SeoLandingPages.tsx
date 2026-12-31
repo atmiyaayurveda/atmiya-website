@@ -23,12 +23,12 @@ const LandingShell: React.FC<{
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-10">
         <div className="obsidian-glass rounded-[28px] p-7 sm:p-11 border border-white/20 space-y-5">
-          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#C5A059] font-semibold">
             {eyebrow}
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.25rem] font-medium text-[#FFFFFF] leading-[1.08]">
             {title}{' '}
-            {accent && <span className="italic text-[#E7D3A1]">{accent}</span>}
+            {accent && <span className="italic text-[#DFC285]">{accent}</span>}
           </h1>
           <p className="text-base text-[#E2DFEB] leading-relaxed max-w-3xl">{intro}</p>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -57,9 +57,9 @@ const LandingShell: React.FC<{
             <a
               href="tel:+919769113556"
               onClick={() => trackEvent('phone_enquiry_click', { location: 'landing_page' })}
-              className="min-h-[44px] px-5 py-2.5 rounded-full border border-white/25 bg-white/5 text-xs font-nav font-semibold text-[#FFFFFF] hover:border-[#D4AF37]/60 inline-flex items-center gap-2"
+              className="min-h-[44px] px-5 py-2.5 rounded-full border border-white/25 bg-white/5 text-xs font-nav font-semibold text-[#FFFFFF] hover:border-[#C5A059]/60 inline-flex items-center gap-2"
             >
-              <Phone className="w-4 h-4 text-[#D4AF37]" />
+              <Phone className="w-4 h-4 text-[#C5A059]" />
               Call +91 97691 13556
             </a>
           </div>
@@ -74,13 +74,13 @@ const LandingShell: React.FC<{
         )}
 
         <div className="obsidian-glass rounded-2xl border border-white/15 p-5 sm:p-6 text-xs text-[#D6D1E0] leading-relaxed">
-          <strong className="text-[#E7D3A1]">Medical Disclaimer:</strong> Content on this page is
+          <strong className="text-[#DFC285]">Medical Disclaimer:</strong> Content on this page is
           for educational and informational purposes only. Ayurvedic care is personalised after
           individual evaluation by a qualified physician and does not automatically replace
           prescribed medical treatment or emergency care.
         </div>
 
-        <nav aria-label="Related pages" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#E7D3A1]">
+        <nav aria-label="Related pages" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#DFC285]">
           <a href="/consultations" onClick={(e) => { e.preventDefault(); navigate('/consultations'); }} className="hover:underline">Ayurvedic Consultations</a>
           <a href="/online-consultation" onClick={(e) => { e.preventDefault(); navigate('/online-consultation'); }} className="hover:underline">Online Consultation</a>
           <a href="/nadi-pariksha-mumbai" onClick={(e) => { e.preventDefault(); navigate('/nadi-pariksha-mumbai'); }} className="hover:underline">Nadi Pariksha Mumbai</a>
@@ -127,8 +127,8 @@ export const OnlineConsultationPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">Fees &amp; Appointments</h2>
-          <p className="text-sm text-[#E2DFEB]">First-Time Online Video Consultation: <strong className="text-[#E7D3A1]">₹1,000</strong></p>
-          <p className="text-sm text-[#E2DFEB]">Online Follow-Up Consultation: <strong className="text-[#E7D3A1]">₹350</strong></p>
+          <p className="text-sm text-[#E2DFEB]">First-Time Online Video Consultation: <strong className="text-[#DFC285]">₹1,000</strong></p>
+          <p className="text-sm text-[#E2DFEB]">Online Follow-Up Consultation: <strong className="text-[#DFC285]">₹350</strong></p>
           <p className="text-sm text-[#D6D1E0] leading-relaxed">
             Book your preferred doctor, date, and time slot online with instant booking confirmation.
           </p>
@@ -232,11 +232,11 @@ const ClinicLocationPage: React.FC<{ clinicKey: ClinicPageKey }> = ({ clinicKey 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section className="obsidian-glass rounded-[24px] p-7 space-y-4 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">Clinic Details &amp; Appointments</h2>
-          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />{address}</p>
-          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />{clinic.appointment}</p>
+          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><MapPin className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" />{address}</p>
+          <p className="text-sm text-[#E2DFEB] flex items-start gap-3"><Calendar className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" />{clinic.appointment}</p>
           {hours && <p className="text-sm text-[#E2DFEB]">Clinic hours: {hours}</p>}
           <p className="text-sm text-[#D6D1E0]">Calls: <a href="tel:+919769113556" className="underline">+91 97691 13556</a> · <a href="mailto:contact@atmiyaayurveda.com" className="underline">contact@atmiyaayurveda.com</a></p>
-          <a href="/contact" className="text-[#E7D3A1] underline text-sm">Contact the clinic</a>
+          <a href="/contact" className="text-[#DFC285] underline text-sm">Contact the clinic</a>
         </section>
         <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">In-Person Consultation Fees</h2>
@@ -245,19 +245,19 @@ const ClinicLocationPage: React.FC<{ clinicKey: ClinicPageKey }> = ({ clinicKey 
             <li>In-person follow-up: <strong>₹500</strong></li>
             <li>Online video: ₹1,000 first visit / ₹350 follow-up</li>
           </ul>
-          <a href="/consultations" className="text-[#E7D3A1] underline text-sm">View appointment options</a>
+          <a href="/consultations" className="text-[#DFC285] underline text-sm">View appointment options</a>
         </section>
         <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">What Your Consultation Includes</h2>
           <ul className="list-disc pl-5 space-y-2 text-sm text-[#E2DFEB]">{CLINIC_SERVICES.map(service => <li key={service}>{service}</li>)}</ul>
-          <a href="/nadi-pariksha-mumbai" className="text-[#E7D3A1] underline text-sm">Learn about Nadi Pariksha</a>
+          <a href="/nadi-pariksha-mumbai" className="text-[#DFC285] underline text-sm">Learn about Nadi Pariksha</a>
         </section>
         <section className="obsidian-glass rounded-[24px] p-7 space-y-3 border border-white/15">
           <h2 className="font-editorial text-3xl text-[#FFFFFF]">Meet Our Ayurvedic Doctors</h2>
-          {CLINIC_DOCTORS.map(doctor => <div key={doctor.path} className="text-sm text-[#E2DFEB]"><a href={doctor.path} className="text-[#E7D3A1] underline font-semibold">{doctor.name}</a><p>{doctor.qualifications}</p></div>)}
+          {CLINIC_DOCTORS.map(doctor => <div key={doctor.path} className="text-sm text-[#E2DFEB]"><a href={doctor.path} className="text-[#DFC285] underline font-semibold">{doctor.name}</a><p>{doctor.qualifications}</p></div>)}
         </section>
       </div>
-      <p className="text-sm text-[#E2DFEB]">Prefer a different location? Visit our <a href={other.path} className="text-[#E7D3A1] underline">{other.locality} clinic</a> or book an <a href="/online-consultation" className="text-[#E7D3A1] underline">online consultation</a>.</p>
+      <p className="text-sm text-[#E2DFEB]">Prefer a different location? Visit our <a href={other.path} className="text-[#DFC285] underline">{other.locality} clinic</a> or book an <a href="/online-consultation" className="text-[#DFC285] underline">online consultation</a>.</p>
     </LandingShell>
   );
 };
@@ -295,7 +295,7 @@ export const DoctorDetailPage: React.FC<{ doctorId: 'doc-sahaj' | 'doc-pranita' 
               {(doc?.qualifications || []).map((q) => (
                 <li
                   key={q}
-                  className="text-xs font-nav px-3 py-1.5 rounded-full bg-white/10 border border-[#D4AF37]/35 text-[#E7D3A1]"
+                  className="text-xs font-nav px-3 py-1.5 rounded-full bg-white/10 border border-[#C5A059]/35 text-[#DFC285]"
                 >
                   {q}
                 </li>
@@ -345,9 +345,9 @@ export const HerbsPage: React.FC = () => {
           >
             <div>
               <h2 className="font-editorial text-2xl text-[#FFFFFF]">{herb.commonName}</h2>
-              <p className="text-xs italic text-[#E7D3A1]">{herb.botanicalName}</p>
+              <p className="text-xs italic text-[#DFC285]">{herb.botanicalName}</p>
             </div>
-            <p className="text-xs font-nav text-[#D4AF37]">Plant part used: {herb.plantPartUsed}</p>
+            <p className="text-xs font-nav text-[#C5A059]">Plant part used: {herb.plantPartUsed}</p>
             <p className="text-sm text-[#D6D1E0] leading-relaxed">{herb.traditionalContext}</p>
             {herb.associatedProductSlug && herb.associatedProductName && (
               <a
@@ -356,7 +356,7 @@ export const HerbsPage: React.FC = () => {
                   e.preventDefault();
                   navigate(`/product/${herb.associatedProductSlug}`);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-nav font-semibold text-[#E7D3A1] hover:underline pt-1"
+                className="inline-flex items-center gap-1.5 text-xs font-nav font-semibold text-[#DFC285] hover:underline pt-1"
               >
                 Explore {herb.associatedProductName}
                 <ArrowRight className="w-3.5 h-3.5" />

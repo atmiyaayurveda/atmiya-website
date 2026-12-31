@@ -108,7 +108,7 @@ export const ShopComingSoon: React.FC<ShopComingSoonProps> = ({ compact = false 
 
       {/* Centered Editorial Copy + Luminous Capsule Progress Bar */}
       <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-6 pt-10 sm:pt-12">
-        <p className="text-[10px] sm:text-xs font-nav uppercase tracking-[0.34em] text-[#B9A5CA] font-medium -mr-[0.34em]">
+        <p className="text-[10px] sm:text-xs font-nav uppercase tracking-[0.34em] text-[#D4CAD8] font-medium -mr-[0.34em]">
           Apothecary In Preparation
         </p>
 
@@ -124,7 +124,7 @@ export const ShopComingSoon: React.FC<ShopComingSoonProps> = ({ compact = false 
           <button
             type="button"
             onClick={() => navigate('/consultations')}
-            className="min-h-[44px] px-6 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-[#D4AF37]/45 text-[#E7D3A1] text-xs font-nav uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-6 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-[#C5A059]/45 text-[#DFC285] text-xs font-nav uppercase tracking-[0.14em] font-semibold inline-flex items-center gap-2 transition-colors"
           >
             <span>Book Practitioner Consultation</span>
             <ArrowRight className="w-3.5 h-3.5" />

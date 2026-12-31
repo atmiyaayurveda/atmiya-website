@@ -21,7 +21,7 @@ export const AeoFaqSection: React.FC<AeoFaqSectionProps> = ({
       className={`max-w-5xl mx-auto ${className}`}
     >
       <div className="text-center space-y-2 mb-8">
-        <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
+        <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#C5A059] font-semibold">
           {eyebrow}
         </p>
         <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -33,12 +33,12 @@ export const AeoFaqSection: React.FC<AeoFaqSectionProps> = ({
         {items.map((faq) => (
           <details
             key={faq.question}
-            className="group obsidian-glass rounded-2xl border border-white/15 open:border-[#D4AF37]/45 transition-colors"
+            className="group obsidian-glass rounded-2xl border border-white/15 open:border-[#C5A059]/45 transition-colors"
           >
             <summary className="list-none cursor-pointer px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left text-sm sm:text-base font-medium text-[#FFFFFF] select-none [&::-webkit-details-marker]:hidden">
               <span>{faq.question}</span>
               <ChevronDown
-                className="w-4 h-4 text-[#D4AF37] shrink-0 transition-transform duration-200 group-open:rotate-180"
+                className="w-4 h-4 text-[#C5A059] shrink-0 transition-transform duration-200 group-open:rotate-180"
                 aria-hidden="true"
               />
             </summary>

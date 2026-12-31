@@ -654,7 +654,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
   if (verifyingBooking) {
     return (
       <div className="plum-card rounded-[28px] p-8 sm:p-12 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-2 border-[#D4AF37]/40 border-t-[#D4AF37] animate-spin mx-auto" />
+        <div className="w-12 h-12 rounded-full border-2 border-[#C5A059]/40 border-t-[#C5A059] animate-spin mx-auto" />
         <h3 className="font-editorial text-2xl sm:text-3xl text-[#FFFCF5]">
           Confirming Your Cashfree Appointment Payment...
         </h3>
@@ -682,7 +682,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             <p className="text-sm text-[#E8DFD0]/90 mt-1">
               Thank you, <strong className="text-[#FFFCF5]">{confirmedBooking.fullName}</strong>. Your
               appointment reference is{' '}
-              <span className="font-semibold font-numeric text-[#E7D3A1]">
+              <span className="font-semibold font-numeric text-[#DFC285]">
                 {confirmedBooking.reference}
               </span>
               .
@@ -691,22 +691,22 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="rounded-2xl bg-white/6 border border-[#D4AF37]/20 p-4 space-y-1">
-            <p className="text-[11px] font-nav uppercase tracking-wider text-[#D4AF37]">
+          <div className="rounded-2xl bg-white/6 border border-[#C5A059]/20 p-4 space-y-1">
+            <p className="text-[11px] font-nav uppercase tracking-wider text-[#C5A059]">
               Consultation Type
             </p>
             <p className="text-sm font-semibold text-[#FFFCF5]">
               {confirmedBooking.consultationType}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/6 border border-[#D4AF37]/20 p-4 space-y-1">
-            <p className="text-[11px] font-nav uppercase tracking-wider text-[#D4AF37]">Doctor</p>
+          <div className="rounded-2xl bg-white/6 border border-[#C5A059]/20 p-4 space-y-1">
+            <p className="text-[11px] font-nav uppercase tracking-wider text-[#C5A059]">Doctor</p>
             <p className="text-sm font-semibold text-[#FFFCF5]">
               {confirmedBooking.doctorName || 'Atmiya Ayurveda Physician'}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/6 border border-[#D4AF37]/20 p-4 space-y-1">
-            <p className="text-[11px] font-nav uppercase tracking-wider text-[#D4AF37]">
+          <div className="rounded-2xl bg-white/6 border border-[#C5A059]/20 p-4 space-y-1">
+            <p className="text-[11px] font-nav uppercase tracking-wider text-[#C5A059]">
               Date &amp; Time Slot
             </p>
             <p className="text-sm font-semibold text-[#FFFCF5]">
@@ -716,8 +716,8 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
               <Lock className="w-3 h-3" /> Slot Booked until appointment time
             </p>
           </div>
-          <div className="rounded-2xl bg-white/6 border border-[#D4AF37]/20 p-4 space-y-1">
-            <p className="text-[11px] font-nav uppercase tracking-wider text-[#D4AF37]">
+          <div className="rounded-2xl bg-white/6 border border-[#C5A059]/20 p-4 space-y-1">
+            <p className="text-[11px] font-nav uppercase tracking-wider text-[#C5A059]">
               Paid via Cashfree
             </p>
             <p className="text-lg font-bold font-numeric text-[#FFFCF5]">
@@ -736,7 +736,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             setMessage('');
             window.history.replaceState({}, '', '/consultations');
           }}
-          className="min-h-[44px] px-6 py-2.5 rounded-full border border-[#D4AF37]/45 text-[#E7D3A1] hover:bg-white/10 text-xs font-nav tracking-[0.1em] uppercase font-semibold transition-colors"
+          className="min-h-[44px] px-6 py-2.5 rounded-full border border-[#C5A059]/45 text-[#DFC285] hover:bg-white/10 text-xs font-nav tracking-[0.1em] uppercase font-semibold transition-colors"
         >
           Book Another Appointment
         </button>
@@ -763,17 +763,17 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
         </label>
       </div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#D4AF37]/20 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#C5A059]/20 pb-5">
         <div>
-          <p className="text-[11px] font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-[11px] font-nav tracking-[0.2em] uppercase text-[#C5A059] font-semibold">
             Guided Appointment Booking
           </p>
           <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFCF5] mt-1">
             Book Appointment
           </h2>
         </div>
-        <div className="rounded-2xl bg-white/8 border border-[#D4AF37]/30 px-4 py-2.5 text-right shrink-0">
-          <p className="text-[10px] font-nav uppercase tracking-[0.14em] text-[#E7D3A1]">
+        <div className="rounded-2xl bg-white/8 border border-[#C5A059]/30 px-4 py-2.5 text-right shrink-0">
+          <p className="text-[10px] font-nav uppercase tracking-[0.14em] text-[#DFC285]">
             Consultation Fee
           </p>
           <p className="text-xl font-bold font-numeric text-[#FFFCF5]">
@@ -784,8 +784,8 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
 
       {/* STEP 1: CONSULTATION TYPE */}
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold">
-          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
+        <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold">
+          <span className="w-5 h-5 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
             1
           </span>
           Select Consultation Mode
@@ -797,12 +797,12 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             onClick={() => setConsultationMode('in-person')}
             className={`text-left rounded-2xl p-5 transition-all border ${
               consultationMode === 'in-person'
-                ? 'bg-[#D4AF37]/16 border-[#D4AF37] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
-                : 'bg-white/5 border-white/15 hover:border-[#D4AF37]/45'
+                ? 'bg-[#C5A059]/16 border-[#C5A059] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
+                : 'bg-white/5 border-white/15 hover:border-[#C5A059]/45'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#D4AF37]/30 flex items-center justify-center text-[#E7D3A1] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#C5A059]/30 flex items-center justify-center text-[#DFC285] shrink-0">
                 <MapPin className="w-5 h-5" />
               </div>
               <div className="flex flex-col items-end gap-1">
@@ -828,12 +828,12 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             onClick={() => setConsultationMode('video')}
             className={`text-left rounded-2xl p-5 transition-all border ${
               consultationMode === 'video'
-                ? 'bg-[#D4AF37]/16 border-[#D4AF37] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
-                : 'bg-white/5 border-white/15 hover:border-[#D4AF37]/45'
+                ? 'bg-[#C5A059]/16 border-[#C5A059] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
+                : 'bg-white/5 border-white/15 hover:border-[#C5A059]/45'
             }`}
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#D4AF37]/30 flex items-center justify-center text-[#E7D3A1] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-[#C5A059]/30 flex items-center justify-center text-[#DFC285] shrink-0">
                 <Video className="w-5 h-5" />
               </div>
               <div className="flex flex-col items-end gap-1">
@@ -858,8 +858,8 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
 
       {/* STEP 2: SELECT DOCTOR */}
       <div className="space-y-3">
-        <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold">
-          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
+        <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold">
+          <span className="w-5 h-5 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
             2
           </span>
           Choose Your Doctor
@@ -875,11 +875,11 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 onClick={() => setDoctorId(doc.id as 'doc-sahaj' | 'doc-pranita')}
                 className={`text-left rounded-2xl p-4 sm:p-5 transition-all border flex items-start gap-3.5 ${
                   isSelected
-                    ? 'bg-[#D4AF37]/16 border-[#D4AF37] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
-                    : 'bg-white/5 border-white/15 hover:border-[#D4AF37]/45'
+                    ? 'bg-[#C5A059]/16 border-[#C5A059] shadow-[0_0_24px_rgba(212,175,55,0.18)]'
+                    : 'bg-white/5 border-white/15 hover:border-[#C5A059]/45'
                 }`}
               >
-                <div className="w-12 h-12 rounded-2xl bg-[#24152F] border border-[#D4AF37]/30 flex items-center justify-center text-[#E7D3A1] font-editorial text-lg font-semibold shrink-0 overflow-hidden">
+                <div className="w-12 h-12 rounded-2xl bg-[#170B1C] border border-[#C5A059]/30 flex items-center justify-center text-[#DFC285] font-editorial text-lg font-semibold shrink-0 overflow-hidden">
                   {doc.photoUrl ? (
                     <img src={doc.photoUrl} alt={doc.name} className="w-full h-full object-cover" />
                   ) : (
@@ -891,9 +891,9 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                     <h4 className="font-editorial text-lg sm:text-xl font-semibold text-[#FFFCF5] truncate">
                       {doc.name}
                     </h4>
-                    {isSelected && <UserCheck className="w-4 h-4 text-[#D4AF37] shrink-0" />}
+                    {isSelected && <UserCheck className="w-4 h-4 text-[#C5A059] shrink-0" />}
                   </div>
-                  <p className="text-[11px] font-nav text-[#E7D3A1] font-medium">{doc.title}</p>
+                  <p className="text-[11px] font-nav text-[#DFC285] font-medium">{doc.title}</p>
                   <p className="text-[11px] text-[#E8DFD0]/75 mt-1 line-clamp-2">
                     {doc.qualifications.join(' · ')}
                   </p>
@@ -907,8 +907,8 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
       {/* STEP 3 & 4: CALENDAR + TIME SLOTS */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
         <div className="xl:col-span-6 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold">
-            <span className="w-5 h-5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
+          <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold">
+            <span className="w-5 h-5 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
               3
             </span>
             Select Date on Calendar
@@ -921,12 +921,12 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 onClick={handlePrevMonth}
                 disabled={!canGoPrevMonth}
                 aria-label="Previous month"
-                className="w-9 h-9 rounded-full border border-white/20 text-[#FFFCF5] hover:border-[#D4AF37] flex items-center justify-center disabled:opacity-35"
+                className="w-9 h-9 rounded-full border border-white/20 text-[#FFFCF5] hover:border-[#C5A059] flex items-center justify-center disabled:opacity-35"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <div className="flex items-center gap-2 text-sm font-semibold text-[#FFFCF5]">
-                <Calendar className="w-4 h-4 text-[#D4AF37]" />
+                <Calendar className="w-4 h-4 text-[#C5A059]" />
                 <span>
                   {MONTH_NAMES[calMonth]} {calYear}
                 </span>
@@ -935,13 +935,13 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 type="button"
                 onClick={handleNextMonth}
                 aria-label="Next month"
-                className="w-9 h-9 rounded-full border border-white/20 text-[#FFFCF5] hover:border-[#D4AF37] flex items-center justify-center"
+                className="w-9 h-9 rounded-full border border-white/20 text-[#FFFCF5] hover:border-[#C5A059] flex items-center justify-center"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-nav uppercase tracking-wider text-[#E7D3A1]/85 font-semibold">
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-nav uppercase tracking-wider text-[#DFC285]/85 font-semibold">
               {WEEKDAYS.map((wd) => (
                 <div key={wd} className="py-1">
                   {wd}
@@ -981,9 +981,9 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                       disabledDay
                         ? 'text-white/25 cursor-not-allowed line-through'
                         : isSelected
-                        ? 'bg-[#D4AF37] text-[#24152F] font-bold shadow-[0_0_14px_rgba(212,175,55,0.45)]'
+                        ? 'bg-[#C5A059] text-[#170B1C] font-bold shadow-[0_0_14px_rgba(212,175,55,0.45)]'
                         : isToday
-                        ? 'border border-[#D4AF37]/70 text-[#FFFCF5] hover:bg-white/12'
+                        ? 'border border-[#C5A059]/70 text-[#FFFCF5] hover:bg-white/12'
                         : 'text-[#E8DFD0] hover:bg-white/12'
                     }`}
                   >
@@ -992,26 +992,26 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 );
               })}
             </div>
-            <div className="mt-2 rounded-xl bg-[#D4AF37]/10 border border-[#D4AF37]/25 px-3 py-2 text-[11px] leading-relaxed text-[#E8DFD0]">
-              Minimum <strong className="text-[#E7D3A1]">{MIN_ADVANCE_BOOKING_DAYS} days advance booking</strong> required
+            <div className="mt-2 rounded-xl bg-[#C5A059]/10 border border-[#C5A059]/25 px-3 py-2 text-[11px] leading-relaxed text-[#E8DFD0]">
+              Minimum <strong className="text-[#DFC285]">{MIN_ADVANCE_BOOKING_DAYS} days advance booking</strong> required
               (earliest: <span className="font-numeric text-[#FFFCF5]">{formatReadableDate(minBookableYmd)}</span>). For urgent consultations, please contact us on{' '}
               <a
                 href="https://wa.me/919769365699"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline text-[#E7D3A1] hover:text-[#FFFCF5]"
+                className="underline text-[#DFC285] hover:text-[#FFFCF5]"
               >
                 WhatsApp (+91 97693 65699)
               </a>{' '}
-              or via the <strong className="text-[#E7D3A1]">Atmiya chatbot</strong>.
+              or via the <strong className="text-[#DFC285]">Atmiya chatbot</strong>.
             </div>
           </div>
         </div>
 
         <div className="xl:col-span-6 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold">
-              <span className="w-5 h-5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
+            <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold">
+              <span className="w-5 h-5 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
                 4
               </span>
               Select Time Slot
@@ -1022,7 +1022,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           <div className="rounded-2xl bg-white/5 border border-white/12 p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between text-[11px] text-[#E8DFD0]/80 border-b border-white/10 pb-2.5">
               <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Clock className="w-3.5 h-3.5 text-[#C5A059]" />
                 {selectedDoctor.name}
               </span>
               <span>Reserved until appointment time</span>
@@ -1034,7 +1034,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
               </div>
             ) : !doctorAvailable ? (
               <div className="py-8 px-4 text-center text-xs text-[#E8DFD0]/85 space-y-1">
-                <p className="font-semibold text-[#E7D3A1]">
+                <p className="font-semibold text-[#DFC285]">
                   {unavailableReason || `${selectedDoctor.name} is unavailable on this date.`}
                 </p>
                 <p>Please select another highlighted date on the calendar.</p>
@@ -1056,12 +1056,12 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                       onClick={() => setSelectedTimeSlot(slot.time)}
                       className={`rounded-xl px-3 py-2.5 text-center transition-all border ${
                         slot.booked
-                          ? 'bg-[#24152F]/75 border-rose-300/20 text-white/45 cursor-not-allowed'
+                          ? 'bg-[#170B1C]/75 border-rose-300/20 text-white/45 cursor-not-allowed'
                           : slot.passed
                           ? 'bg-white/4 border-white/8 text-white/30 cursor-not-allowed'
                           : isSelected
-                          ? 'bg-[#D4AF37] border-[#D4AF37] text-[#24152F] font-bold shadow-[0_0_16px_rgba(212,175,55,0.4)]'
-                          : 'bg-white/6 border-white/14 text-[#FFFCF5] hover:border-[#D4AF37]/60 hover:bg-white/12'
+                          ? 'bg-[#C5A059] border-[#C5A059] text-[#170B1C] font-bold shadow-[0_0_16px_rgba(212,175,55,0.4)]'
+                          : 'bg-white/6 border-white/14 text-[#FFFCF5] hover:border-[#C5A059]/60 hover:bg-white/12'
                       }`}
                     >
                       <span className="block text-xs font-semibold font-numeric">{slot.time}</span>
@@ -1074,7 +1074,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                       ) : (
                         <span
                           className={`mt-0.5 block text-[10px] ${
-                            isSelected ? 'text-[#24152F]/80 font-semibold' : 'text-emerald-300/85'
+                            isSelected ? 'text-[#170B1C]/80 font-semibold' : 'text-emerald-300/85'
                           }`}
                         >
                           {isSelected ? 'Selected' : 'Available'}
@@ -1090,10 +1090,10 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
       </div>
 
       {/* STEP 5: PATIENT DETAILS */}
-      <div className="space-y-4 pt-4 border-t border-[#D4AF37]/20">
+      <div className="space-y-4 pt-4 border-t border-[#C5A059]/20">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold">
-            <span className="w-5 h-5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
+          <div className="flex items-center gap-2 text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold">
+            <span className="w-5 h-5 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[11px] text-[#FFFCF5]">
               5
             </span>
             Patient Details &amp; Cashfree Checkout
@@ -1103,7 +1103,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${
               feeInfo.isFollowUp
                 ? 'bg-emerald-400/18 border-emerald-300/40 text-emerald-200'
-                : 'bg-[#D4AF37]/18 border-[#D4AF37]/45 text-[#E7D3A1]'
+                : 'bg-[#C5A059]/18 border-[#C5A059]/45 text-[#DFC285]'
             }`}
           >
             <Sparkles className="w-3 h-3" />
@@ -1257,7 +1257,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                   setCouponInput('');
                   setCouponError(null);
                 }}
-                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#D4AF37]/45 text-[#E7D3A1] hover:bg-white/10 text-xs font-nav uppercase tracking-[0.1em] font-semibold shrink-0"
+                className="min-h-[44px] px-5 py-2 rounded-xl border border-[#C5A059]/45 text-[#DFC285] hover:bg-white/10 text-xs font-nav uppercase tracking-[0.1em] font-semibold shrink-0"
               >
                 Remove
               </button>
@@ -1266,7 +1266,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 type="button"
                 disabled={validatingCoupon || !couponInput.trim()}
                 onClick={() => void validateConsultationCoupon(couponInput, feeInfo.feeAmount)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#E7D3A1] hover:bg-[#D4AF37]/30 text-xs font-nav uppercase tracking-[0.1em] font-semibold shrink-0 disabled:opacity-45"
+                className="min-h-[44px] px-5 py-2 rounded-xl bg-[#C5A059]/20 border border-[#C5A059]/50 text-[#DFC285] hover:bg-[#C5A059]/30 text-xs font-nav uppercase tracking-[0.1em] font-semibold shrink-0 disabled:opacity-45"
               >
                 {validatingCoupon ? 'Checking...' : 'Apply'}
               </button>
@@ -1283,8 +1283,8 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
 
           {activeCoupons.length > 0 && (
             <div className="space-y-2 pt-1">
-              <p className="text-[11px] font-nav uppercase tracking-[0.16em] text-[#E7D3A1] flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <p className="text-[11px] font-nav uppercase tracking-[0.16em] text-[#DFC285] flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#C5A059]" />
                 Available Offers
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1306,16 +1306,16 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                         isApplied
                           ? 'border-emerald-400/50 bg-emerald-500/12'
                           : meetsMin
-                          ? 'border-[#D4AF37]/40 bg-white/8'
+                          ? 'border-[#C5A059]/40 bg-white/8'
                           : 'border-white/12 bg-white/4'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-bold tracking-wider text-[#FFFCF5] bg-[#D4AF37]/20 px-2 py-0.5 rounded border border-[#D4AF37]/35">
+                          <span className="font-mono text-xs font-bold tracking-wider text-[#FFFCF5] bg-[#C5A059]/20 px-2 py-0.5 rounded border border-[#C5A059]/35">
                             {c.code}
                           </span>
-                          <span className="text-xs font-semibold text-[#E7D3A1]">{discountLabel}</span>
+                          <span className="text-xs font-semibold text-[#DFC285]">{discountLabel}</span>
                         </div>
                         <p className="text-[11px] text-[#E8DFD0]/75 mt-1">
                           {meetsMin
@@ -1334,7 +1334,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                             setCouponInput(c.code);
                             void validateConsultationCoupon(c.code, feeInfo.feeAmount);
                           }}
-                          className="min-h-[32px] px-3 rounded-full bg-[#D4AF37] text-[#24152F] hover:bg-[#E7D3A1] text-[11px] font-nav uppercase tracking-[0.08em] font-bold shrink-0 transition"
+                          className="min-h-[32px] px-3 rounded-full bg-[#C5A059] text-[#170B1C] hover:bg-[#DFC285] text-[11px] font-nav uppercase tracking-[0.08em] font-bold shrink-0 transition"
                         >
                           Apply
                         </button>
@@ -1351,7 +1351,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           )}
         </div>
 
-        <div className="rounded-2xl bg-white/6 border border-[#D4AF37]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl bg-white/6 border border-[#C5A059]/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1 text-xs text-[#E8DFD0]/90">
             <p className="font-semibold text-[#FFFCF5]">
               {feeInfo.label} · {selectedDoctor.name}
@@ -1359,7 +1359,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             <p>
               {formatReadableDate(selectedDate)} ·{' '}
               {selectedTimeSlot ? (
-                <span className="text-[#E7D3A1] font-semibold">{selectedTimeSlot}</span>
+                <span className="text-[#DFC285] font-semibold">{selectedTimeSlot}</span>
               ) : (
                 <span className="text-rose-200">Select a time slot above</span>
               )}
@@ -1370,14 +1370,14 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
                 {consultationDiscount.toLocaleString('en-IN')}
               </p>
             )}
-            <p className="text-[11px] text-[#B9A5CA]">
+            <p className="text-[11px] text-[#D4CAD8]">
               Slot stays reserved until appointment time · confirmation sent to
               atmiyaayurveda@gmail.com
             </p>
           </div>
 
           <div className="text-left sm:text-right shrink-0">
-            <span className="text-[10px] font-nav uppercase tracking-widest text-[#E7D3A1] block">
+            <span className="text-[10px] font-nav uppercase tracking-widest text-[#DFC285] block">
               Total Payable
             </span>
             <span className="text-2xl font-bold font-numeric text-[#FFFCF5]">
@@ -1391,7 +1391,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
             type="checkbox"
             checked={consent}
             onChange={(e) => setConsent(e.target.checked)}
-            className="mt-1 w-5 h-5 accent-[#D4AF37] shrink-0"
+            className="mt-1 w-5 h-5 accent-[#C5A059] shrink-0"
           />
           <span className="text-xs text-[#E8DFD0]/85 leading-relaxed">
             I consent to Atmiya Ayurveda booking this appointment and contacting me by email or
@@ -1404,7 +1404,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:w-auto sm:flex-1 min-h-[52px] px-6 py-3.5 rounded-full bg-[#D4AF37] text-[#24152F] hover:bg-[#E7D3A1] text-xs sm:text-sm font-nav tracking-[0.1em] uppercase font-bold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-55 cursor-pointer"
+            className="w-full sm:w-auto sm:flex-1 min-h-[52px] px-6 py-3.5 rounded-full bg-[#C5A059] text-[#170B1C] hover:bg-[#DFC285] text-xs sm:text-sm font-nav tracking-[0.1em] uppercase font-bold flex items-center justify-center gap-2.5 transition-colors disabled:opacity-55 cursor-pointer"
           >
             <CreditCard className="w-4 h-4" />
             {submitting

@@ -31,13 +31,13 @@ export const AtmiyaLogo: React.FC<{
 
 export const BotanicalDivider: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div className={`flex items-center justify-center gap-4 ${className}`} aria-hidden="true">
-    <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#D4AF37]/50" />
+    <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#C5A059]/50" />
     <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
-      <path d="M12 2C14 6 14 10 12 14C10 10 10 6 12 2Z" stroke="#D4AF37" strokeWidth="1.2" />
-      <path d="M12 14C7.5 12 4.5 9 3 5C7 6 10 9.5 12 14Z" stroke="#D4AF37" strokeWidth="1.05" strokeOpacity="0.8" />
-      <path d="M12 14C16.5 12 19.5 9 21 5C17 6 14 9.5 12 14Z" stroke="#D4AF37" strokeWidth="1.05" strokeOpacity="0.8" />
+      <path d="M12 2C14 6 14 10 12 14C10 10 10 6 12 2Z" stroke="#C5A059" strokeWidth="1.2" />
+      <path d="M12 14C7.5 12 4.5 9 3 5C7 6 10 9.5 12 14Z" stroke="#C5A059" strokeWidth="1.05" strokeOpacity="0.8" />
+      <path d="M12 14C16.5 12 19.5 9 21 5C17 6 14 9.5 12 14Z" stroke="#C5A059" strokeWidth="1.05" strokeOpacity="0.8" />
     </svg>
-    <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#D4AF37]/50" />
+    <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#C5A059]/50" />
   </div>
 );
 
@@ -289,8 +289,8 @@ export const ProductVisualFrame: React.FC<{
         aria-hidden="true"
       >
         <ellipse cx="90" cy="186" rx="52" ry="8" fill="#C5A059" fillOpacity="0.18" />
-        <rect x="74" y="24" width="32" height="18" rx="3" stroke="#D4AF37" strokeWidth="1.3" fill="#D4AF37" fillOpacity="0.22" />
-        <rect x="78" y="42" width="24" height="12" stroke="#E7D3A1" strokeOpacity="0.5" strokeWidth="1.1" fill="#1B1328" fillOpacity="0.92" />
+        <rect x="74" y="24" width="32" height="18" rx="3" stroke="#C5A059" strokeWidth="1.3" fill="#C5A059" fillOpacity="0.22" />
+        <rect x="78" y="42" width="24" height="12" stroke="#DFC285" strokeOpacity="0.5" strokeWidth="1.1" fill="#1B1328" fillOpacity="0.92" />
         <path
           d="M66 64C66 57 74 54 90 54C106 54 114 57 114 64V174C114 179 110 183 105 183H75C70 183 66 179 66 174V64Z"
           fill="#FFFFFF"
@@ -299,12 +299,12 @@ export const ProductVisualFrame: React.FC<{
           strokeOpacity="0.42"
           strokeWidth="1.35"
         />
-        <rect x="72" y="84" width="36" height="68" rx="4" stroke="#D4AF37" strokeWidth="1.15" fill="#0B0714" fillOpacity="0.88" />
-        <path d="M90 95C93 101 93 107 90 113C87 107 87 101 90 95Z" stroke="#D4AF37" strokeWidth="1" />
-        <path d="M90 113C84 110 80 106 79 101C84 102 88 106 90 113Z" stroke="#E7D3A1" strokeWidth="0.9" />
-        <path d="M90 113C96 110 100 106 101 101C96 102 92 106 90 113Z" stroke="#E7D3A1" strokeWidth="0.9" />
-        <line x1="78" y1="126" x2="102" y2="126" stroke="#D4AF37" strokeOpacity="0.7" strokeWidth="1" />
-        <line x1="82" y1="134" x2="98" y2="134" stroke="#E7D3A1" strokeOpacity="0.55" strokeWidth="1" />
+        <rect x="72" y="84" width="36" height="68" rx="4" stroke="#C5A059" strokeWidth="1.15" fill="#0B0714" fillOpacity="0.88" />
+        <path d="M90 95C93 101 93 107 90 113C87 107 87 101 90 95Z" stroke="#C5A059" strokeWidth="1" />
+        <path d="M90 113C84 110 80 106 79 101C84 102 88 106 90 113Z" stroke="#DFC285" strokeWidth="0.9" />
+        <path d="M90 113C96 110 100 106 101 101C96 102 92 106 90 113Z" stroke="#DFC285" strokeWidth="0.9" />
+        <line x1="78" y1="126" x2="102" y2="126" stroke="#C5A059" strokeOpacity="0.7" strokeWidth="1" />
+        <line x1="82" y1="134" x2="98" y2="134" stroke="#DFC285" strokeOpacity="0.55" strokeWidth="1" />
       </svg>
 
       <p className="font-editorial text-lg font-medium text-[#FFFFFF] leading-snug">{name}</p>
@@ -343,7 +343,7 @@ export const DoctorPortraitFrame: React.FC<{
 
   return (
     <div className="relative aspect-[4/5] w-full rounded-2xl bg-gradient-to-b from-white/[0.06] to-white/[0.015] border border-white/20 flex flex-col items-center justify-center p-8 text-center">
-      <div className="w-20 h-20 rounded-full border border-[#D4AF37]/45 flex items-center justify-center mb-4 bg-white/[0.06] text-[#E7D3A1]">
+      <div className="w-20 h-20 rounded-full border border-[#C5A059]/45 flex items-center justify-center mb-4 bg-white/[0.06] text-[#DFC285]">
         <span className="font-editorial text-2xl font-medium">{initials}</span>
       </div>
       <p className="font-editorial text-xl text-[#FFFFFF] font-medium">{name}</p>

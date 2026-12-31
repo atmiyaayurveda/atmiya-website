@@ -79,7 +79,7 @@ export const MagneticButton: React.FC<{
     primary: 'text-[#FFFFFF]',
     secondary: 'text-[#FFFFFF]',
     gold: 'text-[#FFE69A]',
-    'gold-solid': 'lg-btn-gold text-[#24152F]',
+    'gold-solid': 'lg-btn-gold text-[#170B1C]',
     ghost: 'text-[#F7F3EA]',
   };
   const isSolid = variant === 'gold-solid';

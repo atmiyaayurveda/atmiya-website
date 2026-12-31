@@ -44,7 +44,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
     <main className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-7">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#E7D3A1] font-nav">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#DFC285] font-nav">
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
@@ -72,9 +72,9 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
         {guide.requiresDoctorReview && !approved && (
           <div
             role="status"
-            className="rounded-2xl border border-[#D4AF37]/60 bg-[#3B1E38]/75 px-5 py-4 text-xs sm:text-sm text-[#FFFCF5] space-y-1"
+            className="rounded-2xl border border-[#C5A059]/60 bg-[#3B1E38]/75 px-5 py-4 text-xs sm:text-sm text-[#FFFCF5] space-y-1"
           >
-            <p className="font-nav uppercase tracking-[0.14em] text-[#E7D3A1] font-semibold">
+            <p className="font-nav uppercase tracking-[0.14em] text-[#DFC285] font-semibold">
               Unpublished Draft Preview · Pending Physician Review
             </p>
             <p className="text-[#E8DFD0]">
@@ -85,7 +85,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
 
         {/* Header */}
         <header className="obsidian-glass rounded-[28px] p-7 sm:p-11 border border-white/20 space-y-4">
-          <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#C5A059] font-semibold">
             Atmiya Ayurveda · {guide.categoryLabel}
           </p>
           <h1 className="font-editorial text-3xl sm:text-5xl font-medium leading-tight text-[#FFFFFF]">
@@ -95,7 +95,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
             {guide.intro}
           </p>
           {reviewer && review && (
-            <p className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#E7D3A1] pt-1">
+            <p className="inline-flex items-center gap-2 text-xs sm:text-sm text-[#DFC285] pt-1">
               <FileCheck2 className="w-4 h-4 shrink-0" />
               <span>
                 Reviewed by{' '}
@@ -139,7 +139,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
                 <div className="overflow-x-auto pt-2">
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
-                      <tr className="border-b border-[#D4AF37]/40 text-[#E7D3A1] font-nav">
+                      <tr className="border-b border-[#C5A059]/40 text-[#DFC285] font-nav">
                         <th className="py-2.5 pr-4">Product</th>
                         <th className="py-2.5 pr-4">Ingredients &amp; Extract</th>
                         <th className="py-2.5 pr-4">Pack Size</th>
@@ -153,14 +153,14 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
                             <a
                               href={`/product/${row.slug}`}
                               onClick={(e) => handleLinkClick(e, `/product/${row.slug}`)}
-                              className="underline decoration-[#D4AF37]/60 hover:text-[#E7D3A1]"
+                              className="underline decoration-[#C5A059]/60 hover:text-[#DFC285]"
                             >
                               {row.name}
                             </a>
                           </td>
                           <td className="py-3 pr-4">{row.ingredients}</td>
                           <td className="py-3 pr-4 font-numeric">{row.packSize}</td>
-                          <td className="py-3 pr-4 font-numeric text-[#E7D3A1] font-semibold">
+                          <td className="py-3 pr-4 font-numeric text-[#DFC285] font-semibold">
                             {row.price}
                           </td>
                         </tr>
@@ -173,7 +173,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
                   <div className="overflow-x-auto pt-2">
                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-[#D4AF37]/40 text-[#E7D3A1] font-nav">
+                        <tr className="border-b border-[#C5A059]/40 text-[#DFC285] font-nav">
                           {section.table.headers.map((h) => (
                             <th key={h} className="py-2.5 pr-4">
                               {h}
@@ -212,7 +212,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
             <div className="space-y-4">
               {guide.faqs.map((faq) => (
                 <article key={faq.question} className="border-b border-white/10 pb-4 last:border-b-0 last:pb-0">
-                  <h3 className="font-editorial text-lg sm:text-xl text-[#E7D3A1] font-medium">
+                  <h3 className="font-editorial text-lg sm:text-xl text-[#DFC285] font-medium">
                     {faq.question}
                   </h3>
                   <p className="mt-1.5 text-sm sm:text-base text-[#E2DFEB] leading-relaxed">
@@ -236,7 +236,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
                   key={link.path}
                   href={link.path}
                   onClick={(e) => handleLinkClick(e, link.path)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 px-4 py-2 text-xs sm:text-sm font-nav text-[#E7D3A1] hover:bg-[#D4AF37]/15 hover:text-[#FFFFFF] transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C5A059]/40 px-4 py-2 text-xs sm:text-sm font-nav text-[#DFC285] hover:bg-[#C5A059]/15 hover:text-[#FFFFFF] transition-colors"
                 >
                   <span>{link.label}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -253,7 +253,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
               <h2 className="font-editorial text-2xl sm:text-3xl font-medium text-[#FFFFFF]">
                 References
               </h2>
-              <ul className="space-y-2 text-sm text-[#E7D3A1]">
+              <ul className="space-y-2 text-sm text-[#DFC285]">
                 {guide.references.map((ref) => (
                   <li key={ref.url}>
                     <a
@@ -271,11 +271,11 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
             </>
           )}
           <p className="text-xs sm:text-sm text-[#D6D1E0] leading-relaxed pt-1">
-            <strong className="text-[#E7D3A1]">Medical Disclaimer:</strong> {GUIDE_MEDICAL_DISCLAIMER}{' '}
+            <strong className="text-[#DFC285]">Medical Disclaimer:</strong> {GUIDE_MEDICAL_DISCLAIMER}{' '}
             <a
               href="/medical-disclaimer"
               onClick={(e) => handleLinkClick(e, '/medical-disclaimer')}
-              className="underline text-[#E7D3A1] hover:text-[#FFFFFF]"
+              className="underline text-[#DFC285] hover:text-[#FFFFFF]"
             >
               Read full Medical Disclaimer
             </a>
@@ -287,7 +287,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
           <a
             href={guide.kind === 'article' ? '/blogs' : '/shop'}
             onClick={(e) => handleLinkClick(e, guide.kind === 'article' ? '/blogs' : '/shop')}
-            className="inline-flex items-center gap-2 text-xs font-nav uppercase tracking-[0.14em] text-[#E7D3A1] hover:text-[#FFFFFF]"
+            className="inline-flex items-center gap-2 text-xs font-nav uppercase tracking-[0.14em] text-[#DFC285] hover:text-[#FFFFFF]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{guide.kind === 'article' ? 'Back to Blogs' : 'Visit Atmiya Shop'}</span>

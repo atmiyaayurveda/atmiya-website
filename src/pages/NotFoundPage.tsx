@@ -8,7 +8,7 @@ export const NotFoundPage: React.FC = () => {
   return (
     <div className="min-h-[72vh] flex items-center justify-center px-4 sm:px-6 py-24">
       <div className="max-w-2xl w-full obsidian-glass rounded-[28px] border border-white/20 p-8 sm:p-12 text-center space-y-6">
-        <p className="text-xs font-nav uppercase tracking-[0.2em] text-[#D4AF37] font-semibold">
+        <p className="text-xs font-nav uppercase tracking-[0.2em] text-[#C5A059] font-semibold">
           404 · Page Not Found
         </p>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] leading-tight">
@@ -26,7 +26,7 @@ export const NotFoundPage: React.FC = () => {
               e.preventDefault();
               navigate('/');
             }}
-            className="inline-flex items-center gap-2 rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-nav font-semibold text-[#180F1F] hover:bg-[#E7D3A1] transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-[#C5A059] px-6 py-3 text-sm font-nav font-semibold text-[#180F1F] hover:bg-[#DFC285] transition-colors"
           >
             <Home className="w-4 h-4" />
             Home
@@ -38,9 +38,9 @@ export const NotFoundPage: React.FC = () => {
               e.preventDefault();
               navigate('/consultations');
             }}
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-nav font-medium text-[#FFFFFF] hover:border-[#D4AF37]/60 hover:bg-white/10 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-nav font-medium text-[#FFFFFF] hover:border-[#C5A059]/60 hover:bg-white/10 transition-colors"
           >
-            <Stethoscope className="w-4 h-4 text-[#D4AF37]" />
+            <Stethoscope className="w-4 h-4 text-[#C5A059]" />
             Consultations
           </a>
 
@@ -50,9 +50,9 @@ export const NotFoundPage: React.FC = () => {
               e.preventDefault();
               navigate('/shop');
             }}
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-nav font-medium text-[#FFFFFF] hover:border-[#D4AF37]/60 hover:bg-white/10 transition-colors"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-6 py-3 text-sm font-nav font-medium text-[#FFFFFF] hover:border-[#C5A059]/60 hover:bg-white/10 transition-colors"
           >
-            <ShoppingBag className="w-4 h-4 text-[#D4AF37]" />
+            <ShoppingBag className="w-4 h-4 text-[#C5A059]" />
             Shop
             <ArrowRight className="w-3.5 h-3.5" />
           </a>

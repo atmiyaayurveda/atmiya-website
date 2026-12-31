@@ -120,7 +120,7 @@ export const HerbShowcase3D: React.FC<{
           <hemisphereLight args={['#fffaf2', '#4a2b46', 1.25]} />
           <directionalLight position={[4, 6, 5]} intensity={2.2} color="#ffffff" />
           <directionalLight position={[-4, 3, 2]} intensity={1.2} color="#fffaf0" />
-          <directionalLight position={[0, -2, -4]} intensity={0.9} color="#e7d3a1" />
+          <directionalLight position={[0, -2, -4]} intensity={0.9} color="#DFC285" />
           <Suspense fallback={null}>
             <NormalizedShowcaseMesh key={modelUrl} url={modelUrl} />
           </Suspense>

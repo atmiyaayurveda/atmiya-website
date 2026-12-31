@@ -809,7 +809,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 </div>
               ) : (
                 <div className="space-y-3 pt-2">
-                  <p className="text-xs text-[#FFE69A] bg-[#D4AF37]/15 border border-[#D4AF37]/40 rounded-xl p-3">
+                  <p className="text-xs text-[#FFE69A] bg-[#C5A059]/15 border border-[#C5A059]/40 rounded-xl p-3">
                     {!effectivelyInStock
                       ? 'This formulation is currently out of stock.'
                       : 'Checkout is disabled because the verified INR price has not yet been entered in the official catalogue.'}

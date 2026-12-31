@@ -98,11 +98,11 @@ export const GalleryPage: React.FC = () => {
       <div className="max-w-7xl mx-auto space-y-10">
         {/* Hero Header */}
         <div className="space-y-4">
-          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#C5A059] font-semibold">
             Atmiya Ayurveda · Clinic Gallery
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-medium text-[#FFFFFF]">
-            Clinic <span className="italic text-[#E7D3A1]">Gallery</span>
+            Clinic <span className="italic text-[#DFC285]">Gallery</span>
           </h1>
           <p className="text-sm sm:text-base text-[#D6D1E0] max-w-2xl leading-relaxed">
             Clinic and event photographs shared with consent.
@@ -134,7 +134,7 @@ export const GalleryPage: React.FC = () => {
                 className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-nav uppercase tracking-[0.12em] font-semibold transition ${
                   typeFilter === opt.key
                     ? 'plum-pill-btn'
-                    : 'bg-white/[0.05] border border-white/20 text-[#E8DFD0] hover:border-[#D4AF37]/50'
+                    : 'bg-white/[0.05] border border-white/20 text-[#E8DFD0] hover:border-[#C5A059]/50'
                 }`}
               >
                 {opt.label}
@@ -150,8 +150,8 @@ export const GalleryPage: React.FC = () => {
                 onClick={() => setCategoryFilter(cat)}
                 className={`min-h-[34px] px-3.5 py-1 rounded-full text-[11px] font-nav uppercase tracking-[0.1em] transition ${
                   categoryFilter === cat
-                    ? 'bg-[#D4AF37] text-[#1A0D20] font-bold'
-                    : 'bg-white/[0.04] border border-white/15 text-[#D6D1E0] hover:border-[#D4AF37]/45'
+                    ? 'bg-[#C5A059] text-[#1A0D20] font-bold'
+                    : 'bg-white/[0.04] border border-white/15 text-[#D6D1E0] hover:border-[#C5A059]/45'
                 }`}
               >
                 {cat}
@@ -163,7 +163,7 @@ export const GalleryPage: React.FC = () => {
         {/* Gallery Grid */}
         {filtered.length === 0 ? (
           <div className="obsidian-glass rounded-[28px] border border-white/20 p-10 sm:p-14 text-center space-y-5">
-            <div className="w-14 h-14 mx-auto rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37]">
+            <div className="w-14 h-14 mx-auto rounded-full bg-[#C5A059]/15 border border-[#C5A059]/40 flex items-center justify-center text-[#C5A059]">
               <Sparkles className="w-6 h-6" />
             </div>
             <div className="space-y-2 max-w-lg mx-auto">
@@ -205,7 +205,7 @@ export const GalleryPage: React.FC = () => {
               return (
                 <article
                   key={item.id}
-                  className="obsidian-glass rounded-[24px] overflow-hidden border border-white/20 hover:border-[#D4AF37]/55 transition flex flex-col justify-between"
+                  className="obsidian-glass rounded-[24px] overflow-hidden border border-white/20 hover:border-[#C5A059]/55 transition flex flex-col justify-between"
                 >
                   <div className="relative aspect-[4/3] bg-[#0B0610] overflow-hidden">
                     {item.mediaType === 'video' ? (
@@ -243,11 +243,11 @@ export const GalleryPage: React.FC = () => {
                       </button>
                     )}
 
-                    <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B0610]/80 backdrop-blur-md border border-[#D4AF37]/40 text-[10px] font-nav uppercase tracking-[0.12em] text-[#E7D3A1] font-semibold">
+                    <span className="pointer-events-none absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0B0610]/80 backdrop-blur-md border border-[#C5A059]/40 text-[10px] font-nav uppercase tracking-[0.12em] text-[#DFC285] font-semibold">
                       {item.mediaType === 'video' ? (
-                        <Film className="w-3 h-3 text-[#D4AF37]" />
+                        <Film className="w-3 h-3 text-[#C5A059]" />
                       ) : (
-                        <ImageIcon className="w-3 h-3 text-[#D4AF37]" />
+                        <ImageIcon className="w-3 h-3 text-[#C5A059]" />
                       )}
                       {item.category}
                     </span>
@@ -259,7 +259,7 @@ export const GalleryPage: React.FC = () => {
                         {item.title}
                       </h2>
                       {item.personName && (
-                        <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
+                        <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#C5A059] font-semibold">
                           — {item.personName}
                         </p>
                       )}
@@ -287,14 +287,14 @@ export const GalleryPage: React.FC = () => {
           onClick={() => setLightboxIndex(null)}
         >
           <div
-            className="relative max-w-4xl w-full obsidian-glass rounded-[28px] border border-[#D4AF37]/40 overflow-hidden"
+            className="relative max-w-4xl w-full obsidian-glass rounded-[28px] border border-[#C5A059]/40 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLightboxIndex(null)}
               aria-label="Close image preview"
-              className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#D4AF37] flex items-center justify-center"
+              className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#C5A059] flex items-center justify-center"
             >
               <X className="w-5 h-5" />
             </button>
@@ -309,7 +309,7 @@ export const GalleryPage: React.FC = () => {
                     )
                   }
                   aria-label="Previous image"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#D4AF37] flex items-center justify-center"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#C5A059] flex items-center justify-center"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -321,7 +321,7 @@ export const GalleryPage: React.FC = () => {
                     )
                   }
                   aria-label="Next image"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#D4AF37] flex items-center justify-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-black/70 border border-white/25 text-white hover:border-[#C5A059] flex items-center justify-center"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -341,12 +341,12 @@ export const GalleryPage: React.FC = () => {
                 <h3 className="font-editorial text-2xl text-[#FFFFFF]">
                   {activeLightboxItem.title}
                 </h3>
-                <span className="text-[11px] font-nav uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
+                <span className="text-[11px] font-nav uppercase tracking-[0.12em] text-[#C5A059] font-semibold">
                   {activeLightboxItem.category}
                 </span>
               </div>
               {activeLightboxItem.personName && (
-                <p className="text-xs font-nav text-[#E7D3A1]">
+                <p className="text-xs font-nav text-[#DFC285]">
                   — {activeLightboxItem.personName}
                 </p>
               )}

@@ -431,12 +431,12 @@ export const AssessmentsPage: React.FC = () => {
         {/* Hero Header */}
         <div className="obsidian-glass rounded-[32px] p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 print:hidden">
           <div className="space-y-3 max-w-3xl">
-            <p className="text-[11px] font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold flex items-center gap-2">
+            <p className="text-[11px] font-nav tracking-[0.24em] uppercase text-[#C5A059] font-semibold flex items-center gap-2">
               <ClipboardCheck className="w-4 h-4" />
               Ayurvedic Self-Assessment Suite
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl font-medium leading-[1.08] text-[#FFFFFF]">
-              Holistic <span className="italic text-[#E7D3A1]">Prakriti &amp; Wellness</span> Assessments
+              Holistic <span className="italic text-[#DFC285]">Prakriti &amp; Wellness</span> Assessments
             </h1>
             <p className="text-sm sm:text-base text-[#E8DFD0]/90 font-light leading-relaxed">
               Explore 7 interactive self-assessments crafted around classical Ayurvedic principles — from Prakriti,
@@ -468,16 +468,16 @@ export const AssessmentsPage: React.FC = () => {
                 onClick={() => handleSelectAssessment(item.id)}
                 className={`text-left obsidian-glass rounded-[28px] p-6 transition-all duration-300 border flex flex-col justify-between gap-5 group hover:-translate-y-1 ${
                   isActive
-                    ? 'border-[#D4AF37]/75 shadow-[0_18px_42px_-14px_rgba(212,175,55,0.35)] bg-[#392448]/65'
-                    : 'border-white/15 hover:border-[#D4AF37]/45'
+                    ? 'border-[#C5A059]/75 shadow-[0_18px_42px_-14px_rgba(212,175,55,0.35)] bg-[#231128]/65'
+                    : 'border-white/15 hover:border-[#C5A059]/45'
                 }`}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center text-[10px] font-nav uppercase tracking-[0.2em] text-[#E7D3A1] bg-white/10 border border-white/15 px-3 py-1 rounded-full">
+                    <span className="inline-flex items-center text-[10px] font-nav uppercase tracking-[0.2em] text-[#DFC285] bg-white/10 border border-white/15 px-3 py-1 rounded-full">
                       {item.badge}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-numeric text-[#B9A5CA]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-numeric text-[#D4CAD8]">
                       <Clock className="w-3.5 h-3.5" />
                       {item.estimatedTime}
                     </span>
@@ -492,12 +492,12 @@ export const AssessmentsPage: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-nav uppercase tracking-[0.16em]">
-                  <span className="text-[#B9A5CA]">
+                  <span className="text-[#D4CAD8]">
                     {item.sections.length} Sections • {totalQs} Questions
                   </span>
                   <span
                     className={`inline-flex items-center gap-1.5 font-semibold transition-colors ${
-                      isActive && isLoggedIn ? 'text-[#D4AF37]' : 'text-[#E7D3A1] group-hover:text-[#D4AF37]'
+                      isActive && isLoggedIn ? 'text-[#C5A059]' : 'text-[#DFC285] group-hover:text-[#C5A059]'
                     }`}
                   >
                     {!isLoggedIn ? (
@@ -522,9 +522,9 @@ export const AssessmentsPage: React.FC = () => {
 
         {/* Sign-In Gate when not logged in */}
         {!isLoggedIn && (
-          <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 border border-[#D4AF37]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 border border-[#C5A059]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="flex items-start gap-4">
-              <span className="w-11 h-11 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shrink-0">
+              <span className="w-11 h-11 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/40 flex items-center justify-center text-[#C5A059] shrink-0">
                 <Lock className="w-5 h-5" />
               </span>
               <div className="space-y-1">
@@ -551,10 +551,10 @@ export const AssessmentsPage: React.FC = () => {
         {active && isLoggedIn && (
           <div ref={runnerRef} className="scroll-mt-28 space-y-6">
             {/* Runner Top Bar */}
-            <div className="obsidian-glass rounded-[32px] p-6 sm:p-8 border border-[#D4AF37]/30 print:border-none print:bg-white print:text-[#24152F]">
+            <div className="obsidian-glass rounded-[32px] p-6 sm:p-8 border border-[#C5A059]/30 print:border-none print:bg-white print:text-[#170B1C]">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-white/10 print:hidden">
                 <div>
-                  <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+                  <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
                     {active.badge} • {active.estimatedTime}
                   </p>
                   <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF] mt-1">
@@ -591,9 +591,9 @@ export const AssessmentsPage: React.FC = () => {
               {!started && !showReport && (
                 <div className="pt-6 space-y-8">
                   {/* Disclaimer Box */}
-                  <div className="plum-card rounded-[24px] p-5 sm:p-6 border border-[#D4AF37]/25 space-y-2.5">
-                    <div className="flex items-center gap-2 text-[#E7D3A1] font-nav text-xs uppercase tracking-[0.18em] font-semibold">
-                      <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+                  <div className="plum-card rounded-[24px] p-5 sm:p-6 border border-[#C5A059]/25 space-y-2.5">
+                    <div className="flex items-center gap-2 text-[#DFC285] font-nav text-xs uppercase tracking-[0.18em] font-semibold">
+                      <ShieldCheck className="w-4 h-4 text-[#C5A059]" />
                       {active.disclaimerTitle}
                     </div>
                     {active.disclaimerPoints.map((pt, idx) => (
@@ -606,11 +606,11 @@ export const AssessmentsPage: React.FC = () => {
                   {/* Participant Information */}
                   <div className="plum-card rounded-[24px] p-5 sm:p-6 border border-white/10 space-y-4">
                     <h3 className="font-editorial text-2xl text-[#FFFFFF]">
-                      Participant <span className="italic text-[#E7D3A1]">Details</span>
+                      Participant <span className="italic text-[#DFC285]">Details</span>
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       <div>
-                        <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                        <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                           Full Name
                         </label>
                         <input
@@ -624,7 +624,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('dob') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             Date of Birth
                           </label>
                           <input
@@ -639,7 +639,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('age') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             Child’s Age
                           </label>
                           <input
@@ -654,7 +654,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('gender') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             Gender
                           </label>
                           <input
@@ -669,7 +669,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('location') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             City / Climate
                           </label>
                           <input
@@ -684,7 +684,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('contact') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             Contact (Optional)
                           </label>
                           <input
@@ -699,7 +699,7 @@ export const AssessmentsPage: React.FC = () => {
 
                       {active.extraFields.includes('allergies') && (
                         <div>
-                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                          <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                             Known Allergies / Sensitivities
                           </label>
                           <input
@@ -715,7 +715,7 @@ export const AssessmentsPage: React.FC = () => {
 
                     {active.extraFields.includes('notes') && (
                       <div>
-                        <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#B9A5CA] mb-1.5">
+                        <label className="block text-[11px] font-nav uppercase tracking-[0.16em] text-[#D4CAD8] mb-1.5">
                           Context or Primary Goals
                         </label>
                         <textarea
@@ -732,7 +732,7 @@ export const AssessmentsPage: React.FC = () => {
                   {/* Section Selection */}
                   <div className="space-y-3">
                     <h3 className="font-editorial text-2xl text-[#FFFFFF]">
-                      Select <span className="italic text-[#E7D3A1]">Sections</span> to Include
+                      Select <span className="italic text-[#DFC285]">Sections</span> to Include
                     </h3>
                     <div className="flex flex-wrap gap-2.5">
                       {active.sections.map((sec) => {
@@ -744,13 +744,13 @@ export const AssessmentsPage: React.FC = () => {
                             onClick={() => handleToggleSection(sec.id)}
                             className={`px-4 py-2.5 rounded-full text-xs font-nav uppercase tracking-[0.14em] inline-flex items-center gap-2 border transition-all ${
                               checked
-                                ? 'bg-[#D4AF37]/20 border-[#D4AF37] text-[#E7D3A1]'
-                                : 'bg-white/5 border-white/15 text-[#B9A5CA] hover:bg-white/10'
+                                ? 'bg-[#C5A059]/20 border-[#C5A059] text-[#DFC285]'
+                                : 'bg-white/5 border-white/15 text-[#D4CAD8] hover:bg-white/10'
                             }`}
                           >
                             <span
                               className={`w-4 h-4 rounded flex items-center justify-center border ${
-                                checked ? 'bg-[#D4AF37] border-[#D4AF37] text-[#24152F]' : 'border-white/30'
+                                checked ? 'bg-[#C5A059] border-[#C5A059] text-[#170B1C]' : 'border-white/30'
                               }`}
                             >
                               {checked && <Check className="w-3 h-3 stroke-[3]" />}
@@ -769,7 +769,7 @@ export const AssessmentsPage: React.FC = () => {
                         type="checkbox"
                         checked={consentChecked}
                         onChange={(e) => setConsentChecked(e.target.checked)}
-                        className="mt-1 h-4 w-4 accent-[#D4AF37] rounded cursor-pointer shrink-0"
+                        className="mt-1 h-4 w-4 accent-[#C5A059] rounded cursor-pointer shrink-0"
                       />
                       <span className="text-xs sm:text-sm text-[#E8DFD0]/90 leading-relaxed group-hover:text-white transition-colors">
                         {active.consentText}
@@ -795,16 +795,16 @@ export const AssessmentsPage: React.FC = () => {
                   {/* Progress Bar & Tabs */}
                   <div className="space-y-4">
                     <div className="flex items-center justify-between text-xs font-nav uppercase tracking-[0.16em]">
-                      <span className="text-[#E7D3A1]">
+                      <span className="text-[#DFC285]">
                         Completion: <span className="font-numeric font-semibold">{progress.pct}%</span>
                       </span>
-                      <span className="text-[#B9A5CA] font-numeric">
+                      <span className="text-[#D4CAD8] font-numeric">
                         {progress.answered} / {progress.total} Questions Answered
                       </span>
                     </div>
                     <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] via-[#E7D3A1] to-[#D4AF37] transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-[#C5A059] via-[#DFC285] to-[#C5A059] transition-all duration-300"
                         style={{ width: `${progress.pct}%` }}
                       />
                     </div>
@@ -820,7 +820,7 @@ export const AssessmentsPage: React.FC = () => {
                             onClick={() => setActiveTab(sec.id)}
                             className={`px-4 py-2 rounded-full text-xs font-nav uppercase tracking-[0.14em] transition-all border ${
                               isTabActive
-                                ? 'bg-[#D4AF37] text-[#24152F] border-[#D4AF37] font-semibold shadow-[0_8px_20px_-6px_rgba(212,175,55,0.45)]'
+                                ? 'bg-[#C5A059] text-[#170B1C] border-[#C5A059] font-semibold shadow-[0_8px_20px_-6px_rgba(212,175,55,0.45)]'
                                 : 'bg-white/5 text-[#E8DFD0] border-white/15 hover:bg-white/10'
                             }`}
                           >
@@ -850,7 +850,7 @@ export const AssessmentsPage: React.FC = () => {
                             className="plum-card rounded-[24px] p-5 sm:p-6 border border-white/10 space-y-4"
                           >
                             <div className="flex items-start gap-3">
-                              <span className="font-numeric text-xs font-semibold text-[#D4AF37] bg-[#D4AF37]/15 border border-[#D4AF37]/30 px-2.5 py-1 rounded-full shrink-0 mt-0.5">
+                              <span className="font-numeric text-xs font-semibold text-[#C5A059] bg-[#C5A059]/15 border border-[#C5A059]/30 px-2.5 py-1 rounded-full shrink-0 mt-0.5">
                                 {String(qi + 1).padStart(2, '0')}
                               </span>
                               <p className="text-[15px] sm:text-base text-[#FFFFFF] font-medium leading-snug">
@@ -868,8 +868,8 @@ export const AssessmentsPage: React.FC = () => {
                                     onClick={() => setAnswers((prev) => ({ ...prev, [qKey]: oi }))}
                                     className={`px-4 py-2.5 rounded-full text-xs sm:text-[13px] transition-all border text-left ${
                                       isChosen
-                                        ? 'bg-[#D4AF37] text-[#24152F] border-[#D4AF37] font-semibold shadow-[0_8px_20px_-6px_rgba(212,175,55,0.45)]'
-                                        : 'bg-white/5 text-[#E8DFD0] border-white/15 hover:bg-white/12 hover:border-[#D4AF37]/45'
+                                        ? 'bg-[#C5A059] text-[#170B1C] border-[#C5A059] font-semibold shadow-[0_8px_20px_-6px_rgba(212,175,55,0.45)]'
+                                        : 'bg-white/5 text-[#E8DFD0] border-white/15 hover:bg-white/12 hover:border-[#C5A059]/45'
                                     }`}
                                   >
                                     {opt}
@@ -886,7 +886,7 @@ export const AssessmentsPage: React.FC = () => {
                                   setQuestionNotes((prev) => ({ ...prev, [qKey]: e.target.value }))
                                 }
                                 placeholder="Optional note for this item..."
-                                className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-[#E8DFD0] placeholder:text-[#B9A5CA]/60 focus:outline-none focus:border-[#D4AF37]/60 transition-colors"
+                                className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2 text-xs text-[#E8DFD0] placeholder:text-[#D4CAD8]/60 focus:outline-none focus:border-[#C5A059]/60 transition-colors"
                               />
                             </div>
                           </div>
@@ -900,7 +900,7 @@ export const AssessmentsPage: React.FC = () => {
                     <div className="space-y-6">
                       {currentSection.saraGroups.map((grp) => (
                         <div key={grp.group} className="space-y-3">
-                          <h3 className="font-editorial text-2xl text-[#E7D3A1] border-b border-white/10 pb-2">
+                          <h3 className="font-editorial text-2xl text-[#DFC285] border-b border-white/10 pb-2">
                             {grp.group}
                           </h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -925,7 +925,7 @@ export const AssessmentsPage: React.FC = () => {
                                           }
                                           className={`flex-1 py-2 px-3 rounded-full text-xs transition-all border ${
                                             isChosen
-                                              ? 'bg-[#D4AF37] text-[#24152F] border-[#D4AF37] font-semibold'
+                                              ? 'bg-[#C5A059] text-[#170B1C] border-[#C5A059] font-semibold'
                                               : 'bg-white/5 text-[#E8DFD0] border-white/15 hover:bg-white/10'
                                           }`}
                                         >
@@ -982,14 +982,14 @@ export const AssessmentsPage: React.FC = () => {
                 <div className="pt-6 space-y-8">
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <span className="w-10 h-10 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/50 flex items-center justify-center text-[#D4AF37]">
+                      <span className="w-10 h-10 rounded-full bg-[#C5A059]/20 border border-[#C5A059]/50 flex items-center justify-center text-[#C5A059]">
                         <CheckCircle2 className="w-5 h-5" />
                       </span>
                       <div>
-                        <p className="text-[11px] font-nav uppercase tracking-[0.2em] text-[#D4AF37] print:text-[#392448]">
+                        <p className="text-[11px] font-nav uppercase tracking-[0.2em] text-[#C5A059] print:text-[#231128]">
                           Wellness Summary Report
                         </p>
-                        <h3 className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF] print:text-[#24152F]">
+                        <h3 className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF] print:text-[#170B1C]">
                           Summary for {participant.name.trim() || 'Participant'}
                         </h3>
                       </div>
@@ -1014,7 +1014,7 @@ export const AssessmentsPage: React.FC = () => {
                   </div>
 
                   {/* Save Status Banner */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E7D3A1] bg-[#D4AF37]/10 border border-[#D4AF37]/25 rounded-2xl px-4 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#DFC285] bg-[#C5A059]/10 border border-[#C5A059]/25 rounded-2xl px-4 py-2.5">
                     <span>
                       {savingResult
                         ? 'Saving assessment result...'
@@ -1028,7 +1028,7 @@ export const AssessmentsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigate('/account')}
-                        className="underline text-[#D4AF37] hover:text-white font-semibold"
+                        className="underline text-[#C5A059] hover:text-white font-semibold"
                       >
                         View in Profile
                       </button>
@@ -1042,40 +1042,40 @@ export const AssessmentsPage: React.FC = () => {
                     participant.location ||
                     participant.allergies ||
                     participant.notes) && (
-                    <div className="plum-card rounded-[24px] p-5 border border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-[#E8DFD0] print:border-[#E8DFD0] print:text-[#24152F]">
+                    <div className="plum-card rounded-[24px] p-5 border border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-[#E8DFD0] print:border-[#E8DFD0] print:text-[#170B1C]">
                       {participant.dob && (
                         <div>
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">DOB:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">DOB:</span>{' '}
                           {participant.dob}
                         </div>
                       )}
                       {participant.age && (
                         <div>
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">Age:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">Age:</span>{' '}
                           {participant.age}
                         </div>
                       )}
                       {participant.gender && (
                         <div>
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">Gender:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">Gender:</span>{' '}
                           {participant.gender}
                         </div>
                       )}
                       {participant.location && (
                         <div>
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">Location:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">Location:</span>{' '}
                           {participant.location}
                         </div>
                       )}
                       {participant.allergies && (
                         <div>
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">Allergies:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">Allergies:</span>{' '}
                           {participant.allergies}
                         </div>
                       )}
                       {participant.notes && (
                         <div className="sm:col-span-2 lg:col-span-3">
-                          <span className="text-[#B9A5CA] uppercase tracking-wider">Notes:</span>{' '}
+                          <span className="text-[#D4CAD8] uppercase tracking-wider">Notes:</span>{' '}
                           {participant.notes}
                         </div>
                       )}
@@ -1091,24 +1091,24 @@ export const AssessmentsPage: React.FC = () => {
                           className="plum-card rounded-[24px] p-5 border border-white/12 space-y-3 print:border-[#E8DFD0]"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <h4 className="font-editorial text-xl text-[#FFFFFF] print:text-[#24152F]">
+                            <h4 className="font-editorial text-xl text-[#FFFFFF] print:text-[#170B1C]">
                               {row.title}
                             </h4>
-                            <span className="font-numeric text-xl font-semibold text-[#D4AF37] print:text-[#392448]">
+                            <span className="font-numeric text-xl font-semibold text-[#C5A059] print:text-[#231128]">
                               {row.score}%
                             </span>
                           </div>
                           <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden print:bg-gray-200">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-[#E7D3A1]"
+                              className="h-full rounded-full bg-gradient-to-r from-[#C5A059] to-[#DFC285]"
                               style={{ width: `${row.score}%` }}
                             />
                           </div>
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-[#E7D3A1] font-medium print:text-[#392448]">
+                            <span className="text-[#DFC285] font-medium print:text-[#231128]">
                               {row.label}
                             </span>
-                            <span className="text-[#B9A5CA] font-numeric">
+                            <span className="text-[#D4CAD8] font-numeric">
                               {row.answered}/{row.total} answered
                             </span>
                           </div>
@@ -1122,8 +1122,8 @@ export const AssessmentsPage: React.FC = () => {
                     <div className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {/* Prakriti Card */}
-                        <div className="plum-card rounded-[24px] p-5 border border-[#D4AF37]/30 space-y-3">
-                          <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#D4AF37]">
+                        <div className="plum-card rounded-[24px] p-5 border border-[#C5A059]/30 space-y-3">
+                          <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#C5A059]">
                             Prakriti Tendency
                           </p>
                           <h4 className="font-editorial text-2xl text-[#FFFFFF]">
@@ -1142,7 +1142,7 @@ export const AssessmentsPage: React.FC = () => {
                                 </div>
                                 <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                                   <div
-                                    className="h-full rounded-full bg-[#D4AF37]"
+                                    className="h-full rounded-full bg-[#C5A059]"
                                     style={{ width: `${d.pct}%` }}
                                   />
                                 </div>
@@ -1154,7 +1154,7 @@ export const AssessmentsPage: React.FC = () => {
                         {/* Agni Card */}
                         <div className="plum-card rounded-[24px] p-5 border border-white/12 space-y-3 flex flex-col justify-between">
                           <div>
-                            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#D4AF37]">
+                            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#C5A059]">
                               Agni (Digestive Fire)
                             </p>
                             <h4 className="font-editorial text-2xl text-[#FFFFFF] mt-1">
@@ -1169,14 +1169,14 @@ export const AssessmentsPage: React.FC = () => {
                         {/* Ojas Card */}
                         <div className="plum-card rounded-[24px] p-5 border border-white/12 space-y-3 flex flex-col justify-between">
                           <div>
-                            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#D4AF37]">
+                            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#C5A059]">
                               Ojas (Vitality Reserve)
                             </p>
                             <h4 className="font-editorial text-xl text-[#FFFFFF] mt-1">
                               {ayurvedicReport.ojasStatus}
                             </h4>
                           </div>
-                          <p className="text-xs text-[#B9A5CA] font-numeric">
+                          <p className="text-xs text-[#D4CAD8] font-numeric">
                             {ayurvedicReport.ojasPresent} / {ayurvedicReport.ojasTotal} deficiency signs noted
                           </p>
                         </div>
@@ -1186,7 +1186,7 @@ export const AssessmentsPage: React.FC = () => {
                       {ayurvedicReport.saraRows.length > 0 && (
                         <div className="plum-card rounded-[24px] p-5 border border-white/12 space-y-4">
                           <h4 className="font-editorial text-2xl text-[#FFFFFF]">
-                            Dhatu <span className="italic text-[#E7D3A1]">Sara</span> Tissue Evaluation
+                            Dhatu <span className="italic text-[#DFC285]">Sara</span> Tissue Evaluation
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             {ayurvedicReport.saraRows.map((row) => (
@@ -1194,16 +1194,16 @@ export const AssessmentsPage: React.FC = () => {
                                 key={row.group}
                                 className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5 space-y-1.5"
                               >
-                                <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#E7D3A1]">
+                                <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#DFC285]">
                                   {row.group}
                                 </p>
                                 <p className="font-numeric text-lg font-semibold text-[#FFFFFF]">
                                   {row.pct}%{' '}
-                                  <span className="text-xs font-normal text-[#B9A5CA]">
+                                  <span className="text-xs font-normal text-[#D4CAD8]">
                                     ({row.present}/{row.total})
                                   </span>
                                 </p>
-                                <p className="text-xs text-[#D4AF37]">{row.grade}</p>
+                                <p className="text-xs text-[#C5A059]">{row.grade}</p>
                               </div>
                             ))}
                           </div>
@@ -1214,7 +1214,7 @@ export const AssessmentsPage: React.FC = () => {
 
                   {/* Clinical Disclaimer & Consultation CTA */}
                   <div className="pt-5 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <p className="text-xs text-[#B9A5CA] max-w-2xl leading-relaxed">
+                    <p className="text-xs text-[#D4CAD8] max-w-2xl leading-relaxed">
                       Indicative self-reflection only. For an authentic Prakriti analysis and tailored herbal
                       guidance, share this summary during a consultation with an Atmiya Ayurveda Vaidya.
                     </p>

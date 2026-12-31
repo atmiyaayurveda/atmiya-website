@@ -206,7 +206,7 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
 
           {guideLinks.length > 0 && (
             <div className="pt-1 pb-2 space-y-1">
-              <p className="px-3.5 py-1 text-[10px] font-nav uppercase tracking-[0.2em] text-[#D4AF37]">
+              <p className="px-3.5 py-1 text-[10px] font-nav uppercase tracking-[0.2em] text-[#C5A059]">
                 Guides &amp; Help
               </p>
               {guideLinks.map((g) => (
@@ -237,15 +237,15 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
             style={getItemMotionStyle(NAV_ITEMS.length + 1)}
             className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between transition-colors ${
               isWishlistActive
-                ? 'bg-[#D4AF37]/15 text-[#E7D3A1] border border-[#D4AF37]/45'
+                ? 'bg-[#C5A059]/15 text-[#DFC285] border border-[#C5A059]/45'
                 : 'text-[#E8DFD0]/85 border border-transparent hover:bg-white/[0.06] hover:text-white'
             }`}
           >
             <span className="flex items-center gap-3 font-nav text-sm font-medium tracking-wide">
-              <Heart className="w-4 h-4 text-[#D4AF37]" strokeWidth={1.8} />
+              <Heart className="w-4 h-4 text-[#C5A059]" strokeWidth={1.8} />
               <span>Wishlist</span>
             </span>
-            <span className="font-numeric text-xs px-2 py-0.5 rounded-full bg-white/10 text-[#E7D3A1]">
+            <span className="font-numeric text-xs px-2 py-0.5 rounded-full bg-white/10 text-[#DFC285]">
               {wishlist.length}
             </span>
           </a>
@@ -260,12 +260,12 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
             style={getItemMotionStyle(NAV_ITEMS.length + 2)}
             className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between transition-colors ${
               isAccountActive
-                ? 'bg-[#D4AF37]/15 text-[#E7D3A1] border border-[#D4AF37]/45'
+                ? 'bg-[#C5A059]/15 text-[#DFC285] border border-[#C5A059]/45'
                 : 'text-[#E8DFD0]/85 border border-transparent hover:bg-white/[0.06] hover:text-white'
             }`}
           >
             <span className="flex items-center gap-3 font-nav text-sm font-medium tracking-wide">
-              <User className="w-4 h-4 text-[#B9A5CA]" strokeWidth={1.8} />
+              <User className="w-4 h-4 text-[#D4CAD8]" strokeWidth={1.8} />
               <span>{customerUser ? customerUser.name.split(' ')[0] : 'Account'}</span>
             </span>
           </a>
@@ -283,12 +283,12 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
             e.preventDefault();
             onNavigate('/consultations');
           }}
-          className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[#D4AF37] text-[#24152F] hover:bg-[#E7D3A1] font-nav text-xs uppercase tracking-[0.14em] font-bold flex items-center justify-center gap-2 transition-colors shadow-[0_10px_28px_-10px_rgba(212,175,55,0.55)]"
+          className="w-full min-h-[44px] py-3 px-4 rounded-full bg-[#C5A059] text-[#170B1C] hover:bg-[#DFC285] font-nav text-xs uppercase tracking-[0.14em] font-bold flex items-center justify-center gap-2 transition-colors shadow-[0_10px_28px_-10px_rgba(212,175,55,0.55)]"
         >
           <Calendar className="w-4 h-4" strokeWidth={2} />
           <span>Book a Consultation</span>
         </a>
-        <p className="text-[11px] text-[#B9A5CA]/85 text-center font-nav tracking-wide">
+        <p className="text-[11px] text-[#D4CAD8]/85 text-center font-nav tracking-wide">
           Andheri West, Mumbai · +91 9769113556
         </p>
       </div>

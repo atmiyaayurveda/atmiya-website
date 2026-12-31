@@ -1,12 +1,38 @@
 /* ==========================================================================
    APPLE iOS LIQUID GLASS — CUSTOM OPTICAL PRESET
-   IOR: 2.34 | Thickness: 31 | Frost: 0.09 | Caustic: 1.5 | Accent: #C82B52
+   IOR: 2.34 | Thickness: 31 | Frost: 0.09 | Caustic: 1.5 | Accent: #C5A059
    Azimuth: 275deg | Elevation: 10deg | Specular: 0 | Fresnel: 0.02 | Tilt: 0.85
    ========================================================================== */
 
 /* Kept for revertibility; site-wide dark obsidian theme is disabled in favor of Plum, Ivory, Gold & Olive. */
 .obsidian-ambient-stage {
   display: none !important;
+}
+
+html.obsidian-theme .obsidian-glass::before,
+html.obsidian-theme .ivory-card::before,
+html.obsidian-theme .plum-card::before,
+html.obsidian-theme [data-lg-surface]::before {
+  display: none !important;
+}
+
+html.obsidian-theme .obsidian-glass,
+html.obsidian-theme .plum-card {
+  background: #2F1837 !important;
+  color: #F7F2E8 !important;
+  border: 1px solid rgba(197, 160, 89, 0.32) !important;
+  box-shadow: 0 18px 42px -18px rgba(23, 11, 28, 0.55) !important;
+}
+
+html.obsidian-theme .obsidian-glass::after,
+html.obsidian-theme .ivory-card::after,
+html.obsidian-theme .plum-card::after {
+  background: linear-gradient(
+    275deg,
+    rgba(247, 242, 232, 0.25) 0%,
+    rgba(197, 160, 89, 0.32) 50%,
+    rgba(247, 242, 232, 0.25) 100%
+  );
 }
 
 .obsidian-ambient-cursor {
@@ -19,7 +45,7 @@
   background: radial-gradient(
     circle,
     rgba(255, 255, 255, 0.07) 0%,
-    rgba(200, 43, 82, 0.11) 30%,
+    rgba(197, 160, 89, 0.11) 30%,
     rgba(231, 211, 161, 0.05) 55%,
     transparent 74%
   );
@@ -34,7 +60,7 @@
   inset: 0;
   background:
     radial-gradient(ellipse 52% 40% at 50% 34%, rgba(231, 211, 161, 0.055) 0%, transparent 72%),
-    radial-gradient(ellipse 65% 48% at 24% 68%, rgba(200, 43, 82, 0.075) 0%, transparent 75%),
+    radial-gradient(ellipse 65% 48% at 24% 68%, rgba(197, 160, 89, 0.075) 0%, transparent 75%),
     radial-gradient(ellipse 60% 48% at 78% 62%, rgba(92, 54, 128, 0.14) 0%, transparent 74%);
 }
 
@@ -58,7 +84,7 @@ html.obsidian-theme .plum-card {
     inset 0 1px 1px rgba(255, 255, 255, 0.56),
     inset 0 -1px 1.5px rgba(255, 255, 255, 0.14),
     inset 1px 0 1.5px rgba(231, 211, 161, 0.22),
-    inset -1px 0 1.5px rgba(200, 43, 82, 0.24),
+    inset -1px 0 1.5px rgba(197, 160, 89, 0.24),
     0 18px 42px -18px rgba(0, 0, 0, 0.55);
   transition:
     border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -81,7 +107,7 @@ html.obsidian-theme [data-lg-surface]::before {
     radial-gradient(
       340px circle at var(--lg-px, 50%) var(--lg-py, 15%),
       rgba(255, 255, 255, 0.22) 0%,
-      rgba(200, 43, 82, 0.11) 26%,
+      rgba(197, 160, 89, 0.11) 26%,
       rgba(231, 211, 161, 0.07) 48%,
       transparent 74%
     ),
@@ -112,7 +138,7 @@ html.obsidian-theme .plum-card::after {
     rgba(255, 255, 255, 0.68) 0%,
     rgba(231, 211, 161, 0.34) 22%,
     rgba(255, 255, 255, 0.12) 50%,
-    rgba(200, 43, 82, 0.42) 78%,
+    rgba(197, 160, 89, 0.42) 78%,
     rgba(255, 255, 255, 0.44) 100%
   );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -134,8 +160,8 @@ html.obsidian-theme .obsidian-glass-interactive:hover {
     inset 0 1px 1.5px rgba(255, 255, 255, 0.72),
     inset 0 -1px 1.5px rgba(255, 255, 255, 0.2),
     inset 1px 0 1.5px rgba(231, 211, 161, 0.32),
-    inset -1px 0 1.5px rgba(200, 43, 82, 0.34),
-    0 24px 56px -16px rgba(200, 43, 82, 0.32),
+    inset -1px 0 1.5px rgba(197, 160, 89, 0.34),
+    0 24px 56px -16px rgba(197, 160, 89, 0.32),
     0 16px 34px -14px rgba(0, 0, 0, 0.74);
   transform: perspective(1200px) rotateX(var(--lg-rx, 0deg)) rotateY(var(--lg-ry, 0deg)) translateY(-2.5px);
 }
@@ -149,7 +175,7 @@ html.obsidian-theme .lavender-shadow {
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.5),
     0 18px 42px -18px rgba(0, 0, 0, 0.58),
-    0 6px 20px -8px rgba(200, 43, 82, 0.2);
+    0 6px 20px -8px rgba(197, 160, 89, 0.2);
 }
 
 /* Ultra-Clear Liquid Glass Inputs */
@@ -185,9 +211,9 @@ html.obsidian-theme .plum-input:focus,
 html.obsidian-theme .obsidian-input:focus {
   outline: none;
   background: rgba(255, 255, 255, 0.085) !important;
-  border-color: #c82b52 !important;
+  border-color: #C5A059 !important;
   box-shadow:
-    0 0 0 2.5px rgba(200, 43, 82, 0.32),
+    0 0 0 2.5px rgba(197, 160, 89, 0.32),
     inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
@@ -340,7 +366,7 @@ html.obsidian-theme .lg-btn-gold:active:not(:disabled) {
 
 /* Static Completed State (prefers-reduced-motion: reduce) */
 .security-vault.is-vault-static .vault-segment {
-  fill: #c82b52;
+  fill: #C5A059;
   fill-opacity: 0.58;
 }
 
@@ -483,10 +509,10 @@ html.obsidian-theme .lg-btn-gold:active:not(:disabled) {
   }
   28% {
     fill: #ff5c86;
-    filter: drop-shadow(0 0 4px rgba(200, 43, 82, 0.95));
+    filter: drop-shadow(0 0 4px rgba(197, 160, 89, 0.95));
   }
   100% {
-    fill: #c82b52;
+    fill: #C5A059;
     fill-opacity: 0.62;
     filter: none;
   }
@@ -537,12 +563,12 @@ html.obsidian-theme .lg-btn-gold:active:not(:disabled) {
   }
 }
 
-/* Liquid Glass Pill Buttons (#C82B52 Accent + Clear Crystal) */
+/* Liquid Glass Pill Buttons (#C5A059 Accent + Clear Crystal) */
 html.obsidian-theme .plum-pill-btn {
   background: linear-gradient(
     275deg,
     rgba(220, 58, 98, 0.54) 0%,
-    rgba(200, 43, 82, 0.34) 52%,
+    rgba(197, 160, 89, 0.34) 52%,
     rgba(130, 32, 74, 0.5) 100%
   ) !important;
   color: #ffffff !important;
@@ -552,7 +578,7 @@ html.obsidian-theme .plum-pill-btn {
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.65),
     inset 0 -1px 1.5px rgba(255, 255, 255, 0.18),
-    0 12px 28px -10px rgba(200, 43, 82, 0.55);
+    0 12px 28px -10px rgba(197, 160, 89, 0.55);
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     filter 220ms ease,
@@ -564,7 +590,7 @@ html.obsidian-theme .plum-pill-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
     inset 0 1px 1.5px rgba(255, 255, 255, 0.78),
-    0 16px 34px -10px rgba(200, 43, 82, 0.65);
+    0 16px 34px -10px rgba(197, 160, 89, 0.65);
 }
 
 html.obsidian-theme .plum-pill-btn:active:not(:disabled),

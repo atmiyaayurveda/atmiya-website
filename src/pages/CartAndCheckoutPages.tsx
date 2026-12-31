@@ -52,8 +52,8 @@ const ActiveCouponsList: React.FC<{
 
   return (
     <div className="space-y-2 pt-1">
-      <p className="text-[11px] font-nav uppercase tracking-[0.16em] text-[#E7D3A1] flex items-center gap-1.5">
-        <Tag className="w-3.5 h-3.5 text-[#D4AF37]" />
+      <p className="text-[11px] font-nav uppercase tracking-[0.16em] text-[#DFC285] flex items-center gap-1.5">
+        <Tag className="w-3.5 h-3.5 text-[#C5A059]" />
         Available Offers
       </p>
       <div className="space-y-2">
@@ -74,13 +74,13 @@ const ActiveCouponsList: React.FC<{
                 isApplied
                   ? 'border-emerald-400/50 bg-emerald-500/15'
                   : meetsMin
-                  ? 'border-[#D4AF37]/45 bg-white/[0.06]'
+                  ? 'border-[#C5A059]/45 bg-white/[0.06]'
                   : 'border-white/15 bg-white/[0.03]'
               }`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-xs font-bold tracking-wider text-[#FFE69A] bg-[#D4AF37]/15 px-2 py-0.5 rounded-md border border-[#D4AF37]/35">
+                  <span className="font-mono text-xs font-bold tracking-wider text-[#FFE69A] bg-[#C5A059]/15 px-2 py-0.5 rounded-md border border-[#C5A059]/35">
                     {c.code}
                   </span>
                   <span className="text-xs font-semibold text-[#FFFFFF]">{discountLabel}</span>
@@ -205,7 +205,7 @@ export const CartPage: React.FC = () => {
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="pb-8 border-b border-white/15">
-          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#C5A059] font-semibold">
             Your Selection
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
@@ -245,17 +245,17 @@ export const CartPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#E7D3A1]">
+                    <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#DFC285]">
                       {product.category} · {product.packSize}
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate(`/product/${product.slug}`)}
-                      className="font-editorial text-2xl font-semibold text-[#FFFFFF] text-left hover:text-[#E7D3A1] transition-colors"
+                      className="font-editorial text-2xl font-semibold text-[#FFFFFF] text-left hover:text-[#DFC285] transition-colors"
                     >
                       {product.name}
                     </button>
-                    <p className="text-sm font-numeric font-medium text-[#E7D3A1] mt-1">
+                    <p className="text-sm font-numeric font-medium text-[#DFC285] mt-1">
                       {product.price !== null
                         ? `₹${product.price.toLocaleString('en-IN')} each`
                         : formatProductPrice(product.price)}
@@ -268,7 +268,7 @@ export const CartPage: React.FC = () => {
                         type="button"
                         onClick={() => updateCartQty(product.id, quantity - 1)}
                         aria-label="Decrease quantity"
-                        className="w-10 h-10 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1]"
+                        className="w-10 h-10 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#DFC285]"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -279,7 +279,7 @@ export const CartPage: React.FC = () => {
                         type="button"
                         onClick={() => updateCartQty(product.id, quantity + 1)}
                         aria-label="Increase quantity"
-                        className="w-10 h-10 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1]"
+                        className="w-10 h-10 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#DFC285]"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -295,7 +295,7 @@ export const CartPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => saveItemForLater(product.id)}
-                        className="text-[11px] font-nav uppercase tracking-[0.06em] text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+                        className="text-[11px] font-nav uppercase tracking-[0.06em] text-[#DFC285] hover:text-[#FFFFFF] underline"
                       >
                         Save
                       </button>
@@ -374,14 +374,14 @@ export const CartPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between pt-3 border-t border-white/15 text-base font-semibold text-[#FFFFFF]">
                   <span>Total Payable</span>
-                  <span className="font-numeric text-[#E7D3A1]">
+                  <span className="font-numeric text-[#DFC285]">
                     ₹{total.toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
 
               {unverifiedInCart && (
-                <p className="text-xs text-[#FFE69A] bg-[#D4AF37]/15 border border-[#D4AF37]/40 rounded-xl p-3">
+                <p className="text-xs text-[#FFE69A] bg-[#C5A059]/15 border border-[#C5A059]/40 rounded-xl p-3">
                   Checkout is disabled because one or more formulations lack a verified INR price.
                 </p>
               )}
@@ -419,14 +419,14 @@ export const CartPage: React.FC = () => {
                   >
                     <div>
                       <p className="font-editorial text-lg text-[#FFFFFF]">{prod.name}</p>
-                      <p className="text-xs font-numeric text-[#E7D3A1]">
+                      <p className="text-xs font-numeric text-[#DFC285]">
                         {formatProductPrice(prod.price)}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => moveSavedToCart(prod.id)}
-                      className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1] hover:text-[#FFFFFF] underline shrink-0"
+                      className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285] hover:text-[#FFFFFF] underline shrink-0"
                     >
                       Move to Bag
                     </button>
@@ -870,7 +870,7 @@ export const CheckoutPage: React.FC = () => {
       <div className="max-w-7xl mx-auto">
         <div className="pb-8 border-b border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#C5A059] font-semibold">
               Secure Checkout
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
@@ -881,7 +881,7 @@ export const CheckoutPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/account')}
-              className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] underline"
+              className="text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] underline"
             >
               Sign in for saved addresses (Guest Checkout active)
             </button>
@@ -901,14 +901,14 @@ export const CheckoutPage: React.FC = () => {
             {customerUser && savedAddresses.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#E7D3A1] font-semibold inline-flex items-center gap-1.5">
+                  <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#DFC285] font-semibold inline-flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5" />
                     Saved Addresses (Slide to Select)
                   </p>
                   <button
                     type="button"
                     onClick={startNewAddress}
-                    className="text-xs text-[#E7D3A1] underline hover:text-[#FFFFFF]"
+                    className="text-xs text-[#DFC285] underline hover:text-[#FFFFFF]"
                   >
                     + Add New Address
                   </button>
@@ -931,17 +931,17 @@ export const CheckoutPage: React.FC = () => {
                         }}
                         className={`snap-start shrink-0 w-64 rounded-2xl p-3.5 border text-left transition-all cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? 'bg-[#D4AF37]/15 border-[#D4AF37] shadow-[0_0_16px_rgba(212,175,55,0.25)]'
-                            : 'bg-white/[0.04] border-white/15 hover:border-[#D4AF37]/50'
+                            ? 'bg-[#C5A059]/15 border-[#C5A059] shadow-[0_0_16px_rgba(212,175,55,0.25)]'
+                            : 'bg-white/[0.04] border-white/15 hover:border-[#C5A059]/50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-nav uppercase tracking-wider font-semibold bg-white/10 text-[#E7D3A1]">
+                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-nav uppercase tracking-wider font-semibold bg-white/10 text-[#DFC285]">
                             {addr.label || 'Saved'}
                           </span>
                           {addr.isPrimary ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#D4AF37]">
-                              <Star className="w-3 h-3 fill-[#D4AF37]" /> Primary
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#C5A059]">
+                              <Star className="w-3 h-3 fill-[#C5A059]" /> Primary
                             </span>
                           ) : (
                             <button
@@ -951,7 +951,7 @@ export const CheckoutPage: React.FC = () => {
                                 e.stopPropagation();
                                 handleSetPrimaryAddress(addr.id);
                               }}
-                              className="text-[10px] text-[#D6D1E0] underline hover:text-[#E7D3A1]"
+                              className="text-[10px] text-[#D6D1E0] underline hover:text-[#DFC285]"
                             >
                               {savingPrimaryId === addr.id ? 'Saving...' : 'Make Primary'}
                             </button>
@@ -973,8 +973,8 @@ export const CheckoutPage: React.FC = () => {
                     onClick={startNewAddress}
                     className={`snap-start shrink-0 w-44 rounded-2xl p-3.5 border border-dashed flex flex-col items-center justify-center gap-1.5 text-xs transition-all ${
                       selectedAddressId === 'new'
-                        ? 'bg-[#D4AF37]/15 border-[#D4AF37] text-[#E7D3A1]'
-                        : 'bg-white/[0.02] border-white/25 text-[#D6D1E0] hover:border-[#D4AF37]/60'
+                        ? 'bg-[#C5A059]/15 border-[#C5A059] text-[#DFC285]'
+                        : 'bg-white/[0.02] border-white/25 text-[#D6D1E0] hover:border-[#C5A059]/60'
                     }`}
                   >
                     <Plus className="w-5 h-5" />
@@ -986,7 +986,7 @@ export const CheckoutPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className="block space-y-1.5 sm:col-span-2">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Full Name *
                 </span>
                 <input
@@ -999,7 +999,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Mobile Number *
                 </span>
                 <input
@@ -1013,7 +1013,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Email Address *
                 </span>
                 <input
@@ -1026,7 +1026,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   House / Flat No. *
                 </span>
                 <input
@@ -1039,7 +1039,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Building / Street *
                 </span>
                 <input
@@ -1052,7 +1052,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Landmark (Optional)
                 </span>
                 <input
@@ -1064,7 +1064,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   PIN Code *
                 </span>
                 <input
@@ -1078,7 +1078,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   City *
                 </span>
                 <input
@@ -1091,7 +1091,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   State *
                 </span>
                 <input
@@ -1104,7 +1104,7 @@ export const CheckoutPage: React.FC = () => {
               </label>
 
               <label className="block space-y-1.5 sm:col-span-2">
-                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+                <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                   Country *
                 </span>
                 <input
@@ -1124,7 +1124,7 @@ export const CheckoutPage: React.FC = () => {
                     type="checkbox"
                     checked={saveAddressForFuture}
                     onChange={(e) => setSaveAddressForFuture(e.target.checked)}
-                    className="w-4 h-4 accent-[#D4AF37]"
+                    className="w-4 h-4 accent-[#C5A059]"
                   />
                   <span>Save this address for future checkouts</span>
                 </label>
@@ -1132,7 +1132,7 @@ export const CheckoutPage: React.FC = () => {
                 {saveAddressForFuture && (
                   <div className="space-y-3 pt-1">
                     <div className="space-y-1.5">
-                      <span className="block text-[11px] font-nav uppercase tracking-wider text-[#E7D3A1]">
+                      <span className="block text-[11px] font-nav uppercase tracking-wider text-[#DFC285]">
                         Address Tag
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -1143,8 +1143,8 @@ export const CheckoutPage: React.FC = () => {
                             onClick={() => setAddressTag(tagOption)}
                             className={`px-3.5 py-1.5 rounded-full text-xs font-nav uppercase tracking-wider border transition-colors ${
                               addressTag === tagOption
-                                ? 'bg-[#D4AF37] text-[#24152F] border-[#D4AF37] font-semibold'
-                                : 'bg-white/5 text-[#D6D1E0] border-white/20 hover:border-[#D4AF37]/50'
+                                ? 'bg-[#C5A059] text-[#170B1C] border-[#C5A059] font-semibold'
+                                : 'bg-white/5 text-[#D6D1E0] border-white/20 hover:border-[#C5A059]/50'
                             }`}
                           >
                             {tagOption}
@@ -1167,7 +1167,7 @@ export const CheckoutPage: React.FC = () => {
                         type="checkbox"
                         checked={makePrimaryAddress}
                         onChange={(e) => setMakePrimaryAddress(e.target.checked)}
-                        className="w-4 h-4 accent-[#D4AF37]"
+                        className="w-4 h-4 accent-[#C5A059]"
                       />
                       <span>Make this my Primary address</span>
                     </label>
@@ -1197,7 +1197,7 @@ export const CheckoutPage: React.FC = () => {
             )}
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#E7D3A1]">
+              <span className="text-xs font-nav uppercase tracking-[0.08em] text-[#DFC285]">
                 Order Notes (Optional)
               </span>
               <textarea
@@ -1218,8 +1218,8 @@ export const CheckoutPage: React.FC = () => {
                 <label
                   className={`block p-4 rounded-2xl border cursor-pointer transition-[border-color,background-color,box-shadow] duration-200 ${
                     paymentMethod === 'cashfree'
-                      ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
-                      : 'bg-white/[0.05] border-white/20 hover:border-[#D4AF37]/60 text-[#FFFFFF]'
+                      ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#231128]/60 text-[#FFFFFF] border-[#C5A059] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
+                      : 'bg-white/[0.05] border-white/20 hover:border-[#C5A059]/60 text-[#FFFFFF]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -1228,15 +1228,15 @@ export const CheckoutPage: React.FC = () => {
                       name="paymentMethod"
                       checked={paymentMethod === 'cashfree'}
                       onChange={() => setPaymentMethod('cashfree')}
-                      className="mt-1 accent-[#D4AF37]"
+                      className="mt-1 accent-[#C5A059]"
                     />
                     <div>
                       <div className="flex items-center justify-between gap-2 font-medium text-sm">
                         <span className="flex items-center gap-2">
-                          <CreditCard className="w-4 h-4 text-[#D4AF37]" />
+                          <CreditCard className="w-4 h-4 text-[#C5A059]" />
                           Online Payment (UPI, Cards, Net Banking)
                         </span>
-                        <span className="text-xs font-numeric text-[#E7D3A1]">
+                        <span className="text-xs font-numeric text-[#DFC285]">
                           Shipping ₹{prepaidShipping.toLocaleString('en-IN')}
                         </span>
                       </div>
@@ -1244,7 +1244,7 @@ export const CheckoutPage: React.FC = () => {
                         Pay securely via UPI, Debit &amp; Credit Cards, or Net Banking. Total payable: ₹{(netSubtotal + prepaidShipping).toLocaleString('en-IN')}.
                       </p>
                       {!cashfreeConfigured && (
-                        <p className="text-[11px] text-[#E7D3A1] mt-1.5">
+                        <p className="text-[11px] text-[#DFC285] mt-1.5">
                           Requires server environment keys (`CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`).
                         </p>
                       )}
@@ -1256,8 +1256,8 @@ export const CheckoutPage: React.FC = () => {
                   <label
                     className={`block p-4 rounded-2xl border cursor-pointer transition-[border-color,background-color,box-shadow] duration-200 ${
                       paymentMethod === 'cod'
-                        ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
-                        : 'bg-white/[0.05] border-white/20 hover:border-[#D4AF37]/60 text-[#FFFFFF]'
+                        ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#231128]/60 text-[#FFFFFF] border-[#C5A059] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
+                        : 'bg-white/[0.05] border-white/20 hover:border-[#C5A059]/60 text-[#FFFFFF]'
                     }`}
                   >
                     <div className="flex items-start gap-3">
@@ -1266,15 +1266,15 @@ export const CheckoutPage: React.FC = () => {
                         name="paymentMethod"
                         checked={paymentMethod === 'cod'}
                         onChange={() => setPaymentMethod('cod')}
-                        className="mt-1 accent-[#D4AF37]"
+                        className="mt-1 accent-[#C5A059]"
                       />
                       <div>
                         <div className="flex items-center justify-between gap-2 font-medium text-sm">
                           <span className="flex items-center gap-2">
-                            <Truck className="w-4 h-4 text-[#D4AF37]" />
+                            <Truck className="w-4 h-4 text-[#C5A059]" />
                             Cash on Delivery (COD)
                           </span>
-                          <span className="text-xs font-numeric text-[#E7D3A1]">
+                          <span className="text-xs font-numeric text-[#DFC285]">
                             Shipping ₹{codShipping.toLocaleString('en-IN')}
                           </span>
                         </div>
@@ -1372,7 +1372,7 @@ export const CheckoutPage: React.FC = () => {
                 )}
                 <div className="flex justify-between font-semibold text-base text-[#FFFFFF] pt-2 border-t border-white/15">
                   <span>Payable Total</span>
-                  <span className="font-numeric text-[#E7D3A1]">
+                  <span className="font-numeric text-[#DFC285]">
                     ₹{total.toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -1414,7 +1414,7 @@ export const CheckoutPage: React.FC = () => {
               </button>
 
               <p className="text-[11px] text-[#D6D1E0] flex items-center gap-1.5 justify-center">
-                <Shield className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <Shield className="w-3.5 h-3.5 text-[#C5A059]" />
                 Secure checkout via Cashfree &amp; Cash on Delivery.
               </p>
             </div>
@@ -1531,9 +1531,9 @@ export const OrderConfirmationPage: React.FC = () => {
       <div className="max-w-3xl mx-auto">
         <div className="obsidian-glass rounded-[28px] p-8 sm:p-10 space-y-6">
           <div className="flex items-center gap-3">
-            <CheckCircle2 className="w-7 h-7 text-[#D4AF37] shrink-0" />
+            <CheckCircle2 className="w-7 h-7 text-[#C5A059] shrink-0" />
             <div>
-              <p className="text-xs font-nav tracking-[0.16em] uppercase text-[#E7D3A1] font-semibold">
+              <p className="text-xs font-nav tracking-[0.16em] uppercase text-[#DFC285] font-semibold">
                 Order Reference · {order.reference}
               </p>
               <h1 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFFFF]">
@@ -1557,7 +1557,7 @@ export const OrderConfirmationPage: React.FC = () => {
             ))}
             <div className="flex justify-between pt-3 border-t border-white/15 font-semibold text-[#FFFFFF]">
               <span>Total Payable ({order.paymentMethod.toUpperCase()})</span>
-              <span className="font-numeric text-[#E7D3A1]">
+              <span className="font-numeric text-[#DFC285]">
                 ₹{order.totalAmount.toLocaleString('en-IN')}
               </span>
             </div>

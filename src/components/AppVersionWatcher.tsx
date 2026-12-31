@@ -135,7 +135,7 @@ export const AppVersionWatcher: React.FC = () => {
       <button
         type="button"
         onClick={() => void triggerReload()}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E7D3A1] text-[#240B1A] font-semibold uppercase tracking-wider hover:bg-[#f2e2b8] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DFC285] text-[#240B1A] font-semibold uppercase tracking-wider hover:bg-[#f2e2b8] transition-colors cursor-pointer"
       >
         <RefreshCw className="w-3.5 h-3.5" />
         Refresh

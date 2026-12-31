@@ -54,12 +54,12 @@ export const PhilosophyPage: React.FC = () => {
         {/* 1. Editorial Hero */}
         <div className="obsidian-glass rounded-[32px] p-7 sm:p-11 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-5">
-            <p className="text-[11px] font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav tracking-[0.24em] uppercase text-[#C5A059] font-semibold">
               {about.eyebrow}
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-medium text-[#FFFFFF] leading-[1.06]">
               {about.heroTitle}{' '}
-              <span className="italic text-[#E7D3A1]">{about.heroTitleAccent}</span>
+              <span className="italic text-[#DFC285]">{about.heroTitleAccent}</span>
             </h1>
             <p className="text-base sm:text-lg text-[#E2DFEB] leading-relaxed max-w-3xl">
               {about.heroSubtitle}
@@ -75,7 +75,7 @@ export const PhilosophyPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="min-h-[48px] px-6 py-3 ivory-pill-btn text-xs font-nav tracking-[0.1em] uppercase font-semibold inline-flex items-center gap-2"
               >
-                <MessageCircle className="w-4 h-4 text-[#E7D3A1]" />
+                <MessageCircle className="w-4 h-4 text-[#DFC285]" />
                 <span>WhatsApp Clinic</span>
               </a>
             </div>
@@ -96,7 +96,7 @@ export const PhilosophyPage: React.FC = () => {
               key={stat.id}
               className="obsidian-glass rounded-[24px] p-5 sm:p-6 text-center space-y-1"
             >
-              <p className="font-editorial text-3xl sm:text-4xl font-semibold text-[#E7D3A1] font-numeric">
+              <p className="font-editorial text-3xl sm:text-4xl font-semibold text-[#DFC285] font-numeric">
                 {stat.value}
               </p>
               <p className="text-xs font-nav uppercase tracking-[0.16em] text-[#D6D1E0]">
@@ -109,7 +109,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 3. Who We Are & Why We're Unique */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
           <div className="lg:col-span-7 obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-4">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               {about.whoWeAreHeading}
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -127,7 +127,7 @@ export const PhilosophyPage: React.FC = () => {
           </div>
 
           <div className="lg:col-span-5 obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-5">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               {about.uniqueHeading}
             </p>
             <div className="space-y-4">
@@ -136,7 +136,7 @@ export const PhilosophyPage: React.FC = () => {
                   key={idx}
                   className="rounded-2xl bg-white/[0.04] border border-white/15 p-4 space-y-1.5"
                 >
-                  <h3 className="font-editorial text-xl font-semibold text-[#E7D3A1]">
+                  <h3 className="font-editorial text-xl font-semibold text-[#DFC285]">
                     {pt.title}
                   </h3>
                   <p className="text-xs sm:text-sm text-[#D6D1E0] leading-relaxed">{pt.body}</p>
@@ -151,7 +151,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 4. How a Consultation Unfolds */}
         <div className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#C5A059] font-semibold">
               A Visit Usually Goes Like This
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -166,7 +166,7 @@ export const PhilosophyPage: React.FC = () => {
                 className="obsidian-glass rounded-[24px] p-5 sm:p-6 space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2.5">
-                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-xs font-numeric font-bold text-[#E7D3A1]">
+                  <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/40 text-xs font-numeric font-bold text-[#DFC285]">
                     0{idx + 1}
                   </span>
                   <h3 className="font-editorial text-xl font-semibold text-[#FFFFFF]">
@@ -182,7 +182,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 5. Our Doctors (Detailed Clinical Biographies) */}
         <div className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#C5A059] font-semibold">
               Clinic Leadership
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -220,7 +220,7 @@ export const PhilosophyPage: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#D4AF37] font-semibold">
+                    <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#C5A059] font-semibold">
                       {doc?.qualifications?.join(' · ') || fallbackCreds}
                     </p>
                     <h3 className="font-editorial text-2xl sm:text-3xl font-semibold text-[#FFFFFF]">
@@ -257,16 +257,16 @@ export const PhilosophyPage: React.FC = () => {
 
         {/* 6. Vision & Mission */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
-          <div className="obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-3 border border-[#D4AF37]/25">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+          <div className="obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-3 border border-[#C5A059]/25">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               {about.visionTitle}
             </p>
             <p className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF] leading-snug">
               {about.visionText}
             </p>
           </div>
-          <div className="obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-3 border border-[#D4AF37]/25">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+          <div className="obsidian-glass rounded-[28px] p-7 sm:p-9 space-y-3 border border-[#C5A059]/25">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               {about.missionTitle}
             </p>
             <p className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF] leading-snug">
@@ -278,7 +278,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 7. Your First Consultation */}
         <div className="obsidian-glass rounded-[28px] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5 space-y-3">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               What to Expect
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -294,7 +294,7 @@ export const PhilosophyPage: React.FC = () => {
                 key={idx}
                 className="rounded-2xl bg-white/[0.05] border border-white/15 p-4 flex items-start gap-3"
               >
-                <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#C5A059] shrink-0 mt-0.5" />
                 <p className="text-xs sm:text-sm text-[#E2DFEB] leading-relaxed">{item}</p>
               </div>
             ))}
@@ -304,7 +304,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 8. Our Five-Point Process */}
         <div className="space-y-6">
           <div className="text-center max-w-2xl mx-auto space-y-2">
-            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#C5A059] font-semibold">
               Structured Clinical Care
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -316,7 +316,7 @@ export const PhilosophyPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {about.fivePointSteps.map((item, idx) => (
               <div key={idx} className="obsidian-glass rounded-[24px] p-6 space-y-2.5">
-                <div className="flex items-center gap-2 text-[#E7D3A1]">
+                <div className="flex items-center gap-2 text-[#DFC285]">
                   <Sparkles className="w-4 h-4 shrink-0" />
                   <h3 className="font-editorial text-2xl font-semibold text-[#FFFFFF]">
                     {item.title}
@@ -331,7 +331,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 9. Consultation Fees & Clinic Hours */}
         <div className="obsidian-glass rounded-[28px] p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
-            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.22em] text-[#C5A059] font-semibold">
               Transparent Consultation Structure
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -342,7 +342,7 @@ export const PhilosophyPage: React.FC = () => {
               {about.feeTiers.map((tier, idx) => (
                 <span
                   key={idx}
-                  className="px-4 py-2 rounded-full bg-white/[0.08] border border-[#D4AF37]/35 text-xs font-nav text-[#E7D3A1]"
+                  className="px-4 py-2 rounded-full bg-white/[0.08] border border-[#C5A059]/35 text-xs font-nav text-[#DFC285]"
                 >
                   {tier}
                 </span>
@@ -352,18 +352,18 @@ export const PhilosophyPage: React.FC = () => {
 
           <div className="lg:col-span-5 rounded-2xl bg-white/[0.05] border border-white/15 p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <Clock className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />
+              <Clock className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" />
               <div className="space-y-1">
-                <p className="text-xs font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                <p className="text-xs font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                   Clinic Hours
                 </p>
                 <p className="text-sm text-[#E2DFEB]">{formatClinicHours(settings.clinicHours)}</p>
               </div>
             </div>
             <div className="flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" />
+              <MapPin className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" />
               <div className="space-y-1">
-                <p className="text-xs font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+                <p className="text-xs font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                   Mumbai Clinics & Online
                 </p>
                 <p className="text-xs text-[#D6D1E0]">
@@ -382,7 +382,7 @@ export const PhilosophyPage: React.FC = () => {
         {/* 10. Why Choose Us */}
         <div className="space-y-6">
           <div className="text-center max-w-3xl mx-auto space-y-2">
-            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#D4AF37] font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.24em] text-[#C5A059] font-semibold">
               Care Planned Around You
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF]">
@@ -394,7 +394,7 @@ export const PhilosophyPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {about.whyChoosePoints.map((pt, idx) => (
               <div key={idx} className="obsidian-glass rounded-[24px] p-6 space-y-2.5">
-                <h3 className="font-editorial text-xl font-semibold text-[#E7D3A1]">{pt.title}</h3>
+                <h3 className="font-editorial text-xl font-semibold text-[#DFC285]">{pt.title}</h3>
                 <p className="text-xs sm:text-sm text-[#D6D1E0] leading-relaxed">{pt.body}</p>
               </div>
             ))}
@@ -416,12 +416,12 @@ export const ConsultationsPage: React.FC = () => (
     <div className="max-w-7xl mx-auto space-y-10">
       <div className="obsidian-glass rounded-[28px] p-6 sm:p-9 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
-          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#C5A059] font-semibold">
             Atmiya Ayurveda · Consultations
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[3.25rem] font-medium text-[#FFFFFF] leading-[1.08]">
             Your Health. Your Journey.{' '}
-            <span className="italic text-[#E7D3A1]">Your Ayurveda.</span>
+            <span className="italic text-[#DFC285]">Your Ayurveda.</span>
           </h1>
           <p className="text-base text-[#E2DFEB] leading-relaxed max-w-2xl">
             Schedule an In-Person clinic visit in Andheri West, Mumbai or an Online Video
@@ -431,21 +431,21 @@ export const ConsultationsPage: React.FC = () => (
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
             <div className="rounded-2xl bg-white/[0.06] border border-white/20 p-3.5">
-              <p className="text-[10px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+              <p className="text-[10px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                 In-Person Clinic
               </p>
               <p className="text-xl font-bold font-numeric text-[#FFFFFF] mt-0.5">₹1,500</p>
               <p className="text-[11px] text-[#D6D1E0] mt-0.5">First-Time · ₹500 Followup</p>
             </div>
             <div className="rounded-2xl bg-white/[0.06] border border-white/20 p-3.5">
-              <p className="text-[10px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+              <p className="text-[10px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                 Online Video
               </p>
               <p className="text-xl font-bold font-numeric text-[#FFFFFF] mt-0.5">₹1,000</p>
               <p className="text-[11px] text-[#D6D1E0] mt-0.5">First-Time · ₹350 Followup</p>
             </div>
-            <div className="rounded-2xl bg-[#C5A059]/20 border border-[#D4AF37]/45 p-3.5 text-[#FFFFFF]">
-              <p className="text-[10px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
+            <div className="rounded-2xl bg-[#C5A059]/20 border border-[#C5A059]/45 p-3.5 text-[#FFFFFF]">
+              <p className="text-[10px] font-nav uppercase tracking-wider text-[#DFC285] font-semibold">
                 Followup Appointments
               </p>
               <p className="text-xl font-bold font-numeric text-[#FFFFFF] mt-0.5">₹500 / ₹350</p>
@@ -456,7 +456,7 @@ export const ConsultationsPage: React.FC = () => (
           <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
             <a
               href="/nadi-pariksha-mumbai"
-              className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+              className="text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
             >
               <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
               Learn about Nadi Pariksha in Mumbai
@@ -483,7 +483,7 @@ export const ConsultationsPage: React.FC = () => (
 
         <div className="lg:col-span-4 space-y-6">
           <div className="obsidian-glass rounded-[28px] p-6 sm:p-7 space-y-4">
-            <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#C5A059] font-semibold">
               What Your Session Covers
             </p>
             <div className="space-y-2.5 text-sm">
@@ -508,21 +508,21 @@ export const ConsultationsPage: React.FC = () => (
             <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
               <a
                 href="/ayurvedic-clinic-andheri-west"
-                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
               >
                 <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Andheri West Clinic
               </a>
               <a
                 href="/ayurvedic-clinic-malad-west"
-                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
               >
                 <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Malad West Clinic
               </a>
               <a
                 href="/nadi-pariksha-mumbai"
-                className="text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
+                className="text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] font-semibold inline-flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
                 Nadi Pariksha in Mumbai
@@ -531,7 +531,7 @@ export const ConsultationsPage: React.FC = () => (
           </div>
 
           <div className="obsidian-glass rounded-[28px] p-6 sm:p-7 space-y-3">
-            <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-xs font-nav tracking-[0.2em] uppercase text-[#C5A059] font-semibold">
               Clinic Address &amp; Support
             </p>
             <p className="text-sm text-[#FFFFFF] font-semibold">
@@ -543,7 +543,7 @@ export const ConsultationsPage: React.FC = () => (
               confirmation is delivered to your email. For enquiries, write to{' '}
               <a
                 href="mailto:contact@atmiyaayurveda.com"
-                className="text-[#E7D3A1] font-medium hover:underline"
+                className="text-[#DFC285] font-medium hover:underline"
               >
                 contact@atmiyaayurveda.com
               </a>
@@ -551,7 +551,7 @@ export const ConsultationsPage: React.FC = () => (
               <a
                 href="tel:+919769113556"
                 onClick={() => trackEvent('phone_enquiry_click', { location: 'consultations' })}
-                className="text-[#E7D3A1] font-medium hover:underline"
+                className="text-[#DFC285] font-medium hover:underline"
               >
                 +91 97691 13556
               </a>{' '}
@@ -561,29 +561,29 @@ export const ConsultationsPage: React.FC = () => (
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'consultations' })}
-                className="text-[#E7D3A1] font-medium hover:underline"
+                className="text-[#DFC285] font-medium hover:underline"
               >
                 +91 97693 65699
               </a>
               .
             </p>
             <div className="pt-2 flex flex-wrap gap-2 text-xs">
-              <a href="/online-consultation" className="text-[#E7D3A1] hover:underline">
+              <a href="/online-consultation" className="text-[#DFC285] hover:underline">
                 Online Consultation
               </a>
               <span className="text-white/30">·</span>
-              <a href="/nadi-pariksha-mumbai" className="text-[#E7D3A1] hover:underline">
+              <a href="/nadi-pariksha-mumbai" className="text-[#DFC285] hover:underline">
                 Nadi Pariksha
               </a>
               <span className="text-white/30">·</span>
-              <a href="/panchakarma-consultation" className="text-[#E7D3A1] hover:underline">
+              <a href="/panchakarma-consultation" className="text-[#DFC285] hover:underline">
                 Panchakarma
               </a>
               <span className="text-white/30">·</span>
-              <a href="/ayurvedic-clinic-andheri-west" className="text-[#E7D3A1] hover:underline">
+              <a href="/ayurvedic-clinic-andheri-west" className="text-[#DFC285] hover:underline">
                 Andheri West Clinic
               </a>
-              <a href="/ayurvedic-clinic-malad-west" className="text-[#E7D3A1] hover:underline">
+              <a href="/ayurvedic-clinic-malad-west" className="text-[#DFC285] hover:underline">
                 Malad West Clinic
               </a>
             </div>
@@ -609,11 +609,11 @@ export const DoctorsPage: React.FC = () => {
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-12">
         <div>
-          <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
+          <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#C5A059] font-semibold">
             Postgraduate Ayurvedic Physicians
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
-            Meet Our <span className="italic text-[#E7D3A1]">Doctors</span>
+            Meet Our <span className="italic text-[#DFC285]">Doctors</span>
           </h1>
         </div>
 
@@ -627,7 +627,7 @@ export const DoctorsPage: React.FC = () => {
             />
           </div>
           <div className="lg:col-span-8 space-y-3">
-            <p className="text-xs font-nav tracking-[0.18em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-xs font-nav tracking-[0.18em] uppercase text-[#C5A059] font-semibold">
               Clinical Leadership &amp; Founders
             </p>
             <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFFFF]">
@@ -656,13 +656,13 @@ export const DoctorsPage: React.FC = () => {
               </div>
               <div className="lg:col-span-8 space-y-5">
                 <div>
-                  <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#D4AF37] font-semibold">
+                  <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#C5A059] font-semibold">
                     {doc.role}
                   </p>
                   <h2 className="font-editorial text-4xl font-semibold text-[#FFFFFF] mt-1">
                     {doc.name}
                   </h2>
-                  <p className="text-sm font-nav text-[#E7D3A1]">{doc.title}</p>
+                  <p className="text-sm font-nav text-[#DFC285]">{doc.title}</p>
                 </div>
 
                 <div className="border-y border-white/15 py-3 text-sm font-medium text-[#FFFFFF]">
@@ -691,7 +691,7 @@ export const DoctorsPage: React.FC = () => {
                       e.preventDefault();
                       navigate(doc.id === 'doc-sahaj' ? '/doctors/dr-sahaj-shah' : '/doctors/dr-pranita-shah');
                     }}
-                    className="min-h-[44px] px-5 py-3 rounded-full border border-white/25 bg-white/5 text-xs font-nav tracking-[0.08em] uppercase font-semibold text-[#E7D3A1] hover:border-[#D4AF37]/60 inline-flex items-center gap-1.5"
+                    className="min-h-[44px] px-5 py-3 rounded-full border border-white/25 bg-white/5 text-xs font-nav tracking-[0.08em] uppercase font-semibold text-[#DFC285] hover:border-[#C5A059]/60 inline-flex items-center gap-1.5"
                   >
                     View Profile
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -718,11 +718,11 @@ export const BlogsPage: React.FC = () => {
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-4">
-          <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+          <p className="text-xs font-nav tracking-[0.08em] text-[#C5A059] font-medium">
             Ayurveda Education &amp; Clinical Perspectives
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
-            Ayurvedic <span className="text-[#E7D3A1]">Blogs</span>
+            Ayurvedic <span className="text-[#DFC285]">Blogs</span>
           </h1>
           <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
             Educational essays and clinical perspectives exploring classical Ayurvedic principles,
@@ -736,11 +736,11 @@ export const BlogsPage: React.FC = () => {
           {articles.map((art, idx) => (
             <article
               key={art.id}
-              className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#D4AF37]/60"
+              className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#C5A059]/60"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
-                  <span className="text-xs font-nav font-medium text-[#E7D3A1] truncate">
+                  <span className="text-xs font-nav font-medium text-[#DFC285] truncate">
                     {art.category}
                   </span>
                   <span className="text-xs font-numeric text-[#D6D1E0] shrink-0">
@@ -758,7 +758,7 @@ export const BlogsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/blogs/${art.slug}`)}
-                  className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                  className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
                 >
                   Read essay
                   <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -772,7 +772,7 @@ export const BlogsPage: React.FC = () => {
           <div className="pt-8 space-y-6">
             <GoldSeparator />
             <div>
-              <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+              <p className="text-xs font-nav tracking-[0.08em] text-[#C5A059] font-medium">
                 {isPreview ? 'Draft Preview · Pending Physician Review' : 'Herb & Safety Education'}
               </p>
               <h2 className="font-editorial text-3xl font-medium text-[#FFFFFF] mt-1">
@@ -785,11 +785,11 @@ export const BlogsPage: React.FC = () => {
                 return (
                   <article
                     key={g.path}
-                    className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#D4AF37]/60"
+                    className="obsidian-glass obsidian-glass-interactive rounded-[24px] overflow-hidden flex flex-col justify-between p-6 sm:p-7 transition-[border-color,box-shadow,transform] duration-200 hover:border-[#C5A059]/60"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
-                        <span className="text-xs font-nav font-medium text-[#E7D3A1] truncate">
+                        <span className="text-xs font-nav font-medium text-[#DFC285] truncate">
                           {g.categoryLabel}
                         </span>
                       </div>
@@ -809,7 +809,7 @@ export const BlogsPage: React.FC = () => {
                             navigate(href);
                           }
                         }}
-                        className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                        className="w-full pt-4 border-t border-white/15 inline-flex items-center justify-between text-xs font-nav font-medium text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
                       >
                         Read guide
                         <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -834,11 +834,11 @@ export const JournalPage: React.FC = () => {
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-4">
-          <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+          <p className="text-xs font-nav tracking-[0.08em] text-[#C5A059] font-medium">
             Personal Reflection &amp; Daily Rhythm
           </p>
           <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
-            Atmiya Ayurveda <span className="text-[#E7D3A1]">My Journal</span>
+            Atmiya Ayurveda <span className="text-[#DFC285]">My Journal</span>
           </h1>
           <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
             Your private 32-page guided reflection journal with browser autosave, Royal Plum, Olive &amp; Gold,
@@ -850,14 +850,14 @@ export const JournalPage: React.FC = () => {
 
         <section aria-labelledby="my-journal-heading" className="space-y-4">
           {!isLoggedIn ? (
-            <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 border border-[#D4AF37]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="obsidian-glass rounded-[28px] p-6 sm:p-8 border border-[#C5A059]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
               <div className="flex items-start gap-4">
-                <span className="w-11 h-11 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shrink-0">
+                <span className="w-11 h-11 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/40 flex items-center justify-center text-[#C5A059] shrink-0">
                   <Lock className="w-5 h-5" />
                 </span>
                 <div className="space-y-1">
                   <h2 id="my-journal-heading" className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF]">
-                    Sign In to Open <span className="italic text-[#E7D3A1]">My Journal</span>
+                    Sign In to Open <span className="italic text-[#DFC285]">My Journal</span>
                   </h2>
                   <p className="text-xs sm:text-sm text-[#E8DFD0]/85 leading-relaxed max-w-2xl">
                     Sign in to unlock your private 32-page interactive journal with browser autosave,
@@ -875,14 +875,14 @@ export const JournalPage: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-5">
-              <div className="obsidian-glass rounded-[28px] p-5 sm:p-7 border border-[#D4AF37]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="obsidian-glass rounded-[28px] p-5 sm:p-7 border border-[#C5A059]/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <span className="w-10 h-10 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#D4AF37] shrink-0 mt-0.5">
+                  <span className="w-10 h-10 rounded-full bg-[#C5A059]/15 border border-[#C5A059]/40 flex items-center justify-center text-[#C5A059] shrink-0 mt-0.5">
                     <BookOpen className="w-5 h-5" />
                   </span>
                   <div>
                     <h2 id="my-journal-heading" className="font-editorial text-2xl sm:text-3xl text-[#FFFFFF]">
-                      Atmiya Ayurveda <span className="italic text-[#E7D3A1]">My Journal</span>
+                      Atmiya Ayurveda <span className="italic text-[#DFC285]">My Journal</span>
                     </h2>
                     <p className="text-xs text-[#D6D1E0] mt-0.5">
                       32-page guided reflection journal · Browser autosave · Switch palettes, print A4 PDF, or download an editable copy.
@@ -925,7 +925,7 @@ export const JournalPage: React.FC = () => {
               </div>
 
               {journalOpen && (
-                <div className="max-w-[900px] mx-auto rounded-[24px] overflow-hidden border border-[#D4AF37]/35 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] bg-[#eae0e1]">
+                <div className="max-w-[900px] mx-auto rounded-[24px] overflow-hidden border border-[#C5A059]/35 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.85)] bg-[#eae0e1]">
                   <iframe
                     src="/Atmiya_Ayurveda_Journal.html"
                     title="Atmiya Ayurveda My Journal"
@@ -968,7 +968,7 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <button
           type="button"
           onClick={() => navigate('/blogs')}
-          className="inline-flex items-center gap-2 text-xs font-nav uppercase tracking-[0.1em] text-[#E7D3A1] hover:text-[#FFFFFF] transition-colors font-semibold"
+          className="inline-flex items-center gap-2 text-xs font-nav uppercase tracking-[0.1em] text-[#DFC285] hover:text-[#FFFFFF] transition-colors font-semibold"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Blogs
@@ -988,13 +988,13 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
           <div className="p-7 sm:p-11 space-y-8">
             <header className="space-y-4 pb-6 border-b border-white/15">
-              <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#D4AF37] font-semibold">
+              <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#C5A059] font-semibold">
                 {article.category} · {article.publishedDate} · {article.readTime}
               </p>
               <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] leading-tight">
                 {article.title}
               </h1>
-              <p className="text-sm font-nav text-[#E7D3A1]">
+              <p className="text-sm font-nav text-[#DFC285]">
                 Author: {article.author} · Medically Reviewed by Dr. Sahaj S. Shah &amp; Dr. Pranita S. Shah
               </p>
               <p className="text-xs text-[#D6D1E0]">
@@ -1044,7 +1044,7 @@ export const ContactPage: React.FC = () => {
             className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-20"
           />
           <div className="relative z-10">
-            <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
+            <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#C5A059] font-semibold">
               Visit or Write
             </p>
             <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-1">
@@ -1061,11 +1061,11 @@ export const ContactPage: React.FC = () => {
           <div className="obsidian-glass rounded-[24px] p-7 space-y-5">
             <h2 className="font-editorial text-3xl text-[#FFFFFF]">Andheri West Clinic</h2>
             <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <MapPin className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" strokeWidth={1.5} />
               <span>{formatClinicAddress(settings.clinicAddress)}</span>
             </p>
             <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-              <Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <Calendar className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" strokeWidth={1.5} />
               <span>{formatClinicHours(settings.clinicHours)}</span>
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -1093,11 +1093,11 @@ export const ContactPage: React.FC = () => {
           <div className="obsidian-glass rounded-[24px] p-7 space-y-5">
             <h2 className="font-editorial text-3xl text-[#FFFFFF]">Malad West Clinic</h2>
             <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-              <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <MapPin className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" strokeWidth={1.5} />
               <span>Malad West, Mumbai, Maharashtra, India (Full street address shared upon booking)</span>
             </p>
             <p className="text-sm text-[#E2DFEB] flex items-start gap-3">
-              <Calendar className="w-4 h-4 text-[#D4AF37] shrink-0 mt-1" strokeWidth={1.5} />
+              <Calendar className="w-4 h-4 text-[#C5A059] shrink-0 mt-1" strokeWidth={1.5} />
               <span>{formatClinicHours(settings.clinicHours)}</span>
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -1123,33 +1123,33 @@ export const ContactPage: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => trackEvent('whatsapp_enquiry_click', { location: 'contact' })}
-                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#D4AF37]" />
+                <MessageCircle className="w-4 h-4 text-[#C5A059]" />
                 WhatsApp: +91 97693 65699
               </a>
               <a
                 href="tel:+919769113556"
                 onClick={() => trackEvent('phone_enquiry_click', { location: 'contact' })}
-                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
               >
-                <Phone className="w-4 h-4 text-[#D4AF37]" />
+                <Phone className="w-4 h-4 text-[#C5A059]" />
                 Call: +91 97691 13556
               </a>
               <a
                 href="mailto:contact@atmiyaayurveda.com"
-                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
               >
-                <Mail className="w-4 h-4 text-[#D4AF37]" />
+                <Mail className="w-4 h-4 text-[#C5A059]" />
                 Email: contact@atmiyaayurveda.com
               </a>
               <a
                 href="https://www.instagram.com/atmiyaayurveda/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#E7D3A1] transition-colors"
+                className="flex items-center gap-3 text-[#FFFFFF] hover:text-[#DFC285] transition-colors"
               >
-                <Instagram className="w-4 h-4 text-[#D4AF37]" />
+                <Instagram className="w-4 h-4 text-[#C5A059]" />
                 Instagram: @atmiyaayurveda
               </a>
             </div>
@@ -1183,7 +1183,7 @@ export const PolicyPage: React.FC<{
   return (
     <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-3xl mx-auto space-y-6">
-        <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
+        <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#C5A059] font-semibold">
           Atmiya Ayurveda Policy
         </p>
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF]">

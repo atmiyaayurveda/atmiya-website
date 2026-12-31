@@ -63,9 +63,9 @@ export const Overlays: React.FC = () => {
       const isLg = w >= 1024;
       const y = isLg ? h - 38 : Math.max(80, h - 108);
       return [
-        { x: Math.max(20, w - 160), y },
-        { x: Math.max(20, w - 95), y },
-        { x: Math.max(20, w - 36), y },
+        { x: Math.max(20, w - 145), y },
+        { x: Math.max(20, w - 105), y },
+        { x: Math.max(20, w - 65), y },
       ];
     },
     [currentPath],
@@ -132,7 +132,7 @@ export const Overlays: React.FC = () => {
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div
-            className="fixed inset-0 bg-[#030305]/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#170B1C]/70 backdrop-blur-sm"
             onClick={() => setCartOpen(false)}
             aria-hidden="true"
           />
@@ -143,14 +143,14 @@ export const Overlays: React.FC = () => {
           >
             <div className="px-6 py-5 border-b border-white/15 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <ShoppingBag className="w-4 h-4 text-[#D4AF37]" />
+                <ShoppingBag className="w-4 h-4 text-[#C5A059]" />
                 <h2 className="font-editorial text-2xl font-semibold text-[#FFFFFF]">Shopping Bag</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close shopping bag"
-                className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#FFFFFF] bg-white/10 hover:border-[#D4AF37] border border-white/20 transition-colors"
+                className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#FFFFFF] bg-white/10 hover:border-[#C5A059] border border-white/20 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -199,11 +199,11 @@ export const Overlays: React.FC = () => {
                             setCartOpen(false);
                             navigate(`/product/${product.slug}`);
                           }}
-                          className="font-editorial text-lg font-semibold text-[#FFFFFF] text-left truncate hover:text-[#E7D3A1] transition-colors"
+                          className="font-editorial text-lg font-semibold text-[#FFFFFF] text-left truncate hover:text-[#DFC285] transition-colors"
                         >
                           {product.name}
                         </button>
-                        <span className="text-sm font-numeric font-semibold text-[#E7D3A1] shrink-0">
+                        <span className="text-sm font-numeric font-semibold text-[#DFC285] shrink-0">
                           {product.price !== null
                             ? `₹${(product.price * quantity).toLocaleString('en-IN')}`
                             : formatProductPrice(product.price)}
@@ -219,7 +219,7 @@ export const Overlays: React.FC = () => {
                             type="button"
                             onClick={() => updateCartQty(product.id, quantity - 1)}
                             aria-label={`Decrease quantity of ${product.name}`}
-                            className="w-9 h-9 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1] rounded-l-full"
+                            className="w-9 h-9 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#DFC285] rounded-l-full"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
@@ -230,7 +230,7 @@ export const Overlays: React.FC = () => {
                             type="button"
                             onClick={() => updateCartQty(product.id, quantity + 1)}
                             aria-label={`Increase quantity of ${product.name}`}
-                            className="w-9 h-9 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1] rounded-r-full"
+                            className="w-9 h-9 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#DFC285] rounded-r-full"
                           >
                             <Plus className="w-3.5 h-3.5" />
                           </button>
@@ -264,7 +264,7 @@ export const Overlays: React.FC = () => {
 
               {savedForLater.length > 0 && (
                 <div className="pt-4">
-                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#E7D3A1] mb-3">
+                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#DFC285] mb-3">
                     Saved for Later ({savedForLater.length})
                   </p>
                   <div className="space-y-2.5">
@@ -282,7 +282,7 @@ export const Overlays: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => moveSavedToCart(prod.id)}
-                            className="text-xs font-nav uppercase tracking-[0.06em] text-[#E7D3A1] hover:text-[#FFFFFF] underline whitespace-nowrap"
+                            className="text-xs font-nav uppercase tracking-[0.06em] text-[#DFC285] hover:text-[#FFFFFF] underline whitespace-nowrap"
                           >
                             Move to Bag
                           </button>
@@ -307,7 +307,7 @@ export const Overlays: React.FC = () => {
                   {settings.freeShippingThreshold.toLocaleString('en-IN')} and above.
                 </p>
                 {unverifiedInCart && (
-                  <p className="text-xs text-[#FFE69A] bg-[#D4AF37]/15 border border-[#D4AF37]/40 rounded-xl p-2.5">
+                  <p className="text-xs text-[#FFE69A] bg-[#C5A059]/15 border border-[#C5A059]/40 rounded-xl p-2.5">
                     One or more items lack a verified INR price. Checkout is disabled until verified
                     prices are added.
                   </p>
@@ -345,7 +345,7 @@ export const Overlays: React.FC = () => {
       {searchOpen && (
         <div className="fixed inset-0 z-50 flex items-start justify-center pt-12 sm:pt-20 px-4">
           <div
-            className="fixed inset-0 bg-[#030305]/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#170B1C]/70 backdrop-blur-sm"
             onClick={() => setSearchOpen(false)}
             aria-hidden="true"
           />
@@ -358,7 +358,7 @@ export const Overlays: React.FC = () => {
           >
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/15">
               <div className="flex items-center gap-3 flex-1">
-                <Search className="w-5 h-5 text-[#D4AF37] shrink-0" strokeWidth={1.5} />
+                <Search className="w-5 h-5 text-[#C5A059] shrink-0" strokeWidth={1.5} />
                 <input
                   type="search"
                   autoFocus
@@ -372,7 +372,7 @@ export const Overlays: React.FC = () => {
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search"
-                className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#FFFFFF] bg-white/10 hover:border-[#D4AF37] border border-white/20 transition-colors"
+                className="w-10 h-10 rounded-full inline-flex items-center justify-center text-[#FFFFFF] bg-white/10 hover:border-[#C5A059] border border-white/20 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -380,7 +380,7 @@ export const Overlays: React.FC = () => {
 
             <div className="mt-6 space-y-6">
               <div>
-                <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold mb-3">
+                <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold mb-3">
                   Formulations ({searchResults.matchedProducts.length})
                 </p>
                 {searchResults.matchedProducts.length === 0 ? (
@@ -407,7 +407,7 @@ export const Overlays: React.FC = () => {
                             {prod.category} · {prod.packSize}
                           </p>
                         </div>
-                        <span className="text-sm font-numeric font-semibold text-[#E7D3A1]">
+                        <span className="text-sm font-numeric font-semibold text-[#DFC285]">
                           {formatProductPrice(prod.price)}
                         </span>
                       </button>
@@ -418,7 +418,7 @@ export const Overlays: React.FC = () => {
 
               {searchResults.matchedArticles.length > 0 && (
                 <div>
-                  <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#E7D3A1] font-semibold mb-3">
+                  <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#DFC285] font-semibold mb-3">
                     Ayurvedic Blogs ({searchResults.matchedArticles.length})
                   </p>
                   <div className="divide-y divide-white/15">
@@ -438,7 +438,7 @@ export const Overlays: React.FC = () => {
                             {art.category} · {art.readTime}
                           </p>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-[#D4AF37]" />
+                        <ArrowRight className="w-4 h-4 text-[#C5A059]" />
                       </button>
                     ))}
                   </div>
@@ -453,7 +453,7 @@ export const Overlays: React.FC = () => {
       {quickViewProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#030305]/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#170B1C]/70 backdrop-blur-sm"
             onClick={() => setQuickViewProduct(null)}
             aria-hidden="true"
           />
@@ -468,7 +468,7 @@ export const Overlays: React.FC = () => {
               type="button"
               onClick={() => setQuickViewProduct(null)}
               aria-label="Close quick view"
-              className="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full inline-flex items-center justify-center bg-white/10 hover:border-[#D4AF37] border border-white/20 text-[#FFFFFF] transition-colors"
+              className="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full inline-flex items-center justify-center bg-white/10 hover:border-[#C5A059] border border-white/20 text-[#FFFFFF] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -484,13 +484,13 @@ export const Overlays: React.FC = () => {
 
             <div className="p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div>
-                <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#E7D3A1] font-semibold">
+                <p className="text-xs font-nav uppercase tracking-[0.12em] text-[#DFC285] font-semibold">
                   {quickViewProduct.category} · {quickViewProduct.packSize}
                 </p>
                 <h2 className="font-editorial text-3xl font-semibold text-[#FFFFFF] mt-1">
                   {quickViewProduct.name}
                 </h2>
-                <p className="text-lg font-numeric font-semibold text-[#E7D3A1] mt-2">
+                <p className="text-lg font-numeric font-semibold text-[#DFC285] mt-2">
                   {formatProductPrice(quickViewProduct.price)}
                 </p>
                 <p className="mt-4 text-sm text-[#E2DFEB] leading-relaxed">
@@ -567,7 +567,7 @@ export const Overlays: React.FC = () => {
       {activeDoctor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#030305]/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#170B1C]/70 backdrop-blur-sm"
             onClick={() => setActiveDoctor(null)}
             aria-hidden="true"
           />
@@ -582,7 +582,7 @@ export const Overlays: React.FC = () => {
               type="button"
               onClick={() => setActiveDoctor(null)}
               aria-label="Close doctor profile"
-              className="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full inline-flex items-center justify-center bg-white/10 hover:border-[#D4AF37] border border-white/20 text-[#FFFFFF] transition-colors"
+              className="absolute top-3.5 right-3.5 z-10 w-10 h-10 rounded-full inline-flex items-center justify-center bg-white/10 hover:border-[#C5A059] border border-white/20 text-[#FFFFFF] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -597,7 +597,7 @@ export const Overlays: React.FC = () => {
 
             <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
               <div>
-                <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#D4AF37] font-semibold">
+                <p className="text-xs font-nav tracking-[0.14em] uppercase text-[#C5A059] font-semibold">
                   {activeDoctor.role}
                 </p>
                 <h2 className="font-editorial text-3xl font-semibold text-[#FFFFFF] mt-1">
@@ -606,7 +606,7 @@ export const Overlays: React.FC = () => {
                 <p className="text-sm text-[#D6D1E0] mt-0.5">{activeDoctor.title}</p>
 
                 <div className="mt-4 pt-4 border-t border-white/15">
-                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#E7D3A1] font-semibold mb-2">
+                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#DFC285] font-semibold mb-2">
                     Verified Qualifications
                   </p>
                   <ul className="space-y-1 text-sm text-[#FFFFFF]">
@@ -619,7 +619,7 @@ export const Overlays: React.FC = () => {
                 <p className="mt-4 text-sm text-[#E2DFEB] leading-relaxed">{activeDoctor.bio}</p>
 
                 <div className="mt-4">
-                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#E7D3A1] font-semibold mb-2">
+                  <p className="text-xs font-nav tracking-[0.12em] uppercase text-[#DFC285] font-semibold mb-2">
                     Areas of Consultation
                   </p>
                   <ul className="space-y-1 text-sm text-[#E2DFEB]">
@@ -676,7 +676,7 @@ export const Overlays: React.FC = () => {
           aria-live="polite"
           className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] bg-[#231128] rounded-full text-[#F7F2E8] border border-[#C5A059]/55 shadow-2xl px-5 py-2.5 text-xs sm:text-sm max-w-[90vw] flex items-center gap-2"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#C5A059] shrink-0" />
           <span className="truncate">{toastMessage}</span>
         </div>
       )}

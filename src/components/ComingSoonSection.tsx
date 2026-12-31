@@ -212,15 +212,15 @@ export const ComingSoonSection: React.FC = () => {
                   <p className="font-editorial text-xl sm:text-2xl font-medium tracking-[0.02em] text-[#FFFFFF]">
                     {cfg.headlineTop}
                   </p>
-                  <p className="font-editorial text-2xl sm:text-3xl font-medium tracking-[0.03em] text-[#E7C673]">
+                  <p className="font-editorial text-2xl sm:text-3xl font-medium tracking-[0.03em] text-[#DFC285]">
                     {cfg.headlineAccent}
                   </p>
                 </div>
 
                 <div className="flex items-center justify-center gap-2.5">
-                  <span className="h-px w-12 bg-gradient-to-r from-transparent to-[#E7C673]/75" />
-                  <LotusEmblem className="w-3.5 h-3.5 text-[#E7C673]" />
-                  <span className="h-px w-12 bg-gradient-to-l from-transparent to-[#E7C673]/75" />
+                  <span className="h-px w-12 bg-gradient-to-r from-transparent to-[#DFC285]/75" />
+                  <LotusEmblem className="w-3.5 h-3.5 text-[#DFC285]" />
+                  <span className="h-px w-12 bg-gradient-to-l from-transparent to-[#DFC285]/75" />
                 </div>
 
                 <p className="font-editorial text-sm sm:text-base text-[#D6D1E0]">
@@ -256,9 +256,9 @@ export const ComingSoonSection: React.FC = () => {
                     {notifyError && <p className="text-xs text-rose-300">{notifyError}</p>}
                   </div>
                 ) : (
-                  <div className="pt-2 text-left rounded-xl bg-[#1A0821]/75 border border-[#E7C673]/35 p-3.5 space-y-2.5">
+                  <div className="pt-2 text-left rounded-xl bg-[#1A0821]/75 border border-[#DFC285]/35 p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-nav uppercase tracking-[0.14em] text-[#E7C673] flex items-center gap-1">
+                      <span className="text-[10px] font-nav uppercase tracking-[0.14em] text-[#DFC285] flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
                         Early Access Notification
                       </span>
@@ -291,7 +291,7 @@ export const ComingSoonSection: React.FC = () => {
                         <button
                           type="submit"
                           disabled={submitting}
-                          className="w-full min-h-[36px] rounded-full bg-[#E7C673] text-[#24152F] hover:bg-[#FFF1C1] text-[11px] font-nav uppercase tracking-[0.1em] font-bold transition disabled:opacity-50"
+                          className="w-full min-h-[36px] rounded-full bg-[#DFC285] text-[#170B1C] hover:bg-[#FFF1C1] text-[11px] font-nav uppercase tracking-[0.1em] font-bold transition disabled:opacity-50"
                         >
                           {submitting ? 'Saving...' : 'Notify Me on Launch'}
                         </button>
