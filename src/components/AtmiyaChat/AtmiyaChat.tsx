@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, X } from 'lucide-react';
 import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../../utils/cookies.ts';
+import { useIsOverLightSection } from '../../utils/glassTheme.ts';
 import './atmiya-chat.css';
 
 interface ChatMessage {
@@ -83,6 +84,22 @@ export const AtmiyaChat: React.FC = () => {
   );
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
+  );
+
+  const launcherOverLight = useIsOverLightSection(
+    () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+      const isLg = w >= 1024;
+      const y = isLg ? h - 38 : Math.max(80, h - 108);
+      return [
+        { x: 36, y },
+        { x: Math.min(w - 20, 95), y },
+        { x: Math.min(w - 20, 150), y },
+      ];
+    },
+    [],
+    true,
   );
 
   useEffect(() => {
@@ -219,7 +236,10 @@ export const AtmiyaChat: React.FC = () => {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Atmiya chat"
-          className="atmiya-launcher"
+          data-ios-glass-chrome="1"
+          className={`atmiya-launcher ios-glass ${
+            launcherOverLight ? 'ios-glass--light is-over-light' : ''
+          }`}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Zm0 14H5.17L4 17.17V4h16v12Z" />

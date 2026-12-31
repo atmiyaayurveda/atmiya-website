@@ -196,7 +196,7 @@ export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownPr
                 type="button"
                 disabled={submitting}
                 onClick={() => submitNotify(customerUser.email, customerUser.name)}
-                className="px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#8E3CE8] via-[#C82B52] to-[#E64C88] text-white text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center justify-center gap-2 hover:opacity-95 transition disabled:opacity-60 cursor-pointer shadow-[0_10px_28px_-6px_rgba(200,43,82,0.55)]"
+                className="px-7 py-3.5 rounded-xl bg-[#C5A059] hover:bg-[#D4B26C] text-[#170B1C] text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
               >
                 <span>{submitting ? 'Saving...' : 'Notify Me'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -222,7 +222,7 @@ export const ApothecaryPreorderCountdown: React.FC<ApothecaryPreorderCountdownPr
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-3 bg-gradient-to-r from-[#8E3CE8] via-[#C82B52] to-[#E64C88] text-white text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition disabled:opacity-60 shrink-0 cursor-pointer"
+                  className="px-5 py-3 bg-[#C5A059] hover:bg-[#D4B26C] text-[#170B1C] text-xs font-semibold tracking-wide inline-flex items-center justify-center gap-1.5 transition disabled:opacity-60 shrink-0 cursor-pointer"
                 >
                   <span>{submitting ? 'Saving...' : 'Notify Me'}</span>
                   <ArrowRight className="w-3.5 h-3.5" />

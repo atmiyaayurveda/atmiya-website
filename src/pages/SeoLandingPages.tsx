@@ -20,7 +20,7 @@ const LandingShell: React.FC<{
 }> = ({ eyebrow, title, accent, intro, children, faqs, faqHeading }) => {
   const { navigate } = useStore();
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-10">
         <div className="obsidian-glass rounded-[28px] p-7 sm:p-11 border border-white/20 space-y-5">
           <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">

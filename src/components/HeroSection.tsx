@@ -274,16 +274,16 @@ export const HeroSection: React.FC = () => {
         heroPointerRef.current.active = false;
       }}
       style={{
-        background: 'linear-gradient(180deg, #090610 0%, #241332 50%, #08050E 100%)',
+        background: 'linear-gradient(180deg, #170B1C 0%, #231128 52%, #170B1C 100%)',
       }}
-      className="relative min-h-[100svh] text-[#FFFFFF] pt-28 pb-24 px-4 sm:px-6 flex items-center justify-center overflow-hidden"
+      className="relative min-h-[100svh] text-[#F7F2E8] pt-28 pb-24 px-4 sm:px-6 flex items-center justify-center overflow-hidden"
     >
       {/* Atmospheric Radial Sky & Botanical Horizon Glow */}
       <div
         aria-hidden="true"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 38%, rgba(212,175,55,0.16), transparent 58%), radial-gradient(ellipse at 50% 100%, rgba(67,104,72,0.42), transparent 55%), radial-gradient(circle at 15% 85%, rgba(185,165,202,0.14), transparent 48%)',
+            'radial-gradient(ellipse at 50% 38%, rgba(197,160,89,0.16), transparent 58%), radial-gradient(ellipse at 50% 100%, rgba(107,122,69,0.34), transparent 55%)',
         }}
         className="pointer-events-none absolute inset-0"
       />
@@ -293,13 +293,13 @@ export const HeroSection: React.FC = () => {
 
       {/* Centered Editorial Headline & CTAs */}
       <div className="max-w-4xl mx-auto w-full text-center space-y-5 sm:space-y-6 relative z-[20] px-2">
-        <p className="font-nav text-xs tracking-[0.08em] text-[#E7D3A1] font-medium">
+        <p className="font-nav text-xs tracking-[0.08em] text-[#DFC285] font-medium">
           Nature&apos;s Wisdom. Modern Wellness.
         </p>
-        <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#FFFFFF] [text-shadow:0_10px_30px_rgba(15,7,22,0.55)]">
-          Ayurvedic Clinic <span className="text-[#D4AF37]">in Mumbai</span>
+        <h1 className="font-editorial text-4xl sm:text-6xl xl:text-[78px] leading-[1.04] font-medium text-[#F7F2E8] [text-shadow:0_10px_30px_rgba(23,11,28,0.55)]">
+          Ayurvedic Clinic <span className="text-[#DFC285]">in Mumbai</span>
         </h1>
-        <p className="font-body text-sm sm:text-lg text-[#E2DFEB] max-w-2xl mx-auto leading-relaxed">
+        <p className="font-body text-sm sm:text-lg text-[#D4CAD8] max-w-2xl mx-auto leading-relaxed">
           Personalised consultations with Dr. Sahaj Shah and Dr. Pranita Shah in Andheri West and
           Malad West. Book an in-person visit with Nadi Pariksha (pulse reading), or an online
           video consultation.
@@ -321,15 +321,15 @@ export const HeroSection: React.FC = () => {
       {/* Soft Organic Ground Horizon Fade */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 z-20 bg-gradient-to-t from-[#030305] via-[#0B0612]/75 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-28 sm:h-36 z-20 bg-gradient-to-t from-[#231128] via-[#170B1C]/75 to-transparent"
       />
 
       {/* Quiet Scroll Indicator (hidden on mobile where dock sits) */}
-      <div className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex-col items-center gap-2 text-[#E7D3A1]/85">
+      <div className="hidden md:flex absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex-col items-center gap-2 text-[#DFC285]/90">
         <span className="text-xs tracking-[0.12em] font-medium">
           Scroll to explore
         </span>
-        <div className="w-px h-5 bg-gradient-to-b from-[#D4AF37] to-transparent" />
+        <div className="w-px h-5 bg-gradient-to-b from-[#C5A059] to-transparent" />
       </div>
     </section>
   );

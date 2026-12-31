@@ -86,23 +86,23 @@ export const GeneralEnquiryForm: React.FC = () => {
 
   if (submittedRef) {
     return (
-      <div className="plum-card rounded-[28px] p-7 sm:p-10 space-y-5">
+      <div className="ivory-card rounded-[28px] p-7 sm:p-10 space-y-5">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-400/18 border border-emerald-300/35 flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 24 24" className="w-6 h-6 text-emerald-300 form-check-draw" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <div className="w-12 h-12 rounded-2xl bg-[#E8EBDC] border border-[#A3AE7E] flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" className="w-6 h-6 text-[#6B7A45] form-check-draw" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 13l4 4L19 7" />
             </svg>
           </div>
           <div>
-            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-emerald-300 font-semibold">
+            <p className="text-[11px] font-nav uppercase tracking-[0.18em] text-[#6B7A45] font-semibold">
               Enquiry Received
             </p>
-            <h3 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#FFFCF5] mt-1">
+            <h3 className="font-editorial text-3xl sm:text-4xl font-semibold text-[#1D1520] mt-1">
               Thank You for Writing to Us
             </h3>
-            <p className="text-sm text-[#E8DFD0]/90 mt-2 leading-relaxed">
+            <p className="text-sm text-[#4B404F] mt-2 leading-relaxed">
               Your enquiry reference is{' '}
-              <span className="font-numeric font-semibold text-[#E7D3A1]">{submittedRef}</span>.
+              <span className="font-numeric font-semibold text-[#7D5B1C]">{submittedRef}</span>.
               Our clinic team will review your message and respond thoughtfully.
             </p>
           </div>
@@ -111,7 +111,7 @@ export const GeneralEnquiryForm: React.FC = () => {
         <button
           type="button"
           onClick={() => setSubmittedRef(null)}
-          className="min-h-[44px] px-6 py-2.5 rounded-full border border-[#D4AF37]/45 text-[#E7D3A1] hover:bg-white/10 text-xs font-nav tracking-[0.1em] uppercase font-semibold transition-colors"
+          className="min-h-[44px] px-6 py-2.5 rounded-full ivory-pill-btn text-xs font-nav tracking-[0.1em] uppercase font-semibold transition-colors"
         >
           Send Another Enquiry
         </button>
@@ -122,7 +122,7 @@ export const GeneralEnquiryForm: React.FC = () => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="plum-card rounded-[24px] p-6 sm:p-8 space-y-6"
+      className="ivory-card rounded-[24px] p-6 sm:p-8 space-y-6"
       noValidate
     >
       <div className="sr-only" aria-hidden="true">
@@ -137,14 +137,14 @@ export const GeneralEnquiryForm: React.FC = () => {
           />
         </label>
       </div>
-      <div className="border-b border-white/15 pb-5">
-        <p className="text-xs font-nav font-medium tracking-[0.08em] text-[#D4AF37]">
+      <div className="border-b border-[rgba(29,21,32,0.10)] pb-5">
+        <p className="text-xs font-nav font-semibold tracking-[0.08em] text-[#7D5B1C]">
           General Enquiry
         </p>
-        <h3 className="font-editorial text-3xl sm:text-4xl font-medium text-[#FFFFFF] mt-1">
+        <h3 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1D1520] mt-1">
           Send us a message
         </h3>
-        <p className="text-xs sm:text-sm text-[#D6D1E0] mt-1.5">
+        <p className="text-xs sm:text-sm text-[#4B404F] mt-1.5">
           Questions about formulations, clinic hours, or personalised care? Write to our Andheri
           West clinic directly.
         </p>
@@ -152,7 +152,7 @@ export const GeneralEnquiryForm: React.FC = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="block space-y-1.5">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             Full name *
           </span>
           <input
@@ -163,12 +163,12 @@ export const GeneralEnquiryForm: React.FC = () => {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Your full name"
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl ivory-input"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             Phone number *
           </span>
           <input
@@ -179,12 +179,12 @@ export const GeneralEnquiryForm: React.FC = () => {
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="+91 98XXXXXXXX"
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl ivory-input"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             Email address *
           </span>
           <input
@@ -195,12 +195,12 @@ export const GeneralEnquiryForm: React.FC = () => {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl ivory-input"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             City (optional)
           </span>
           <input
@@ -208,18 +208,18 @@ export const GeneralEnquiryForm: React.FC = () => {
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="Mumbai / City"
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl ivory-input"
           />
         </label>
 
         <label className="block space-y-1.5 sm:col-span-2">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             Enquiry topic
           </span>
           <select
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl ivory-input"
           >
             {ENQUIRY_TOPICS.map((item) => (
               <option key={item} value={item}>
@@ -230,7 +230,7 @@ export const GeneralEnquiryForm: React.FC = () => {
         </label>
 
         <label className="block space-y-1.5 sm:col-span-2">
-          <span className="text-xs font-nav text-[#E7D3A1]">
+          <span className="text-xs font-nav font-medium text-[#4B404F]">
             Your message *
           </span>
           <textarea
@@ -239,7 +239,7 @@ export const GeneralEnquiryForm: React.FC = () => {
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share your question or how our clinic team can assist you"
-            className="w-full px-3.5 py-2.5 rounded-xl plum-input"
+            className="w-full px-3.5 py-2.5 rounded-xl ivory-input"
           />
         </label>
       </div>
@@ -249,9 +249,9 @@ export const GeneralEnquiryForm: React.FC = () => {
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
-          className="mt-1 w-4 h-4 accent-[#C82B52] shrink-0"
+          className="mt-1 w-4 h-4 accent-[#6B7A45] shrink-0"
         />
-        <span className="text-xs text-[#D6D1E0] leading-relaxed">
+        <span className="text-xs text-[#4B404F] leading-relaxed">
           I consent to Atmiya Ayurveda receiving this enquiry and responding via email or phone.
         </span>
       </label>
@@ -270,7 +270,7 @@ export const GeneralEnquiryForm: React.FC = () => {
           <div
             id="enquiry-form-error"
             role="alert"
-            className="flex-1 px-4 py-2.5 rounded-xl bg-[#C82B52]/20 border border-[#C82B52]/50 text-xs sm:text-sm text-[#FFB3C6]"
+            className="flex-1 px-4 py-2.5 rounded-xl bg-[#991B1B]/10 border border-[#991B1B]/30 text-xs sm:text-sm text-[#991B1B]"
           >
             {error}
           </div>

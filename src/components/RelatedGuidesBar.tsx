@@ -27,9 +27,9 @@ export const RelatedGuidesBar: React.FC<RelatedGuidesBarProps> = ({
 
   return (
     <section
-      className={`obsidian-glass rounded-[24px] p-6 sm:p-7 border border-white/15 space-y-3 ${className}`}
+      className={`ivory-card rounded-[24px] p-6 sm:p-7 space-y-3 ${className}`}
     >
-      <p className="text-xs font-nav uppercase tracking-[0.18em] text-[#D4AF37] font-semibold">
+      <p className="text-xs font-nav uppercase tracking-[0.18em] text-[#7D5B1C] font-semibold">
         {heading}
       </p>
       <div className="flex flex-wrap gap-2.5">
@@ -45,10 +45,10 @@ export const RelatedGuidesBar: React.FC<RelatedGuidesBarProps> = ({
                   navigate(href);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D4AF37]/40 px-4 py-2 text-xs sm:text-sm font-nav text-[#E7D3A1] hover:bg-[#D4AF37]/15 hover:text-[#FFFFFF] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(29,21,32,0.14)] bg-[#EFE9DC] px-4 py-2 text-xs sm:text-sm font-nav text-[#231128] font-medium hover:border-[#C5A059] hover:bg-[#E5DCCB] transition-colors"
             >
               <span>{g.h1}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#7D5B1C]" />
             </a>
           );
         })}

@@ -426,7 +426,7 @@ export const AssessmentsPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-24 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-24 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Hero Header */}
         <div className="obsidian-glass rounded-[32px] p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 print:hidden">

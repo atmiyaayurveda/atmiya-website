@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-[#06040C]/92 text-[#FFFFFF] border-t border-white/15 pb-32 lg:pb-8 overflow-hidden">
+    <footer className="relative bg-[#170B1C] text-[#F7F2E8] border-t border-[rgba(247,242,232,0.14)] pb-32 lg:pb-8 overflow-hidden">
       {/* Subtle Gold Botanical SVG Watermark */}
       <svg
         aria-hidden="true"
@@ -56,7 +56,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-14 border-b border-[#D4AF37]/20">
           {/* Brand Column */}
           <div className="lg:col-span-4 space-y-5">
-            <div className="obsidian-glass inline-flex items-center rounded-full px-4 py-2 border border-white/25">
+            <div className="bg-[#2F1837] inline-flex items-center rounded-full px-4 py-2 border border-[rgba(247,242,232,0.14)]">
               <AtmiyaLogo
                 variant="light"
                 showWordmark={true}
@@ -64,10 +64,10 @@ export const Footer: React.FC = () => {
               />
             </div>
 
-            <p className="font-editorial text-2xl text-[#E7D3A1] italic leading-snug">
+            <p className="font-editorial text-2xl text-[#DFC285] italic leading-snug">
               Rooted in Ayurveda. Personalised for You.
             </p>
-            <p className="font-body text-sm text-[#E8DFD0]/85 leading-relaxed max-w-sm">
+            <p className="font-body text-sm text-[#D4CAD8] leading-relaxed max-w-sm">
               We begin by listening. Personalised Ayurvedic consultations, thoughtfully developed
               herbal formulations, and compassionate guidance in Andheri West &amp; Malad West, Mumbai and online.
             </p>
@@ -188,12 +188,12 @@ export const Footer: React.FC = () => {
             <h3 className="font-nav text-xs uppercase tracking-[0.12em] text-[#D4AF37] font-semibold">
               Clinic
             </h3>
-            <div className="space-y-3 text-sm text-[#D6D1E0]">
+            <div className="space-y-3 text-sm text-[#D4CAD8]">
               <p className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" strokeWidth={1.5} />
+                <MapPin className="w-4 h-4 text-[#C5A059] shrink-0 mt-0.5" strokeWidth={1.5} />
                 <span>{formatClinicAddress(settings.clinicAddress)}</span>
               </p>
-              <p className="text-xs text-[#A8A2B8]">{formatClinicHours(settings.clinicHours)}</p>
+              <p className="text-xs text-[#A99BB0]">{formatClinicHours(settings.clinicHours)}</p>
               <p>
                 <a
                   href="tel:+919769113556"
@@ -228,13 +228,13 @@ export const Footer: React.FC = () => {
 
         {/* Medical Disclaimer & Copyright */}
         <div className="pt-8 space-y-4">
-          <p className="text-xs text-[#A8A2B8] leading-relaxed max-w-4xl">
+          <p className="text-xs text-[#A99BB0] leading-relaxed max-w-4xl">
             Medical Disclaimer: Information provided on this website is for educational and general
             informational purposes. Ayurvedic recommendations should be personalised under the
             guidance of a qualified healthcare practitioner. Do not discontinue prescribed medical
             treatment without consulting your treating physician.
           </p>
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#D6D1E0] font-nav">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#D4CAD8] font-nav">
             <p>© {year} Atmiya Ayurveda. All rights reserved.</p>
             <p>Andheri West &amp; Malad West, Mumbai · atmiyaayurveda.com</p>
           </div>

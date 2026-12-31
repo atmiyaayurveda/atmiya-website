@@ -94,7 +94,7 @@ export const GalleryPage: React.FC = () => {
     lightboxIndex !== null && imageItems[lightboxIndex] ? imageItems[lightboxIndex] : null;
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         {/* Hero Header */}
         <div className="space-y-4">

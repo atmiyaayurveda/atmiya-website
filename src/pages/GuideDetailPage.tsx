@@ -41,7 +41,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, isPrevi
   };
 
   return (
-    <main className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
+    <main className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-7">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-[#E7D3A1] font-nav">

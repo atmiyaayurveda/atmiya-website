@@ -86,14 +86,14 @@ export const ShopPage: React.FC = () => {
 
   if (!productsVisible) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+      <div className="bg-[#F7F3EB] text-[#1D1520] pt-28 pb-20 min-h-screen px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="pb-8">
-            <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+            <p className="text-xs font-nav tracking-[0.08em] text-[#7D5B1C] font-semibold">
               Atmiya Shop
             </p>
-            <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-2">
-              Buy Ayurvedic Herbal <span className="text-[#E7D3A1]">Tablets Online</span>
+            <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1D1520] mt-2">
+              Buy Ayurvedic Herbal <span className="text-[#7D5B1C]">Tablets Online</span>
             </h1>
           </div>
           <GoldSeparator className="mb-10" />
@@ -104,16 +104,16 @@ export const ShopPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#F7F3EB] text-[#1D1520] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="pb-8">
-          <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
+          <p className="text-xs font-nav tracking-[0.08em] text-[#7D5B1C] font-semibold">
             Atmiya Shop
           </p>
-          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#FFFFFF] mt-2">
-            Buy Ayurvedic Herbal <span className="text-[#E7D3A1]">Tablets Online</span>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1D1520] mt-2">
+            Buy Ayurvedic Herbal <span className="text-[#7D5B1C]">Tablets Online</span>
           </h1>
-          <p className="mt-2 text-sm text-[#D6D1E0] max-w-2xl">
+          <p className="mt-2 text-sm text-[#4B404F] max-w-2xl">
             Shop Ayurvedic herbal tablets from Atmiya Ayurveda, including Ashwagandha, Brahmi, Giloy and Shatavari. View ingredients, pack sizes and prices.
           </p>
         </div>
@@ -126,21 +126,21 @@ export const ShopPage: React.FC = () => {
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
             aria-expanded={mobileFiltersOpen}
-            className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full obsidian-glass border border-[#D4AF37]/45 text-xs font-nav uppercase tracking-[0.1em] font-semibold text-[#E7D3A1]"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-full ivory-card border border-[rgba(29,21,32,0.16)] text-xs font-nav uppercase tracking-[0.1em] font-semibold text-[#231128]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#7D5B1C]" />
             <span>Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
           </button>
-          <span className="text-xs font-nav text-[#D6D1E0] font-numeric">
+          <span className="text-xs font-nav text-[#4B404F] font-numeric">
             {filtered.length} of {products.length}
           </span>
         </div>
 
-        {/* Obsidian Liquid Glass Filter & Search Toolbar */}
-        <div className={`${mobileFiltersOpen ? 'block' : 'hidden md:block'} mt-4 md:mt-8 obsidian-glass rounded-[24px] p-5 sm:p-6 space-y-5`}>
+        {/* Cream Card Filter & Search Toolbar */}
+        <div className={`${mobileFiltersOpen ? 'block' : 'hidden md:block'} mt-4 md:mt-8 ivory-card rounded-[24px] p-5 sm:p-6 space-y-5`}>
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
             <div className="md:col-span-5 relative">
-              <Search className="w-4 h-4 text-[#D4AF37] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
+              <Search className="w-4 h-4 text-[#7D5B1C] absolute left-3.5 top-1/2 -translate-y-1/2" strokeWidth={1.5} />
               <input
                 type="search"
                 value={search}
@@ -185,19 +185,19 @@ export const ShopPage: React.FC = () => {
               </select>
             </div>
 
-            <label className="md:col-span-2 inline-flex items-center gap-2.5 min-h-[44px] cursor-pointer text-xs font-nav text-[#FFFFFF] font-medium">
+            <label className="md:col-span-2 inline-flex items-center gap-2.5 min-h-[44px] cursor-pointer text-xs font-nav text-[#1D1520] font-medium">
               <input
                 type="checkbox"
                 checked={stockOnly}
                 onChange={(e) => setStockOnly(e.target.checked)}
-                className="w-4 h-4 accent-[#C82B52]"
+                className="w-4 h-4 accent-[#6B7A45]"
               />
               In Stock Only
             </label>
           </div>
 
           {visibleCategories.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-4 border-t border-white/15">
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-[rgba(29,21,32,0.10)]">
               {visibleCategories.map((cat) => (
                 <button
                   key={cat}
@@ -205,8 +205,8 @@ export const ShopPage: React.FC = () => {
                   onClick={() => setCategory(cat)}
                   className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-nav transition-[border-color,background-color] duration-200 whitespace-nowrap ${
                     category === cat
-                      ? 'bg-[#C82B52]/85 text-[#FFFFFF] border border-white/40 font-semibold shadow-[0_8px_20px_-6px_rgba(200,43,82,0.55)]'
-                      : 'bg-white/6 text-[#D6D1E0] border border-white/15 hover:border-[#D4AF37]/60 hover:text-[#FFFFFF]'
+                      ? 'bg-[#231128] text-[#F7F2E8] border border-[#231128] font-semibold'
+                      : 'bg-[#EFE9DC] text-[#231128] border border-[rgba(29,21,32,0.12)] hover:border-[#C5A059]'
                   }`}
                 >
                   {cat}
@@ -216,21 +216,21 @@ export const ShopPage: React.FC = () => {
           )}
         </div>
 
-        <div className="mt-4 rounded-2xl border border-white/15 bg-white/[0.04] px-4 py-3 text-xs text-[#D6D1E0] flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-4 rounded-2xl border border-[rgba(29,21,32,0.10)] bg-[#EFE9DC] px-4 py-3 text-xs text-[#4B404F] flex flex-wrap items-center justify-between gap-2">
           <span>
-            <strong className="text-[#E7D3A1]">Delivery &amp; Payment:</strong> Online payment (UPI, cards, net banking) shipping starts at ₹{prepaidStart.toLocaleString('en-IN')}
+            <strong className="text-[#1D1520]">Delivery &amp; Payment:</strong> Online payment (UPI, cards, net banking) shipping starts at ₹{prepaidStart.toLocaleString('en-IN')}
             {settings.codEnabled ? ` · Cash on Delivery starts at ₹${codStart.toLocaleString('en-IN')}` : ''}.
           </span>
         </div>
 
         {/* Results */}
-        <p className="mt-6 text-xs font-nav text-[#D6D1E0] font-numeric">
+        <p className="mt-6 text-xs font-nav text-[#4B404F] font-numeric">
           Showing {filtered.length} of {products.length} formulations
         </p>
 
         {filtered.length === 0 ? (
-          <div className="mt-8 obsidian-glass rounded-[24px] p-12 text-center space-y-4">
-            <p className="font-editorial text-2xl text-[#FFFFFF]">
+          <div className="mt-8 ivory-card rounded-[24px] p-12 text-center space-y-4">
+            <p className="font-editorial text-2xl text-[#1D1520]">
               No formulations match your current filter selection.
             </p>
             <button
@@ -256,8 +256,8 @@ export const ShopPage: React.FC = () => {
 
         {/* Recently Viewed */}
         {recentProducts.length > 0 && (
-          <section className="mt-20 pt-12 border-t border-white/15">
-            <h2 className="font-editorial text-3xl font-medium text-[#FFFFFF] mb-6">
+          <section className="mt-20 pt-12 border-t border-[rgba(29,21,32,0.10)]">
+            <h2 className="font-editorial text-3xl font-medium text-[#1D1520] mb-6">
               Recently Viewed
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

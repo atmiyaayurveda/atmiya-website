@@ -3,21 +3,21 @@ import React, { useEffect, useRef } from 'react';
 const BG_IMAGE_URL = '/assets/aistudio/Premium_Plum_Hexagon_Botanical_Background_db7b82be.png';
 
 const CFG = {
-  ior: 2.4,
-  thickness: 36,
-  bevel: 1,
-  dispersion: 1,
-  frost: 0.08,
-  caustic: 1.5,
-  lensZoom: 1.24,
+  ior: 1.45,
+  thickness: 28,
+  bevel: 0.9,
+  dispersion: 0.35,
+  frost: 0.04,
+  caustic: 0.6,
+  lensZoom: 1.12,
   tint: '#3D132B',
-  tintDensity: 0.22,
-  edgeBorder: 0.44,
-  cardVeil: 0.46,
-  specular: 0.32,
+  tintDensity: 0.08,
+  edgeBorder: 0.35,
+  cardVeil: 0.18,
+  specular: 0.55,
   fresnel: 0.22,
-  lightAzimuth: 275,
-  lightElevation: 10,
+  lightAzimuth: 225,
+  lightElevation: 55,
   liquidMotion: 0.45,
   lightMode: 0,
 };
@@ -108,7 +108,10 @@ export const LiquidGlassLayer: React.FC = () => {
       const glRect = glCanvas.getBoundingClientRect();
       const w = glRect.width || document.documentElement.clientWidth || window.innerWidth;
       const h = glRect.height || document.documentElement.clientHeight || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, isBudget ? 1.0 : 1.25);
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        window.innerWidth < 768 ? 1.5 : isBudget ? 1.0 : 1.25,
+      );
       bg.width = Math.max(1, Math.floor(w * dpr));
       bg.height = Math.max(1, Math.floor(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -240,7 +243,10 @@ export const LiquidGlassLayer: React.FC = () => {
       const glRect = glCanvas.getBoundingClientRect();
       const vw = glRect.width || document.documentElement.clientWidth || window.innerWidth;
       const vh = glRect.height || document.documentElement.clientHeight || window.innerHeight;
-      const dprGl = Math.min(window.devicePixelRatio || 1, isBudget ? 1.25 : 1.75);
+      const dprGl = Math.min(
+        window.devicePixelRatio || 1,
+        window.innerWidth < 768 ? 1.5 : isBudget ? 1.25 : 1.75,
+      );
       const targetW = Math.max(1, Math.floor(vw * dprGl));
       const targetH = Math.max(1, Math.floor(vh * dprGl));
       if (glCanvas.width !== targetW || glCanvas.height !== targetH) {

@@ -10,7 +10,7 @@ export interface DockItem {
   onClick?: () => void;
 }
 
-const SPRING = { stiffness: 340, damping: 26, dragStretch: 1, lensZoom: 1.24 };
+const SPRING = { stiffness: 320, damping: 24, dragStretch: 1, lensZoom: 1.12 };
 
 export const LiquidGlassDock: React.FC<{
   items: DockItem[];
@@ -257,10 +257,10 @@ export const LiquidGlassDock: React.FC<{
       ref={dockRef}
       role="tablist"
       aria-label={ariaLabel}
-      data-lg-surface={variant === 'mobile-dock' ? '0' : undefined}
+      data-ios-glass-chrome="1"
       data-lg-chrome={chrome ? '1' : undefined}
       data-lg-light={lightMode ? '1' : '0'}
-      className={`lg-dock relative ${
+      className={`lg-dock ios-glass ${lightMode ? 'ios-glass--light' : ''} relative ${
         variant === 'mobile-dock'
           ? 'h-[64px] p-[5px] rounded-[32px] w-full flex items-center justify-between'
           : 'h-[46px] p-1 rounded-full inline-flex items-center'
@@ -283,13 +283,13 @@ export const LiquidGlassDock: React.FC<{
             }}
             className={
               variant === 'mobile-dock'
-                ? `flex-1 min-w-0 h-full px-0.5 border-none bg-transparent flex flex-col items-center justify-center gap-0.5 text-[10px] font-nav font-semibold cursor-pointer ${
-                    lightMode ? 'text-[#302438]/65' : 'text-white/62'
+                ? `flex-1 min-w-0 h-full px-0.5 border-none bg-transparent flex flex-col items-center justify-center gap-0.5 text-[10px] font-nav font-semibold cursor-pointer transition-colors duration-200 ${
+                    lightMode ? 'text-[#231128]' : 'text-[#FFFFFF]'
                   }`
-                : `h-full px-3.5 rounded-full border-none bg-transparent inline-flex items-center justify-center gap-1 font-nav text-[13px] tracking-[0.04em] font-semibold whitespace-nowrap cursor-pointer ${
+                : `h-full px-3.5 rounded-full border-none bg-transparent inline-flex items-center justify-center gap-1 font-nav text-[13px] tracking-[0.04em] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 ${
                     lightMode
-                      ? 'text-[#302438]/65 hover:text-[#302438]'
-                      : 'text-white/65 hover:text-white'
+                      ? 'text-[#231128] hover:text-[#1D1520]'
+                      : 'text-[#FFFFFF]/88 hover:text-[#FFFFFF]'
                   }`
             }
           >
@@ -301,12 +301,11 @@ export const LiquidGlassDock: React.FC<{
 
       <div
         ref={bubbleRef}
-        data-lg-surface="1"
-        data-lg-zoom="1.24"
+        data-lg-zoom="1.12"
         data-lg-chrome={chrome ? '1' : undefined}
         data-lg-light={lightMode ? '1' : '0'}
         style={{ top: variant === 'mobile-dock' ? 5 : 4 }}
-        className="lg-dock-bubble"
+        className={`lg-dock-bubble ${lightMode ? 'lg-dock-bubble--light' : 'lg-dock-bubble--dark'}`}
       >
         <div className="lg-dock-lens">
           <div ref={trackRef} className="lg-dock-lens-track">
@@ -319,10 +318,10 @@ export const LiquidGlassDock: React.FC<{
                 className={
                   variant === 'mobile-dock'
                     ? `flex-shrink-0 h-full px-0.5 flex flex-col items-center justify-center gap-0.5 text-[10px] font-nav font-bold ${
-                        lightMode ? 'text-[#24152F]' : 'text-white'
+                        lightMode ? 'text-[#231128]' : 'text-[#FFFFFF]'
                       }`
                     : `flex-shrink-0 h-full inline-flex items-center justify-center gap-1 font-nav text-[13px] tracking-[0.04em] font-bold whitespace-nowrap ${
-                        lightMode ? 'text-[#24152F]' : 'text-white'
+                        lightMode ? 'text-[#231128]' : 'text-[#FFFFFF]'
                       }`
                 }
               >
@@ -335,7 +334,9 @@ export const LiquidGlassDock: React.FC<{
         {variant === 'desktop-pill' && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-[4px] left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full bg-[#E7D3A1] shadow-[0_0_8px_rgba(231,211,161,0.7)]"
+            className={`pointer-events-none absolute bottom-[4px] left-1/2 -translate-x-1/2 w-5 h-[2px] rounded-full ${
+              lightMode ? 'bg-[#7D5B1C]' : 'bg-[#DFC285]'
+            }`}
           />
         )}
       </div>
