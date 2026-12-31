@@ -127,7 +127,7 @@ export const SecurityVault: React.FC<{ className?: string }> = ({ className = ''
           cy="100"
           r="84.5"
           fill="none"
-          stroke="#C82B52"
+          stroke="#C5A059"
           strokeWidth="2"
           strokeLinecap="round"
           className="vault-rim-tracer"

@@ -16,6 +16,7 @@ import { useStore } from '../context/StoreContext.tsx';
 import { formatProductPrice } from '../utils/display.ts';
 import { DoctorPortraitFrame, ProductVisualFrame } from './BotanicalArt.tsx';
 import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../utils/cookies.ts';
+import { useIsOverLightSection } from '../utils/glassTheme.ts';
 
 export const Overlays: React.FC = () => {
   const {
@@ -54,6 +55,22 @@ export const Overlays: React.FC = () => {
     window.addEventListener(CONSENT_CHANGED_EVENT, sync);
     return () => window.removeEventListener(CONSENT_CHANGED_EVENT, sync);
   }, []);
+
+  const whatsappOverLight = useIsOverLightSection(
+    () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+      const isLg = w >= 1024;
+      const y = isLg ? h - 38 : Math.max(80, h - 108);
+      return [
+        { x: Math.max(20, w - 160), y },
+        { x: Math.max(20, w - 95), y },
+        { x: Math.max(20, w - 36), y },
+      ];
+    },
+    [currentPath],
+    true,
+  );
 
   const cartLines = useMemo(() => {
     return cart
@@ -480,7 +497,7 @@ export const Overlays: React.FC = () => {
                   {quickViewProduct.fullDescription}
                 </p>
                 {quickViewProduct.requiresConsultation && (
-                  <p className="mt-4 text-xs text-[#FFE69A] bg-[#C82B52]/18 border border-[#C82B52]/40 rounded-xl p-3 font-medium">
+                  <p className="mt-4 text-xs text-[#DFC285] bg-[#2F1837] border border-[#C5A059]/45 rounded-xl p-3 font-medium">
                     Practitioner Consultation Notice: This formulation is recommended alongside
                     personalised Ayurvedic guidance.
                   </p>
@@ -522,7 +539,7 @@ export const Overlays: React.FC = () => {
                     <Heart
                       className={`w-4 h-4 ${
                         wishlist.includes(quickViewProduct.id)
-                          ? 'fill-[#C82B52] text-[#C82B52]'
+                          ? 'fill-[#C5A059] text-[#C5A059]'
                           : ''
                       }`}
                     />
@@ -635,10 +652,18 @@ export const Overlays: React.FC = () => {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Atmiya Ayurveda on WhatsApp"
-          className="inline-flex fixed bottom-[calc(92px+env(safe-area-inset-bottom,0px))] right-3 sm:right-4 lg:bottom-6 lg:right-6 z-[49] items-center gap-2 rounded-full bg-[#180C24]/92 backdrop-blur-xl border border-[#D4AF37]/55 text-[#F7F3EA] px-3.5 sm:px-4 min-h-[42px] sm:min-h-[44px] shadow-[0_12px_28px_-8px_rgba(0,0,0,0.7),inset_0_1px_1px_rgba(255,255,255,0.35)] hover:border-[#E7D3A1] hover:-translate-y-0.5 transition-[border-color,background-color,transform] duration-200"
+          data-ios-glass-chrome="1"
+          className={`inline-flex fixed bottom-[calc(86px+env(safe-area-inset-bottom,0px))] right-4 lg:bottom-5 lg:right-5 z-[49] items-center gap-[9px] rounded-full px-[15px] py-[9px] md:px-5 md:py-[11px] ios-glass font-nav font-semibold tracking-[0.04em] hover:-translate-y-0.5 ${
+            whatsappOverLight ? 'ios-glass--light text-[#231128]' : 'text-[#FFFFFF]'
+          }`}
         >
-          <MessageCircle className="w-4 h-4 text-[#E7D3A1] shrink-0" strokeWidth={1.75} />
-          <span className="text-xs font-nav font-semibold whitespace-nowrap">
+          <MessageCircle
+            className={`w-[18px] h-[18px] md:w-5 md:h-5 shrink-0 ${
+              whatsappOverLight ? 'text-[#231128]' : 'text-[#FFFFFF]'
+            }`}
+            strokeWidth={1.75}
+          />
+          <span className="text-[13px] md:text-[14px] leading-none whitespace-nowrap">
             WhatsApp Enquiry
           </span>
         </a>
@@ -649,7 +674,7 @@ export const Overlays: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] obsidian-glass rounded-full bg-[#0A0812]/90 text-[#FFFFFF] border border-[#D4AF37]/45 shadow-2xl px-5 py-2.5 text-xs sm:text-sm max-w-[90vw] flex items-center gap-2"
+          className="fixed bottom-24 lg:bottom-8 left-1/2 -translate-x-1/2 z-[60] bg-[#231128] rounded-full text-[#F7F2E8] border border-[#C5A059]/55 shadow-2xl px-5 py-2.5 text-xs sm:text-sm max-w-[90vw] flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0" />
           <span className="truncate">{toastMessage}</span>

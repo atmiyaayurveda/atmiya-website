@@ -807,7 +807,7 @@ export const AccountPage: React.FC = () => {
           <span
             className={`px-3 py-1 rounded-full text-[11px] font-nav font-semibold ${
               isCancelled
-                ? 'bg-[#C82B52]/20 border border-[#C82B52]/50 text-[#FFB3C6]'
+                ? 'bg-[#C5A059]/20 border border-[#C5A059]/50 text-[#FFB3C6]'
                 : isConfirmed
                 ? 'bg-emerald-500/15 border border-emerald-400/45 text-emerald-300'
                 : 'bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[#FFE69A]'
@@ -875,7 +875,7 @@ export const AccountPage: React.FC = () => {
 
   if (!authReady && !customerUser && !staffSession) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-36 pb-20 text-center min-h-screen px-5">
+      <div className="bg-[#231128] text-[#F7F2E8] pt-36 pb-20 text-center min-h-screen px-5">
         <div className="max-w-md mx-auto obsidian-glass rounded-[28px] p-10">
           <p className="font-editorial text-2xl text-[#FFFFFF]">Restoring Your Session...</p>
         </div>
@@ -884,7 +884,7 @@ export const AccountPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 sm:pt-32 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 sm:pt-32 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-6 border-b border-white/15 flex flex-col items-center text-center gap-4">
           <div>
@@ -1092,7 +1092,7 @@ export const AccountPage: React.FC = () => {
                   <p
                     id="account-auth-error"
                     role="alert"
-                    className="sm:max-w-xs px-3.5 py-2.5 rounded-xl bg-[#C82B52]/20 border border-[#C82B52]/50 text-xs text-[#FFB3C6]"
+                    className="sm:max-w-xs px-3.5 py-2.5 rounded-xl bg-[#C5A059]/20 border border-[#C5A059]/50 text-xs text-[#FFB3C6]"
                   >
                     {authError}
                   </p>
@@ -1512,7 +1512,7 @@ export const AccountPage: React.FC = () => {
                   <p
                     id="account-auth-error"
                     role="alert"
-                    className="sm:max-w-[230px] px-3.5 py-2.5 rounded-xl bg-[#C82B52]/20 border border-[#C82B52]/50 text-xs text-[#FFB3C6]"
+                    className="sm:max-w-[230px] px-3.5 py-2.5 rounded-xl bg-[#C5A059]/20 border border-[#C5A059]/50 text-xs text-[#FFB3C6]"
                   >
                     {authError}
                   </p>
@@ -1867,7 +1867,7 @@ export const AccountPage: React.FC = () => {
                     className={`px-3.5 py-2 rounded-xl text-xs flex items-center gap-2 ${
                       pwFeedback.ok
                         ? 'bg-emerald-500/15 border border-emerald-400/45 text-emerald-300'
-                        : 'bg-[#C82B52]/20 border border-[#C82B52]/50 text-[#FFB3C6]'
+                        : 'bg-[#C5A059]/20 border border-[#C5A059]/50 text-[#FFB3C6]'
                     }`}
                   >
                     {pwFeedback.ok && (

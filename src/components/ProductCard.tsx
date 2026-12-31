@@ -30,9 +30,9 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const canPurchase = hasVerifiedPrice && effectivelyInStock;
 
   return (
-    <article className="obsidian-glass obsidian-glass-interactive group flex flex-col rounded-[24px] border border-white/20 hover:border-[#D4AF37]/60 transition-[border-color,box-shadow,transform] duration-200 overflow-hidden lavender-shadow">
+    <article className="ivory-card group flex flex-col rounded-[24px] border border-[rgba(29,21,32,0.10)] hover:border-[#C5A059] transition-[border-color,box-shadow,transform] duration-200 overflow-hidden">
       {/* Top Media Well */}
-      <div className="relative aspect-[4/3] bg-gradient-to-b from-white/[0.04] to-transparent p-5 overflow-hidden border-b border-white/15">
+      <div className="relative aspect-[4/3] bg-[#EFE9DC] p-5 overflow-hidden border-b border-[rgba(29,21,32,0.10)]">
         <a
           href={productHref}
           onClick={handleLinkClick}
@@ -77,12 +77,12 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             }
             className={`w-10 h-10 rounded-full inline-flex items-center justify-center transition-colors border ${
               isWishlisted
-                ? 'bg-[#C82B52] border-[#FF9EB5]/70 text-[#FFFFFF]'
-                : 'bg-[#0C0915]/75 backdrop-blur-md border-white/25 text-[#FFFFFF] hover:border-[#D4AF37]'
+                ? 'bg-[#231128] border-[#C5A059] text-[#F7F2E8]'
+                : 'bg-[#FCFAF6]/90 backdrop-blur-md border-[rgba(29,21,32,0.15)] text-[#231128] hover:border-[#C5A059]'
             }`}
           >
             <Heart
-              className={`w-4 h-4 ${isWishlisted ? 'fill-[#D4AF37] text-[#D4AF37]' : ''}`}
+              className={`w-4 h-4 ${isWishlisted ? 'fill-[#DFC285] text-[#DFC285]' : ''}`}
               strokeWidth={1.5}
             />
           </button>
@@ -91,7 +91,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             type="button"
             onClick={() => setQuickViewProduct(product)}
             aria-label={`Quick view ${product.name}`}
-            className="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[#0C0915]/75 backdrop-blur-md border border-white/25 text-[#FFFFFF] hover:border-[#D4AF37] transition-colors"
+            className="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[#FCFAF6]/90 backdrop-blur-md border border-[rgba(29,21,32,0.15)] text-[#231128] hover:border-[#C5A059] transition-colors"
           >
             <Eye className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -101,16 +101,16 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
       {/* Product Copy & Metadata */}
       <div className="flex-1 flex flex-col justify-between p-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-nav text-[#D6D1E0]">
+          <div className="flex items-center gap-2 text-xs font-nav text-[#695D6D]">
             <span className="truncate">{product.category}</span>
             <span aria-hidden="true">·</span>
             <span
               className={`shrink-0 ${
                 !effectivelyInStock
-                  ? 'px-2 py-0.5 rounded-full bg-[#DC2626]/25 border border-[#FCA5A5]/50 text-[#FECACA] font-semibold'
+                  ? 'px-2 py-0.5 rounded-full bg-[#991B1B]/12 border border-[#991B1B]/30 text-[#991B1B] font-semibold'
                   : isLowStock
-                  ? 'px-2 py-0.5 rounded-full bg-[#EA580C]/30 border border-[#FDE68A]/60 text-[#FEF08A] font-semibold'
-                  : 'font-medium text-[#E7D3A1]'
+                  ? 'px-2 py-0.5 rounded-full bg-[#C5A059]/20 border border-[#7D5B1C]/35 text-[#7D5B1C] font-semibold'
+                  : 'font-semibold text-[#6B7A45]'
               }`}
             >
               {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'Available'}
@@ -121,28 +121,28 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             <a
               href={productHref}
               onClick={handleLinkClick}
-              className="font-editorial text-2xl font-medium text-[#FFFFFF] hover:text-[#E7D3A1] text-left leading-tight transition-colors"
+              className="font-editorial text-2xl font-medium text-[#1D1520] hover:text-[#7D5B1C] text-left leading-tight transition-colors"
             >
               {displayTitle}
             </a>
-            <span className="font-numeric text-[15px] font-semibold text-[#E7D3A1] whitespace-nowrap shrink-0">
+            <span className="font-numeric text-[15px] font-semibold text-[#7D5B1C] whitespace-nowrap shrink-0">
               {hasVerifiedPrice ? `₹${product.price!.toLocaleString('en-IN')}` : formatProductPrice(product.price)}
             </span>
           </div>
 
-          <p className="mt-1 text-xs font-nav text-[#D6D1E0]">{getCompliantPackSize(product)}</p>
-          <p className="mt-2.5 font-body text-sm text-[#E2DFEB] leading-relaxed line-clamp-2">
+          <p className="mt-1 text-xs font-nav text-[#695D6D]">{getCompliantPackSize(product)}</p>
+          <p className="mt-2.5 font-body text-sm text-[#4B404F] leading-relaxed line-clamp-2">
             {cardSummary}
           </p>
 
           {product.requiresConsultation && (
-            <p className="mt-2.5 text-xs text-[#E7D3A1]/90 font-medium">
+            <p className="mt-2.5 text-xs text-[#7D5B1C] font-medium">
               Practitioner guidance recommended
             </p>
           )}
         </div>
 
-        <div className="mt-5 pt-4 border-t border-white/15 space-y-2">
+        <div className="mt-5 pt-4 border-t border-[rgba(29,21,32,0.10)] space-y-2">
           <div className="flex items-center gap-2.5">
             {canPurchase ? (
               cartQty > 0 ? (

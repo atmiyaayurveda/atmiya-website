@@ -288,7 +288,7 @@ export const ProductVisualFrame: React.FC<{
         className="w-24 h-28 mb-2 transition-transform duration-200 group-hover:scale-[1.02]"
         aria-hidden="true"
       >
-        <ellipse cx="90" cy="186" rx="52" ry="8" fill="#C82B52" fillOpacity="0.18" />
+        <ellipse cx="90" cy="186" rx="52" ry="8" fill="#C5A059" fillOpacity="0.18" />
         <rect x="74" y="24" width="32" height="18" rx="3" stroke="#D4AF37" strokeWidth="1.3" fill="#D4AF37" fillOpacity="0.22" />
         <rect x="78" y="42" width="24" height="12" stroke="#E7D3A1" strokeOpacity="0.5" strokeWidth="1.1" fill="#1B1328" fillOpacity="0.92" />
         <path

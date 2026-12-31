@@ -202,7 +202,7 @@ export const CartPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="pb-8 border-b border-white/15">
           <p className="text-xs font-nav tracking-[0.22em] uppercase text-[#D4AF37] font-semibold">
@@ -866,7 +866,7 @@ export const CheckoutPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="pb-8 border-b border-white/15 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -1181,7 +1181,7 @@ export const CheckoutPage: React.FC = () => {
                 type="checkbox"
                 checked={billingDifferent}
                 onChange={(e) => setBillingDifferent(e.target.checked)}
-                className="w-4 h-4 accent-[#C82B52]"
+                className="w-4 h-4 accent-[#C5A059]"
               />
               Use a different billing address
             </label>
@@ -1218,7 +1218,7 @@ export const CheckoutPage: React.FC = () => {
                 <label
                   className={`block p-4 rounded-2xl border cursor-pointer transition-[border-color,background-color,box-shadow] duration-200 ${
                     paymentMethod === 'cashfree'
-                      ? 'bg-gradient-to-br from-[#C82B52]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
+                      ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
                       : 'bg-white/[0.05] border-white/20 hover:border-[#D4AF37]/60 text-[#FFFFFF]'
                   }`}
                 >
@@ -1256,7 +1256,7 @@ export const CheckoutPage: React.FC = () => {
                   <label
                     className={`block p-4 rounded-2xl border cursor-pointer transition-[border-color,background-color,box-shadow] duration-200 ${
                       paymentMethod === 'cod'
-                        ? 'bg-gradient-to-br from-[#C82B52]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
+                        ? 'bg-gradient-to-br from-[#C5A059]/25 to-[#392448]/60 text-[#FFFFFF] border-[#D4AF37] shadow-[0_12px_28px_-10px_rgba(200,43,82,0.35)]'
                         : 'bg-white/[0.05] border-white/20 hover:border-[#D4AF37]/60 text-[#FFFFFF]'
                     }`}
                   >
@@ -1383,7 +1383,7 @@ export const CheckoutPage: React.FC = () => {
                   type="checkbox"
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 accent-[#C82B52] shrink-0"
+                  className="mt-0.5 w-4 h-4 accent-[#C5A059] shrink-0"
                 />
                 <span>
                   I accept the Terms, Privacy Policy, and Medical Disclaimer, and confirm my
@@ -1394,7 +1394,7 @@ export const CheckoutPage: React.FC = () => {
               {error && (
                 <div
                   role="alert"
-                  className="p-3.5 rounded-xl bg-[#C82B52]/20 border border-[#C82B52]/50 text-xs text-[#FFB3C6] flex items-start gap-2.5"
+                  className="p-3.5 rounded-xl bg-[#C5A059]/20 border border-[#C5A059]/50 text-xs text-[#FFB3C6] flex items-start gap-2.5"
                 >
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{error}</span>
@@ -1497,7 +1497,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
   if (verifying) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-36 pb-24 text-center max-w-xl mx-auto px-6">
+      <div className="bg-[#231128] text-[#F7F2E8] pt-36 pb-24 text-center max-w-xl mx-auto px-6">
         <div className="obsidian-glass rounded-[28px] p-10">
           <p className="font-editorial text-3xl text-[#FFFFFF]">Verifying payment status...</p>
         </div>
@@ -1507,7 +1507,7 @@ export const OrderConfirmationPage: React.FC = () => {
 
   if (!order) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-36 pb-24 text-center max-w-xl mx-auto px-6">
+      <div className="bg-[#231128] text-[#F7F2E8] pt-36 pb-24 text-center max-w-xl mx-auto px-6">
         <div className="obsidian-glass rounded-[28px] p-10 space-y-4">
           <h1 className="font-editorial text-4xl text-[#FFFFFF]">Order Summary Unavailable</h1>
           <p className="text-sm text-[#D6D1E0]">
@@ -1527,7 +1527,7 @@ export const OrderConfirmationPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
         <div className="obsidian-glass rounded-[28px] p-8 sm:p-10 space-y-6">
           <div className="flex items-center gap-3">

@@ -122,17 +122,14 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
       aria-modal="true"
       aria-label="Mobile navigation menu"
       aria-hidden={!isOpen}
+      data-ios-glass-chrome="1"
       data-lenis-prevent
-      className="fixed inset-y-0 right-0 w-[70vw] z-[10] lg:hidden flex flex-col justify-between bg-[#090512] text-[#F7F3EA] border-l border-[#D4AF37]/20 overflow-y-auto overscroll-contain no-scrollbar px-4 sm:px-6 pt-5 pb-7 select-none"
-      style={{
-        backgroundImage:
-          'radial-gradient(circle at 82% 12%, rgba(80, 52, 95, 0.38), transparent 52%), radial-gradient(circle at 20% 88%, rgba(212, 175, 55, 0.10), transparent 50%)',
-      }}
+      className="fixed inset-y-0 right-0 w-[70vw] z-[55] lg:hidden flex flex-col justify-between ios-glass ios-glass--light bg-[#F7F3EB]/85 text-[#231128] border-l border-[#C5A059]/35 overflow-y-auto overscroll-contain no-scrollbar px-4 sm:px-6 pt-5 pb-7 select-none shadow-2xl"
     >
       <div className="space-y-6 max-w-md w-full">
         {/* Top Brand + Close Button Row */}
         <div
-          className="flex items-center justify-between gap-2 pb-4 border-b border-white/10"
+          className="flex items-center justify-between gap-2 pb-4 border-b border-[#231128]/12"
           style={getItemMotionStyle(0)}
         >
           <a
@@ -145,7 +142,7 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
             aria-label="Atmiya Ayurveda Home"
           >
             <AtmiyaLogo
-              variant="light"
+              variant="dark"
               showWordmark={true}
               className="!gap-2 [&>img]:!w-8 [&>img]:!h-8 [&>span]:!text-lg sm:[&>span]:!text-xl truncate"
             />
@@ -155,7 +152,7 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
             type="button"
             onClick={() => onClose('dismiss')}
             aria-label="Close navigation menu"
-            className="shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center bg-white/10 border border-white/15 text-[#F7F3EA] hover:bg-white/20 hover:border-[#D4AF37]/45 active:scale-95 transition-colors"
+            className="shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center bg-[#231128]/8 border border-[#231128]/18 text-[#231128] hover:bg-[#231128]/14 hover:border-[#C5A059] active:scale-95 transition-colors"
           >
             <X className="w-5 h-5" strokeWidth={1.9} />
           </button>
@@ -179,8 +176,8 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
                 style={getItemMotionStyle(idx + 1)}
                 className={`group relative w-full min-h-[44px] px-3.5 py-2.5 rounded-xl flex items-center justify-between text-left transition-colors ${
                   isActive
-                    ? 'bg-[#D4AF37]/15 text-[#E7D3A1] border border-[#D4AF37]/45 shadow-[0_8px_24px_-12px_rgba(212,175,55,0.45)]'
-                    : 'text-[#F7F3EA]/88 border border-transparent hover:bg-white/[0.06] hover:text-white'
+                    ? 'bg-[#C5A059]/20 text-[#231128] border border-[#C5A059]/55 font-semibold'
+                    : 'text-[#231128]/88 border border-transparent hover:bg-[#231128]/[0.06] hover:text-[#231128]'
                 }`}
               >
                 <span className="flex items-center gap-3">
@@ -188,8 +185,8 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
                     aria-hidden="true"
                     className={`w-1.5 h-1.5 rounded-full transition-colors ${
                       isActive
-                        ? 'bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.9)]'
-                        : 'bg-white/25 group-hover:bg-[#E7D3A1]/70'
+                        ? 'bg-[#7D5B1C]'
+                        : 'bg-[#231128]/25 group-hover:bg-[#7D5B1C]'
                     }`}
                   />
                   <span className="font-editorial text-[22px] leading-tight tracking-wide font-medium">
@@ -197,7 +194,7 @@ export const MobilePushMenu: React.FC<MobilePushMenuProps> = ({
                   </span>
                 </span>
                 {isActive && (
-                  <span className="text-[10px] font-nav uppercase tracking-[0.2em] text-[#D4AF37]">
+                  <span className="text-[10px] font-nav uppercase tracking-[0.2em] text-[#7D5B1C]">
                     Active
                   </span>
                 )}

@@ -1415,7 +1415,7 @@ export const ConsultationForm: React.FC<{ defaultMode?: ConsultationMode }> = ({
           {error && (
             <div
               role="alert"
-              className="sm:max-w-md px-4 py-2.5 rounded-2xl bg-[#C82B52]/25 border border-[#F29BB2]/45 text-xs sm:text-sm text-[#FFE4EC]"
+              className="sm:max-w-md px-4 py-2.5 rounded-2xl bg-[#C5A059]/25 border border-[#F29BB2]/45 text-xs sm:text-sm text-[#FFE4EC]"
             >
               {error}
             </div>

@@ -49,7 +49,7 @@ export const PhilosophyPage: React.FC = () => {
   const docPranita = doctors.find((d) => d.id === 'doc-pranita') || doctors[1];
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-24 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-24 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-12 sm:space-y-14">
         {/* 1. Editorial Hero */}
         <div className="obsidian-glass rounded-[32px] p-7 sm:p-11 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -412,7 +412,7 @@ export const PhilosophyPage: React.FC = () => {
 };
 
 export const ConsultationsPage: React.FC = () => (
-  <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+  <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
     <div className="max-w-7xl mx-auto space-y-10">
       <div className="obsidian-glass rounded-[28px] p-6 sm:p-9 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
@@ -444,7 +444,7 @@ export const ConsultationsPage: React.FC = () => (
               <p className="text-xl font-bold font-numeric text-[#FFFFFF] mt-0.5">₹1,000</p>
               <p className="text-[11px] text-[#D6D1E0] mt-0.5">First-Time · ₹350 Followup</p>
             </div>
-            <div className="rounded-2xl bg-[#C82B52]/20 border border-[#D4AF37]/45 p-3.5 text-[#FFFFFF]">
+            <div className="rounded-2xl bg-[#C5A059]/20 border border-[#D4AF37]/45 p-3.5 text-[#FFFFFF]">
               <p className="text-[10px] font-nav uppercase tracking-wider text-[#E7D3A1] font-semibold">
                 Followup Appointments
               </p>
@@ -606,7 +606,7 @@ export const ConsultationsPage: React.FC = () => (
 export const DoctorsPage: React.FC = () => {
   const { doctors, navigate } = useStore();
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-12">
         <div>
           <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
@@ -715,7 +715,7 @@ export const BlogsPage: React.FC = () => {
     (g) => g.kind === 'article' && (isPreview || isGuideApproved(g, GUIDE_REVIEWS)),
   );
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-4">
           <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
@@ -831,7 +831,7 @@ export const JournalPage: React.FC = () => {
   const isLoggedIn = Boolean(customerUser || customerToken);
   const [journalOpen, setJournalOpen] = useState(true);
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-32 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto space-y-10">
         <div className="pb-4">
           <p className="text-xs font-nav tracking-[0.08em] text-[#D4AF37] font-medium">
@@ -947,7 +947,7 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   if (!article) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-32 pb-20 text-center px-6">
+      <div className="bg-[#231128] text-[#F7F2E8] pt-32 pb-20 text-center px-6">
         <div className="max-w-lg mx-auto obsidian-glass rounded-[28px] p-10 space-y-4">
           <h1 className="font-editorial text-4xl text-[#FFFFFF]">Article Not Found</h1>
           <button
@@ -963,7 +963,7 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   }
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <article className="max-w-3xl mx-auto space-y-8">
         <button
           type="button"
@@ -1034,7 +1034,7 @@ export const ArticleDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 export const ContactPage: React.FC = () => {
   const { settings, navigate } = useStore();
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-10">
         <div className="relative overflow-hidden obsidian-glass text-[#FFFFFF] border border-white/20 rounded-[28px] p-8 sm:p-12">
           <img
@@ -1181,7 +1181,7 @@ export const PolicyPage: React.FC<{
     .filter(Boolean);
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#231128] text-[#F7F2E8] pt-28 pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-3xl mx-auto space-y-6">
         <p className="text-xs font-nav tracking-[0.24em] uppercase text-[#D4AF37] font-semibold">
           Atmiya Ayurveda Policy

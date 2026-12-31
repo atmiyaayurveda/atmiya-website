@@ -115,7 +115,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   if (!productsVisible) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-28 pb-20 min-h-screen px-4 sm:px-6">
+      <div className="bg-[#F7F3EB] text-[#1D1520] pt-28 pb-20 min-h-screen px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
           <ShopComingSoon />
         </div>
@@ -125,10 +125,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   if (!product) {
     return (
-      <div className="bg-transparent text-[#FFFFFF] pt-32 pb-24 max-w-3xl mx-auto px-6 text-center">
-        <div className="obsidian-glass rounded-[28px] p-10 space-y-4">
-          <h1 className="font-editorial text-4xl text-[#FFFFFF]">Formulation Not Found</h1>
-          <p className="text-sm text-[#D6D1E0]">
+      <div className="bg-[#F7F3EB] text-[#1D1520] pt-32 pb-24 max-w-3xl mx-auto px-6 text-center">
+        <div className="ivory-card rounded-[28px] p-10 space-y-4">
+          <h1 className="font-editorial text-4xl text-[#1D1520]">Formulation Not Found</h1>
+          <p className="text-sm text-[#4B404F]">
             The requested formulation could not be found in the current catalogue.
           </p>
           <button
@@ -189,46 +189,46 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
     switch (key) {
       case 'overview':
         return (
-          <div className="space-y-4 text-sm text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-4 text-sm text-[#4B404F] leading-relaxed">
             <p>{effectiveDescription}</p>
             {herb && (
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10 text-xs">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[rgba(29,21,32,0.10)] text-xs">
                 <div>
-                  <dt className="text-[#D6D1E0]/80">Common Name &amp; Synonyms</dt>
-                  <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                  <dt className="text-[#695D6D]">Common Name &amp; Synonyms</dt>
+                  <dd className="text-[#1D1520] font-medium mt-0.5">
                     {herb.commonName} ({herb.synonyms.join(', ')})
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#D6D1E0]/80">Botanical Name</dt>
-                  <dd className="text-[#FFFFFF] font-medium italic mt-0.5">{herb.botanicalName}</dd>
+                  <dt className="text-[#695D6D]">Botanical Name</dt>
+                  <dd className="text-[#1D1520] font-medium italic mt-0.5">{herb.botanicalName}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#D6D1E0]/80">Plant Part &amp; Form</dt>
-                  <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                  <dt className="text-[#695D6D]">Plant Part &amp; Form</dt>
+                  <dd className="text-[#1D1520] font-medium mt-0.5">
                     {herb.plantPart} · {herb.form}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#D6D1E0]/80">Pack Size &amp; Strength</dt>
-                  <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                  <dt className="text-[#695D6D]">Pack Size &amp; Strength</dt>
+                  <dd className="text-[#1D1520] font-medium mt-0.5">
                     {packSizeDisplay} · {herb.extractQuantity}
                   </dd>
                 </div>
               </dl>
             )}
             {herb?.speciesNote && (
-              <div className="rounded-xl border border-[#D4AF37]/35 bg-[#D4AF37]/10 p-3.5 text-xs text-[#F5E8C7]">
-                <strong className="text-[#FFE69A] font-semibold">Botanical Identity Note:</strong>{' '}
+              <div className="rounded-xl border border-[#C5A059]/45 bg-[#EFE9DC] p-3.5 text-xs text-[#1D1520]">
+                <strong className="text-[#7D5B1C] font-semibold">Botanical Identity Note:</strong>{' '}
                 {herb.speciesNote}
               </div>
             )}
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 text-xs">
-              <p className="text-[#D6D1E0]">{SELLER_STATUTORY_DETAILS.consultationSummary}</p>
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(29,21,32,0.10)] text-xs">
+              <p className="text-[#4B404F]">{SELLER_STATUTORY_DETAILS.consultationSummary}</p>
               <a
                 href="/online-consultation"
                 onClick={(e) => handleLinkNav(e, '/online-consultation')}
-                className="text-[#E7D3A1] font-semibold underline underline-offset-2 hover:text-[#FFFFFF]"
+                className="text-[#7D5B1C] font-semibold underline underline-offset-2 hover:text-[#231128]"
               >
                 Talk to a doctor →
               </a>
@@ -238,62 +238,62 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'composition':
         return (
-          <div className="space-y-4 text-sm text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-4 text-sm text-[#4B404F] leading-relaxed">
             <div>
-              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Label Composition
               </h3>
-              <p className="mt-1.5">
+              <p className="mt-1.5 text-[#1D1520]">
                 {formatLabelField(
                   herb?.verbatimIngredients || product.ingredients,
                   'Full batch composition is printed on the bottle label.',
                 )}
               </p>
               {(product.extractFootnote || herb?.extractFootnote) && (
-                <p className="mt-1.5 text-xs text-[#D6D1E0]/90">
+                <p className="mt-1.5 text-xs text-[#695D6D]">
                   {product.extractFootnote || herb?.extractFootnote}
                 </p>
               )}
             </div>
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-white/10 text-xs">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[rgba(29,21,32,0.10)] text-xs">
               <div>
-                <dt className="text-[#D6D1E0]/80">Botanical Species</dt>
-                <dd className="text-[#FFFFFF] font-medium italic mt-0.5">
+                <dt className="text-[#695D6D]">Botanical Species</dt>
+                <dd className="text-[#1D1520] font-medium italic mt-0.5">
                   {herb?.botanicalName || 'As printed on bottle label'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Plant Part &amp; Extract Form</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Plant Part &amp; Extract Form</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {herb ? `${herb.plantPart} · ${herb.extractQuantity}` : 'As per bottle label'}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Net Quantity</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">{packSizeDisplay}</dd>
+                <dt className="text-[#695D6D]">Net Quantity</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">{packSizeDisplay}</dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">MRP (Inclusive of all taxes)</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">MRP (Inclusive of all taxes)</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {formatProductPrice(product.price)}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Batch No. &amp; Expiry</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Batch No. &amp; Expiry</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {SELLER_STATUTORY_DETAILS.batchLabelNote}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Country of Origin</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Country of Origin</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {product.countryOfOrigin || SELLER_STATUTORY_DETAILS.countryOfOrigin}
                 </dd>
               </div>
               {optionalManufacturerEntries.map(([label, value]) => (
                 <div key={String(label)}>
-                  <dt className="text-[#D6D1E0]/80">{label}</dt>
-                  <dd className="text-[#FFFFFF] font-medium mt-0.5">{String(value)}</dd>
+                  <dt className="text-[#695D6D]">{label}</dt>
+                  <dd className="text-[#1D1520] font-medium mt-0.5">{String(value)}</dd>
                 </div>
               ))}
             </dl>
@@ -302,31 +302,31 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'usage':
         return (
-          <div className="space-y-4 text-sm text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-4 text-sm text-[#4B404F] leading-relaxed">
             <div>
-              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Suggested Adult Usage
               </h3>
-              <p className="mt-1.5">
+              <p className="mt-1.5 text-[#1D1520]">
                 {formatLabelField(
                   herb?.usageInstructions || product.usageInstructions,
                   'Take as directed on the bottle label or by a qualified Ayurvedic physician.',
                 )}
               </p>
             </div>
-            <div className="pt-3 border-t border-white/10">
-              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+            <div className="pt-3 border-t border-[rgba(29,21,32,0.10)]">
+              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Storage Instructions
               </h3>
               <p className="mt-1.5">{herb?.storageInstructions || product.storageInstructions}</p>
             </div>
-            <div className="pt-3 border-t border-white/10">
-              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+            <div className="pt-3 border-t border-[rgba(29,21,32,0.10)]">
+              <h3 className="text-xs font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Precautions, Contraindications &amp; Drug Interactions
               </h3>
               <p className="mt-1.5">{herb?.precautions || product.precautions}</p>
             </div>
-            <p className="text-xs text-[#F5E8C7] bg-[#C82B52]/15 border border-[#C82B52]/35 rounded-xl p-3">
+            <p className="text-xs text-[#231128] bg-[#EFE9DC] border border-[#C5A059]/45 rounded-xl p-3 font-medium">
               {SELLER_STATUTORY_DETAILS.medicalDisclaimer}
             </p>
           </div>
@@ -334,18 +334,18 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'quality':
         return (
-          <div className="space-y-3 text-sm text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-3 text-sm text-[#4B404F] leading-relaxed">
             {verifiedQuality ? (
               <>
                 <div className="flex flex-wrap gap-2">
                   {product.labTestedHeavyMetals && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-xs text-[#FFE69A]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8EBDC] border border-[#A3AE7E] text-xs text-[#6B7A45] font-semibold">
                       <FileCheck2 className="w-3.5 h-3.5" />
                       Heavy-Metal &amp; Microbial Tested (Batch COA on File)
                     </span>
                   )}
                   {product.noPreservatives && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/25 text-xs text-[#FFFFFF]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFE9DC] border border-[rgba(29,21,32,0.14)] text-xs text-[#231128] font-medium">
                       No Added Artificial Preservatives (Label Verified)
                     </span>
                   )}
@@ -356,7 +356,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       href={product.coaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#E7D3A1] underline underline-offset-2"
+                      className="text-[#7D5B1C] font-semibold underline underline-offset-2"
                     >
                       View Batch Certificate of Analysis (COA)
                     </a>
@@ -364,7 +364,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 )}
               </>
             ) : (
-              <p className="text-xs text-[#D6D1E0] leading-relaxed">
+              <p className="text-xs text-[#4B404F] leading-relaxed">
                 Batch Certificate of Analysis (COA) and additive/heavy-metal verification records
                 are published here only when the current batch test report is on file. Quality
                 assertions are withheld until verified batch documentation is uploaded.
@@ -375,15 +375,15 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'ayurveda':
         return (
-          <div className="space-y-3 text-sm text-[#E2DFEB] leading-relaxed">
-            <p>{herb?.classicalContext || effectiveDescription}</p>
+          <div className="space-y-3 text-sm text-[#4B404F] leading-relaxed">
+            <p className="text-[#1D1520]">{herb?.classicalContext || effectiveDescription}</p>
             {herb?.classicalTexts?.length ? (
-              <p className="text-xs text-[#D6D1E0]">
-                <strong className="text-[#FFFFFF]">Referenced First Schedule Texts:</strong>{' '}
+              <p className="text-xs text-[#4B404F]">
+                <strong className="text-[#1D1520]">Referenced First Schedule Texts:</strong>{' '}
                 {herb.classicalTexts.join(' · ')}
               </p>
             ) : null}
-            <p className="text-xs text-[#E7D3A1] italic border-t border-white/10 pt-2.5">
+            <p className="text-xs text-[#7D5B1C] italic border-t border-[rgba(29,21,32,0.10)] pt-2.5">
               {SELLER_STATUTORY_DETAILS.classicalDisclaimer}
             </p>
           </div>
@@ -391,7 +391,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'reviewed':
         return (
-          <div className="space-y-3 text-xs text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-3 text-xs text-[#4B404F] leading-relaxed">
             <p>
               Factual label summary, classical references, and clinical precaution notes on this
               page were reviewed for editorial accuracy by Atmiya Ayurveda&apos;s qualified Ayurvedic
@@ -403,29 +403,29 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   <a
                     href={doc.path}
                     onClick={(e) => handleLinkNav(e, doc.path)}
-                    className="text-[#E7D3A1] font-semibold underline underline-offset-2 hover:text-[#FFFFFF]"
+                    className="text-[#7D5B1C] font-semibold underline underline-offset-2 hover:text-[#231128]"
                   >
                     {doc.name}
                   </a>
-                  <span className="text-[#D6D1E0]">— {doc.qualifications}</span>
+                  <span className="text-[#4B404F]">— {doc.qualifications}</span>
                 </li>
               ))}
             </ul>
-            <p className="text-[#D6D1E0]/90">
-              Last clinical review: <strong className="text-[#FFFFFF]">{LAST_CLINICAL_REVIEW_DATE}</strong>
+            <p className="text-[#695D6D]">
+              Last clinical review: <strong className="text-[#1D1520]">{LAST_CLINICAL_REVIEW_DATE}</strong>
             </p>
-            <div className="pt-2 border-t border-white/10 flex flex-wrap gap-4">
+            <div className="pt-2 border-t border-[rgba(29,21,32,0.10)] flex flex-wrap gap-4">
               <a
                 href="/online-consultation"
                 onClick={(e) => handleLinkNav(e, '/online-consultation')}
-                className="text-[#E7D3A1] font-semibold underline underline-offset-2 hover:text-[#FFFFFF]"
+                className="text-[#7D5B1C] font-semibold underline underline-offset-2 hover:text-[#231128]"
               >
                 Book Online Consultation (₹1,000)
               </a>
               <a
                 href="/consultations"
                 onClick={(e) => handleLinkNav(e, '/consultations')}
-                className="text-[#E7D3A1] font-semibold underline underline-offset-2 hover:text-[#FFFFFF]"
+                className="text-[#7D5B1C] font-semibold underline underline-offset-2 hover:text-[#231128]"
               >
                 Mumbai Clinic Appointments (₹1,500)
               </a>
@@ -435,11 +435,11 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'faqs':
         return (
-          <div className="space-y-4 text-sm text-[#E2DFEB]">
+          <div className="space-y-4 text-sm text-[#4B404F]">
             {(herb?.faqs || []).map((faq) => (
-              <div key={faq.question} className="border-t border-white/10 pt-3 first:border-t-0 first:pt-0">
-                <h3 className="text-sm font-medium text-[#FFFFFF]">{faq.question}</h3>
-                <p className="mt-1 text-xs text-[#D6D1E0] leading-relaxed">{faq.answer}</p>
+              <div key={faq.question} className="border-t border-[rgba(29,21,32,0.10)] pt-3 first:border-t-0 first:pt-0">
+                <h3 className="text-sm font-semibold text-[#1D1520]">{faq.question}</h3>
+                <p className="mt-1 text-xs text-[#4B404F] leading-relaxed">{faq.answer}</p>
               </div>
             ))}
           </div>
@@ -447,15 +447,15 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       case 'seller':
         return (
-          <div className="space-y-4 text-xs text-[#E2DFEB] leading-relaxed">
+          <div className="space-y-4 text-xs text-[#4B404F] leading-relaxed">
             <div>
-              <h3 className="font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+              <h3 className="font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Shipping &amp; Payment (India)
               </h3>
               <p className="mt-1">{SELLER_STATUTORY_DETAILS.shippingSummary}</p>
             </div>
-            <div className="pt-2 border-t border-white/10">
-              <h3 className="font-nav uppercase tracking-[0.06em] text-[#E7D3A1] font-semibold">
+            <div className="pt-2 border-t border-[rgba(29,21,32,0.10)]">
+              <h3 className="font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold">
                 Returns &amp; Refunds
               </h3>
               <p className="mt-1">
@@ -463,7 +463,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <a
                   href="/refund-policy"
                   onClick={(e) => handleLinkNav(e, '/refund-policy')}
-                  className="text-[#E7D3A1] underline underline-offset-2"
+                  className="text-[#7D5B1C] font-semibold underline underline-offset-2"
                 >
                   Refund Policy
                 </a>{' '}
@@ -471,34 +471,34 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                 <a
                   href="/shipping-policy"
                   onClick={(e) => handleLinkNav(e, '/shipping-policy')}
-                  className="text-[#E7D3A1] underline underline-offset-2"
+                  className="text-[#7D5B1C] font-semibold underline underline-offset-2"
                 >
                   Shipping Policy
                 </a>
               </p>
             </div>
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[rgba(29,21,32,0.10)]">
               <div>
-                <dt className="text-[#D6D1E0]/80">Legal Seller</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Legal Seller</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {product.legalSellerName || SELLER_STATUTORY_DETAILS.legalSellerName}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">GSTIN</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">GSTIN</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {product.gstin || SELLER_STATUTORY_DETAILS.gstin}
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Grievance Officer</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Grievance Officer</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {SELLER_STATUTORY_DETAILS.grievanceOfficer} ({SELLER_STATUTORY_DETAILS.grievanceEmail})
                 </dd>
               </div>
               <div>
-                <dt className="text-[#D6D1E0]/80">Grievance Resolution</dt>
-                <dd className="text-[#FFFFFF] font-medium mt-0.5">
+                <dt className="text-[#695D6D]">Grievance Resolution</dt>
+                <dd className="text-[#1D1520] font-medium mt-0.5">
                   {SELLER_STATUTORY_DETAILS.grievanceTimeline}
                 </dd>
               </div>
@@ -509,12 +509,12 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
   };
 
   return (
-    <div className="bg-transparent text-[#FFFFFF] pt-24 sm:pt-28 pb-28 lg:pb-20 min-h-screen px-4 sm:px-6">
+    <div className="bg-[#F7F3EB] text-[#1D1520] pt-24 sm:pt-28 pb-28 lg:pb-20 min-h-screen px-4 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <a
           href="/shop"
           onClick={(e) => handleLinkNav(e, '/shop')}
-          className="inline-flex items-center gap-2 text-xs font-nav text-[#E7D3A1] hover:text-[#FFFFFF] min-h-[44px] transition-colors font-medium"
+          className="inline-flex items-center gap-2 text-xs font-nav text-[#7D5B1C] hover:text-[#231128] min-h-[44px] transition-colors font-semibold"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={1.5} />
           Back to Shop
@@ -524,7 +524,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left: Gallery */}
           <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
-            <div className="relative obsidian-glass rounded-[24px] aspect-[4/4] overflow-hidden p-6">
+            <div className="relative bg-[#EFE9DC] border border-[rgba(29,21,32,0.10)] rounded-[24px] aspect-[4/4] overflow-hidden p-6">
               {(isLowStock || !effectivelyInStock) && (
                 <div className="absolute top-4 left-4 z-20 pointer-events-none">
                   <span
@@ -576,8 +576,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     key={url + idx}
                     type="button"
                     onClick={() => setActiveImageIdx(idx)}
-                    className={`px-2 py-1.5 rounded-2xl bg-white/6 backdrop-blur-md border shrink-0 flex flex-col items-center gap-1 ${
-                      idx === activeImageIdx ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/40' : 'border-white/20'
+                    className={`px-2 py-1.5 rounded-2xl bg-[#FCFAF6] border shrink-0 flex flex-col items-center gap-1 ${
+                      idx === activeImageIdx ? 'border-[#C5A059] ring-2 ring-[#C5A059]/35' : 'border-[rgba(29,21,32,0.12)]'
                     }`}
                   >
                     <img
@@ -589,14 +589,14 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       referrerPolicy="no-referrer"
                       className="w-16 h-16 object-contain"
                     />
-                    <span className="text-[10px] font-nav text-[#E7D3A1]">
+                    <span className="text-[10px] font-nav text-[#231128] font-medium">
                       {imageViewLabels[idx] || `View ${idx + 1}`}
                     </span>
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] font-nav text-[#D6D1E0]/80">
+              <p className="text-[11px] font-nav text-[#695D6D]">
                 Front pack view shown. Back &amp; label close-up views appear here once uploaded.
               </p>
             )}
@@ -604,51 +604,51 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
           {/* Right: Purchase & Primary Identity */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="obsidian-glass rounded-[24px] p-6 sm:p-8 space-y-5">
+            <div className="ivory-card rounded-[24px] p-6 sm:p-8 space-y-5">
               <div>
-                <p className="text-xs font-nav text-[#D6D1E0] font-medium">
+                <p className="text-xs font-nav text-[#695D6D] font-medium">
                   {product.category}
                   {herb ? ` · ${herb.plantPart}` : ''} ·{' '}
                   <span
                     className={
                       !effectivelyInStock
-                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#DC2626]/25 border border-[#FCA5A5]/50 text-[#FECACA] font-semibold'
+                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#991B1B]/12 border border-[#991B1B]/30 text-[#991B1B] font-semibold'
                         : isLowStock
-                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#EA580C]/30 border border-[#FDE68A]/60 text-[#FEF08A] font-semibold'
-                        : 'text-[#E7D3A1]'
+                        ? 'inline-block px-2.5 py-0.5 rounded-full bg-[#C5A059]/20 border border-[#7D5B1C]/35 text-[#7D5B1C] font-semibold'
+                        : 'text-[#6B7A45] font-semibold'
                     }
                   >
                     {!effectivelyInStock ? 'Out of Stock' : isLowStock ? 'Few products left' : 'In Stock'}
                   </span>
                 </p>
-                <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#FFFFFF] mt-1">
+                <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-[#1D1520] mt-1">
                   {displayTitle}
                 </h1>
                 {herb && (
-                  <p className="mt-1.5 text-sm text-[#E7D3A1]/95">
+                  <p className="mt-1.5 text-sm text-[#7D5B1C] font-medium">
                     <span className="italic">{herb.botanicalName}</span> · {herb.extractQuantity} ·{' '}
                     {packSizeDisplay}
                   </p>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4 pb-5 border-b border-white/15">
+                <div className="mt-4 flex flex-wrap items-baseline justify-between gap-4 pb-5 border-b border-[rgba(29,21,32,0.10)]">
                   <div>
-                    <span className="text-2xl font-numeric font-semibold text-[#E7D3A1]">
+                    <span className="text-2xl font-numeric font-semibold text-[#1D1520]">
                       {formatProductPrice(product.price)}
                     </span>
-                    <span className="ml-2 text-xs text-[#D6D1E0]">MRP (incl. of all taxes)</span>
+                    <span className="ml-2 text-xs text-[#695D6D]">MRP (incl. of all taxes)</span>
                   </div>
-                  <span className="text-xs font-nav text-[#D6D1E0]">
+                  <span className="text-xs font-nav text-[#4B404F]">
                     Pack Size: {packSizeDisplay}
                   </span>
                 </div>
               </div>
 
-              <p className="text-base text-[#E2DFEB] leading-relaxed">{shortSummary}</p>
+              <p className="text-base text-[#4B404F] leading-relaxed">{shortSummary}</p>
 
               {herb?.speciesNote && (
-                <div className="p-3.5 rounded-2xl bg-[#D4AF37]/10 border border-[#D4AF37]/35 text-xs text-[#F5E8C7] leading-relaxed">
-                  <strong className="text-[#FFE69A] font-semibold">Botanical Identity Note:</strong>{' '}
+                <div className="p-3.5 rounded-2xl bg-[#EFE9DC] border border-[#C5A059]/45 text-xs text-[#1D1520] leading-relaxed">
+                  <strong className="text-[#7D5B1C] font-semibold">Botanical Identity Note:</strong>{' '}
                   {herb.speciesNote}
                 </div>
               )}
@@ -656,13 +656,13 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               {verifiedQuality && (
                 <div className="flex flex-wrap gap-2">
                   {product.labTestedHeavyMetals && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-xs text-[#FFE69A]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E8EBDC] border border-[#A3AE7E] text-xs text-[#6B7A45] font-semibold">
                       <FileCheck2 className="w-3.5 h-3.5" />
                       Batch COA Tested
                     </span>
                   )}
                   {product.noPreservatives && (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/25 text-xs text-[#FFFFFF]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFE9DC] border border-[rgba(29,21,32,0.12)] text-xs text-[#231128] font-medium">
                       No Added Preservatives
                     </span>
                   )}
@@ -670,10 +670,10 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               )}
 
               {product.requiresConsultation && (
-                <div className="p-4 rounded-2xl bg-[#C82B52]/15 border border-[#C82B52]/35 flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />
-                  <div className="text-xs text-[#E2DFEB] leading-relaxed">
-                    <p className="font-nav font-semibold text-[#FFFFFF] uppercase tracking-[0.06em]">
+                <div className="p-4 rounded-2xl bg-[#EFE9DC] border border-[#C5A059]/40 flex items-start gap-3">
+                  <ShieldCheck className="w-5 h-5 text-[#7D5B1C] shrink-0 mt-0.5" />
+                  <div className="text-xs text-[#4B404F] leading-relaxed">
+                    <p className="font-nav font-semibold text-[#1D1520] uppercase tracking-[0.06em]">
                       Practitioner Guidance Notice
                     </p>
                     <p className="mt-1">
@@ -688,26 +688,26 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
               {canPurchase ? (
                 <div className="space-y-3 pt-1">
                   <div className="flex items-center gap-4">
-                    <span className="text-xs font-nav tracking-[0.08em] uppercase text-[#E7D3A1] font-semibold">
+                    <span className="text-xs font-nav tracking-[0.08em] uppercase text-[#7D5B1C] font-semibold">
                       Quantity
                     </span>
-                    <div className="inline-flex items-center rounded-full border border-white/20 bg-white/8">
+                    <div className="inline-flex items-center rounded-full border border-[rgba(29,21,32,0.16)] bg-[#EFE9DC]">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         aria-label="Decrease quantity"
-                        className="w-11 h-11 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1] rounded-l-full"
+                        className="w-11 h-11 inline-flex items-center justify-center text-[#231128] hover:text-[#7D5B1C] rounded-l-full"
                       >
                         <Minus className="w-4 h-4" />
                       </button>
-                      <span className="w-10 text-center text-sm font-numeric font-semibold text-[#FFFFFF]">
+                      <span className="w-10 text-center text-sm font-numeric font-semibold text-[#1D1520]">
                         {quantity}
                       </span>
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.min(20, q + 1))}
                         aria-label="Increase quantity"
-                        className="w-11 h-11 inline-flex items-center justify-center text-[#FFFFFF] hover:text-[#E7D3A1] rounded-r-full"
+                        className="w-11 h-11 inline-flex items-center justify-center text-[#231128] hover:text-[#7D5B1C] rounded-r-full"
                       >
                         <Plus className="w-4 h-4" />
                       </button>
@@ -748,7 +748,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     >
                       <Heart
                         className={`w-4 h-4 ${
-                          isWishlisted ? 'fill-[#C82B52] text-[#C82B52]' : ''
+                          isWishlisted ? 'fill-[#C5A059] text-[#C5A059]' : ''
                         }`}
                       />
                     </button>
@@ -758,9 +758,9 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     <a
                       href="/online-consultation"
                       onClick={(e) => handleLinkNav(e, '/online-consultation')}
-                      className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-full border border-[#D4AF37]/50 bg-[#D4AF37]/12 hover:bg-[#D4AF37]/20 text-xs font-nav text-[#FFE69A] font-medium transition-colors"
+                      className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-full border border-[#C5A059] bg-[#EFE9DC] hover:bg-[#E5DCCB] text-xs font-nav text-[#231128] font-semibold transition-colors"
                     >
-                      <Stethoscope className="w-4 h-4" />
+                      <Stethoscope className="w-4 h-4 text-[#7D5B1C]" />
                       Talk to a Doctor (₹1,000 Online)
                     </a>
                     <a
@@ -768,20 +768,20 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => trackEvent('whatsapp_enquiry_click', { product_slug: product.slug })}
-                      className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-full border border-white/25 bg-white/[0.04] hover:bg-white/[0.08] text-xs font-nav text-[#E7D3A1] font-medium transition-colors"
+                      className="inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial min-h-[44px] px-5 py-2.5 rounded-full border border-[rgba(29,21,32,0.16)] bg-[#FCFAF6] hover:bg-[#EFE9DC] text-xs font-nav text-[#231128] font-medium transition-colors"
                     >
-                      <MessageCircle className="w-4 h-4" />
+                      <MessageCircle className="w-4 h-4 text-[#6B7A45]" />
                       Ask on WhatsApp
                     </a>
                   </div>
 
-                  <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-4 space-y-2 text-xs text-[#D6D1E0]">
-                    <div className="flex items-center gap-2 text-[#E7D3A1] font-nav font-semibold uppercase tracking-[0.06em]">
+                  <div className="rounded-2xl border border-[rgba(29,21,32,0.10)] bg-[#EFE9DC] p-4 space-y-2 text-xs text-[#4B404F]">
+                    <div className="flex items-center gap-2 text-[#7D5B1C] font-nav font-semibold uppercase tracking-[0.06em]">
                       <Truck className="w-4 h-4 shrink-0" />
                       <span>Delivery &amp; Payment Options</span>
                     </div>
                     <p>
-                      <strong className="text-[#FFFFFF]">Online Payment (Cashfree — UPI, Cards, Net Banking):</strong>{' '}
+                      <strong className="text-[#1D1520]">Online Payment (Cashfree — UPI, Cards, Net Banking):</strong>{' '}
                       Shipping ₹{prepaidShipping.toLocaleString('en-IN')}
                       {hasVerifiedPrice
                         ? ` · Total ₹${((product.price || 0) * quantity + prepaidShipping).toLocaleString('en-IN')}`
@@ -789,20 +789,20 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     </p>
                     {settings.codEnabled && (
                       <p>
-                        <strong className="text-[#FFFFFF]">Cash on Delivery (COD):</strong>{' '}
+                        <strong className="text-[#1D1520]">Cash on Delivery (COD):</strong>{' '}
                         Shipping ₹{codShipping.toLocaleString('en-IN')}
                         {hasVerifiedPrice
                           ? ` · Total ₹${((product.price || 0) * quantity + codShipping).toLocaleString('en-IN')}`
                           : ''}
                       </p>
                     )}
-                    <p className="text-[11px] text-[#E7D3A1]/95 pt-1 border-t border-white/10">
+                    <p className="text-[11px] text-[#4B404F] pt-1 border-t border-[rgba(29,21,32,0.10)]">
                       Dispatched from Mumbai in 1–2 business days via Shiprocket (3–7 business days India delivery).
                     </p>
                   </div>
 
                   {cartError ? (
-                    <p id="pdp-cart-error" role="alert" className="text-xs text-[#FFB4C4] font-nav pt-1">
+                    <p id="pdp-cart-error" role="alert" className="text-xs text-[#991B1B] font-nav pt-1">
                       {cartError}
                     </p>
                   ) : null}
@@ -828,7 +828,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       className="min-h-[48px] px-5 py-3.5 ivory-pill-btn text-xs font-nav tracking-[0.08em] uppercase font-semibold inline-flex items-center justify-center gap-2"
                     >
                       <Heart
-                        className={`w-4 h-4 ${isWishlisted ? 'fill-[#C82B52] text-[#C82B52]' : ''}`}
+                        className={`w-4 h-4 ${isWishlisted ? 'fill-[#C5A059] text-[#C5A059]' : ''}`}
                       />
                       {isWishlisted ? 'Saved' : 'Wishlist'}
                     </button>
@@ -840,11 +840,11 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         </div>
 
         {/* 8-Tab Desktop / Accessible Mobile Accordion Product Information */}
-        <section className="mt-12 obsidian-glass rounded-[24px] p-4 sm:p-8" aria-label="Product Information">
+        <section className="mt-12 ivory-card rounded-[24px] p-4 sm:p-8" aria-label="Product Information">
           <div
             role="tablist"
             aria-label="Product details sections"
-            className="hidden md:flex flex-wrap gap-2 border-b border-white/15 pb-4 mb-6"
+            className="hidden md:flex flex-wrap gap-2 border-b border-[rgba(29,21,32,0.10)] pb-4 mb-6"
           >
             {TAB_ITEMS.map((tab) => {
               const selected = activeTab === tab.key;
@@ -859,8 +859,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                   onClick={() => setActiveTab(tab.key)}
                   className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-nav font-medium transition-colors ${
                     selected
-                      ? 'bg-[#D4AF37] text-[#181124] font-semibold'
-                      : 'bg-white/[0.06] text-[#E2DFEB] hover:bg-white/[0.12] hover:text-[#FFFFFF]'
+                      ? 'bg-[#231128] text-[#F7F2E8] font-semibold'
+                      : 'bg-[#EFE9DC] text-[#231128] hover:bg-[#E5DCCB]'
                   }`}
                 >
                   {tab.label}
@@ -869,7 +869,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
             })}
           </div>
 
-          <div className="divide-y divide-white/15 md:divide-y-0">
+          <div className="divide-y divide-[rgba(29,21,32,0.10)] md:divide-y-0">
             {TAB_ITEMS.map((tab) => {
               const isOpenMobile = openAccordions[tab.key];
               const isActiveDesktop = activeTab === tab.key;
@@ -880,7 +880,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                     aria-expanded={isOpenMobile}
                     aria-controls={`pdp-panel-${tab.key}`}
                     onClick={() => toggleAccordion(tab.key)}
-                    className="md:hidden w-full min-h-[44px] py-2.5 flex items-center justify-between text-left text-sm font-nav font-semibold text-[#E7D3A1]"
+                    className="md:hidden w-full min-h-[44px] py-2.5 flex items-center justify-between text-left text-sm font-nav font-semibold text-[#231128]"
                   >
                     <span>{tab.label}</span>
                     <ChevronDown
@@ -897,7 +897,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
                       isActiveDesktop ? 'md:block' : 'md:hidden'
                     }`}
                   >
-                    <h2 className="hidden md:block text-sm font-nav uppercase tracking-[0.06em] text-[#D4AF37] font-semibold mb-3">
+                    <h2 className="hidden md:block text-sm font-nav uppercase tracking-[0.06em] text-[#7D5B1C] font-semibold mb-3">
                       {tab.label}
                     </h2>
                     {renderTabBody(tab.key)}
@@ -910,8 +910,8 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
         {/* Sticky Mobile Purchase Bar (hidden while cookie banner is open to prevent overlap) */}
         {canPurchase && hasConsentChoice && (
-          <div className="lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+142px)] left-3 right-3 z-40 obsidian-glass rounded-full p-2 border border-[#D4AF37]/40 shadow-2xl flex items-center gap-2">
-            <span className="pl-3 text-sm font-numeric font-semibold text-[#E7D3A1] shrink-0">
+          <div className="lg:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+142px)] left-3 right-3 z-40 bg-[#FCFAF6]/95 backdrop-blur-md rounded-full p-2 border border-[#C5A059] shadow-2xl flex items-center gap-2">
+            <span className="pl-3 text-sm font-numeric font-semibold text-[#1D1520] shrink-0">
               {formatProductPrice(product.price)}
             </span>
             <button
@@ -946,7 +946,7 @@ export const ProductDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
         {related.length > 0 && (
           <section className="mt-20 pt-12">
             <GoldSeparator className="mb-10" />
-            <h2 className="font-editorial text-3xl font-medium text-[#FFFFFF] mb-8">
+            <h2 className="font-editorial text-3xl font-medium text-[#1D1520] mb-8">
               Related Formulations in {product.category}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">

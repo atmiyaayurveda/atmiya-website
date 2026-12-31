@@ -14,6 +14,7 @@ import { useStore } from '../context/StoreContext.tsx';
 import { AtmiyaLogo } from './BotanicalArt.tsx';
 import { LiquidGlassDock, type DockItem } from './LiquidGlassDock.tsx';
 import { CONSENT_CHANGED_EVENT, getStoredCookieConsent } from '../utils/cookies.ts';
+import { useIsOverLightSection } from '../utils/glassTheme.ts';
 
 export const NAV_ITEMS = [
   { key: 'home', label: 'Home', path: '/' },
@@ -65,8 +66,33 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, []);
 
   const isHeroPage = currentPath === '/' || currentPath === '';
-  const useDarkHeroText = true;
-  const isLight = false;
+  const headerLight = useIsOverLightSection(
+    () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      return [
+        { x: w * 0.25, y: 36 },
+        { x: w * 0.5, y: 36 },
+        { x: w * 0.75, y: 36 },
+      ];
+    },
+    [currentPath],
+    !isHeroPage,
+  );
+  const mobileDockLight = useIsOverLightSection(
+    () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 390;
+      const h = typeof window !== 'undefined' ? window.innerHeight : 844;
+      const y = Math.max(80, h - 46);
+      return [
+        { x: w * 0.25, y },
+        { x: w * 0.5, y },
+        { x: w * 0.75, y },
+      ];
+    },
+    [currentPath],
+    true,
+  );
+  const isLight = headerLight;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -148,21 +174,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   );
 
   const iconBtnClass = isLight
-    ? 'w-9 h-9 rounded-full inline-flex items-center justify-center text-[#392448]/85 hover:bg-[#392448]/8 hover:text-[#392448] transition-colors relative'
-    : 'w-9 h-9 rounded-full inline-flex items-center justify-center text-[#F7F3EA]/90 hover:bg-white/12 hover:text-[#E7D3A1] transition-colors relative';
+    ? 'w-9 h-9 rounded-full inline-flex items-center justify-center text-[#231128] hover:bg-[#231128]/8 hover:text-[#1D1520] transition-colors duration-200 relative'
+    : 'w-9 h-9 rounded-full inline-flex items-center justify-center text-[#FFFFFF] hover:bg-white/12 hover:text-[#DFC285] transition-colors duration-200 relative';
 
   return (
     <>
       {/* Floating Top Pill Navbar */}
       <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none">
         <div
-          data-lg-surface="0"
+          data-ios-glass-chrome="1"
           data-lg-chrome="1"
           data-lg-light={isLight ? '1' : '0'}
-          data-lg-veil="0.95"
-          className={`pointer-events-auto max-w-7xl mx-auto rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3 transition-shadow duration-300 ${
-            scrolled ? 'shadow-[0_14px_38px_-14px_rgba(36,21,47,0.28)]' : ''
-          }`}
+          className={`pointer-events-auto max-w-7xl mx-auto rounded-full px-4 sm:px-6 py-2 flex items-center justify-between gap-3 ios-glass ${
+            isLight ? 'ios-glass--light text-[#231128]' : 'text-[#FFFFFF]'
+          } ${scrolled ? 'shadow-[0_14px_38px_-14px_rgba(23,11,28,0.28)]' : ''}`}
         >
           {/* Left: Brand Logo (icon only, no text) */}
           <button
@@ -208,7 +233,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Heart className="w-[17px] h-[17px]" strokeWidth={1.75} />
               {wishlist.length > 0 && (
-                <span className="absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 text-[9px] leading-[15px] text-center font-numeric font-semibold bg-[#C82B52] text-white rounded-full">
+                <span className="absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 text-[9px] leading-[15px] text-center font-numeric font-semibold bg-[#231128] text-[#F7F2E8] border border-[#C5A059]/60 rounded-full">
                   {wishlist.length}
                 </span>
               )}
@@ -233,7 +258,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {cartCount > 0 && (
                 <span
                   key={cartBounceKey}
-                  className={`absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 text-[9px] leading-[15px] text-center font-numeric font-semibold bg-[#D4AF37] text-[#24152F] rounded-full ${
+                  className={`absolute top-1 right-0.5 min-w-[15px] h-[15px] px-1 text-[9px] leading-[15px] text-center font-numeric font-semibold bg-[#C5A059] text-[#170B1C] rounded-full ${
                     cartBounceKey > 0 ? 'cart-badge-bounce' : ''
                   }`}
                 >
@@ -265,7 +290,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="fixed bottom-3 left-3 right-3 z-[48] lg:hidden">
           <LiquidGlassDock
             items={mobileDockItems}
-            lightMode={isLight}
+            lightMode={mobileDockLight}
             chrome={true}
             variant="mobile-dock"
             ariaLabel="Mobile quick navigation"

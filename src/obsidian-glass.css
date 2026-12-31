@@ -4,49 +4,9 @@
    Azimuth: 275deg | Elevation: 10deg | Specular: 0 | Fresnel: 0.02 | Tilt: 0.85
    ========================================================================== */
 
-html.obsidian-theme {
-  --warm-ivory: #030305;
-  --pure-ivory: #0a0812;
-  --warm-beige: rgba(255, 255, 255, 0.24);
-  --text-dark: #ffffff;
-  --lg-bg: #030305;
-  --lg-ink: #ffffff;
-  --lg-ink-dim: rgba(255, 255, 255, 0.78);
-  --lg-accent: #c82b52;
-  --lg-card-veil: rgba(255, 255, 255, 0.025);
-  --lg-edge-border: rgba(255, 255, 255, 0.28);
-  --lg-on-color: #c82b52;
-  background-color: #030305;
-  color: #ffffff;
-  color-scheme: dark;
-}
-
-html.obsidian-theme body {
-  background-color: #030305;
-  color: #ffffff;
-}
-
-/* Windows / Chromium native <select> dropdown visibility inside dark theme */
-html.obsidian-theme select option,
-html.obsidian-theme select optgroup {
-  background-color: #120e1c;
-  color: #ffffff;
-}
-
-/* Luminous Obsidian Atmospheric Depth Stage (crisp optical background behind frost: 0.09 glass) */
+/* Kept for revertibility; site-wide dark obsidian theme is disabled in favor of Plum, Ivory, Gold & Olive. */
 .obsidian-ambient-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  transform: translateZ(0);
-  background:
-    radial-gradient(ellipse 75% 58% at 16% 16%, rgba(200, 43, 82, 0.26) 0%, transparent 58%),
-    radial-gradient(ellipse 70% 62% at 86% 24%, rgba(114, 72, 148, 0.36) 0%, transparent 60%),
-    radial-gradient(ellipse 68% 55% at 72% 84%, rgba(212, 175, 55, 0.14) 0%, transparent 58%),
-    radial-gradient(ellipse 82% 72% at 22% 80%, rgba(74, 42, 98, 0.4) 0%, transparent 64%),
-    #030305;
+  display: none !important;
 }
 
 .obsidian-ambient-cursor {

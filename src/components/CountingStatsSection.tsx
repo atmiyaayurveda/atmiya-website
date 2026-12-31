@@ -98,7 +98,7 @@ const SingleCounter: React.FC<{
       <div className="font-numeric font-semibold text-[clamp(2.25rem,4.5vw,3.5rem)] leading-none text-[#FFFFFF] tracking-tight select-none">
         {displayValue}
       </div>
-      <p className="mt-3 text-xs font-nav font-medium tracking-[0.08em] text-[#E7D3A1] leading-snug">
+      <p className="mt-3 text-xs font-nav font-medium tracking-[0.08em] text-[#DFC285] leading-snug">
         {stat.label}
       </p>
     </div>
@@ -138,17 +138,14 @@ export const CountingStatsSection: React.FC<{ className?: string }> = ({ classNa
     <section
       ref={containerRef}
       aria-label="Atmiya Ayurveda Clinical Impact & Proven Milestones"
-      className={`relative bg-transparent text-[#FFFFFF] border-y border-white/10 py-16 sm:py-20 px-4 sm:px-6 ${className}`}
+      className={`relative bg-[#231128] text-[#F7F2E8] border-y border-[rgba(247,242,232,0.14)] py-16 sm:py-20 px-4 sm:px-6 ${className}`}
     >
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
           {statsList.map((stat, idx) => (
             <div
               key={stat.id || idx}
-              data-lg-surface="0"
-              data-lg-light="0"
-              data-lg-veil="0.9"
-              className="relative z-[20] rounded-[24px] p-6 sm:py-8 flex flex-col items-center justify-center text-center border border-white/25 transition-[border-color,box-shadow] duration-200 group overflow-hidden"
+              className="relative z-[20] rounded-[24px] p-6 sm:py-8 flex flex-col items-center justify-center text-center bg-[#2F1837] border border-[rgba(247,242,232,0.14)] transition-[border-color,box-shadow] duration-200 group overflow-hidden"
             >
               <div className="relative z-[2] w-full">
                 <SingleCounter stat={stat} hasTriggered={hasTriggered} delayIndex={idx} />
